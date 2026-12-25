@@ -9,11 +9,14 @@ export interface EngineLoop {
   samples: Float32Array;
 }
 export type HitName = keyof typeof table.hits;
+/** Ruído contínuo do pneu: cantando no seco e jogando água no molhado. */
+export type SurfaceName = keyof typeof table.surfaces;
 export interface SoundBank {
   rate: number;
   on: EngineLoop[];
   off: EngineLoop[];
   hits: Record<HitName, Float32Array>;
+  surfaces: Record<SurfaceName, Float32Array>;
 }
 
 /** Gravações reais preparadas por `tools/engine-sound/`. Todos os trechos vêm em um arquivo só. */
@@ -36,5 +39,6 @@ export async function loadSoundBank(): Promise<SoundBank> {
     hits: Object.fromEntries(
       Object.entries(table.hits).map(([name, r]) => [name, cut(r)]),
     ) as SoundBank['hits'],
+    surfaces: { squeal: cut(table.surfaces.squeal), water: cut(table.surfaces.water) },
   };
 }

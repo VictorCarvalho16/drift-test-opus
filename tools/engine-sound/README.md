@@ -1,6 +1,6 @@
-# Som do motor e das batidas
+# Som do motor, dos pneus e das batidas
 
-`build.py` gera `public/assets/sound.mp3` e `src/audio/bank.json` a partir de cinco gravações do Freesound. Autores e licenças em `ASSETS_LICENSES.md`.
+`build.py` gera `public/assets/sound.mp3` e `src/audio/bank.json` a partir de sete gravações do Freesound. Autores e licenças em `ASSETS_LICENSES.md`.
 
 ```
 python -I tools/engine-sound/build.py <pasta com os originais> .
@@ -13,6 +13,8 @@ O que ele faz com o motor:
 2. Reamostra trechos curtos para rotação constante e emenda ciclos inteiros, em fase, até 1,5 s.
 3. Separa o que se repete a cada ciclo (motor) do resto (ventilador do dinamômetro) e baixa o resto.
 4. Reforça graves e médios, corta chiado e satura de leve.
+
+Os pneus (`squeal` no seco, `water` no molhado) são laços de ruído contínuo com volume igualado; o jogo muda afinação e volume.
 
 As batidas são cortes curtos. A pancada surda (`thump`) e o cone são sintetizados.
 
