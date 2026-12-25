@@ -470,7 +470,7 @@ export function rollKick(t: Try = {}): number {
   return NaN;
 }
 
-/** Alívio em curva com aderência: raio de 30 m perto do limite, volante parado, acelerador a 0 em 0,2 s. */
+/** Alívio em curva com aderência: raio de 30 m a 0,76 g, volante parado, acelerador a 0 em 0,2 s. */
 export function liftInCorner(t: Try = {}, v = 15): { peakYaw: number; peakAngle: number; rise: number } {
   const { s, step, sim, input, steer } = stage(t, v, 2);
   let ki = 0;

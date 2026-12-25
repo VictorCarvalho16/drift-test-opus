@@ -110,7 +110,7 @@ const rows: Row[] = [
   },
   {
     id: 'toeRearDeg',
-    metric: 'alívio em curva no limite: ângulo máximo (°)',
+    metric: 'alívio em curva a 0,76 g: ângulo máximo (°)',
     run: (t) => liftInCorner(t).peakAngle,
     levels: [-0.2, 0, 0.12, 0.3, 0.5],
     shape: 'cai',
