@@ -1,11 +1,20 @@
 import { describe, expect, test } from 'vitest';
-import { camberLatFactor, COMPOUNDS, curve, loadFactor, tireForce, type TireForce } from '../src/sim/tire';
+import {
+  buildTire,
+  camberLatFactor,
+  COMPOUNDS,
+  curve,
+  loadFactor,
+  tireForce,
+  type TireForce,
+} from '../src/sim/tire';
 
 const out: TireForce = { fx: 0, fy: 0, rho: 0, use: 0 };
 
 describe('pneu (PHYSICS_SPEC 9, item 5)', () => {
   test.each([1, 2, 3] as const)('composto %i: pico no slip certo (±5%) e valor 1', (id) => {
-    for (const axis of [COMPOUNDS[id].long, COMPOUNDS[id].lat]) {
+    const wet = buildTire(id, 'molhado', 28);
+    for (const axis of [COMPOUNDS[id].long, COMPOUNDS[id].lat, wet.long, wet.lat]) {
       let best = 0;
       let at = 0;
       for (let r = 0; r < 5; r += 0.001) {
@@ -33,6 +42,22 @@ describe('pneu (PHYSICS_SPEC 9, item 5)', () => {
         expect(out.fx).toBeCloseTo(-fx, 6);
         expect(out.fy).toBeCloseTo(-fy, 6);
       }
+  });
+
+  test('na água, menos atrito em todos e o macio perde mais: a ordem se inverte', () => {
+    const mu = (w: 'seco' | 'molhado') => ([1, 2, 3] as const).map((id) => buildTire(id, w, 28).lat.mu);
+    const [dry, wet] = [mu('seco'), mu('molhado')];
+    expect(dry[0] < dry[1] && dry[1] < dry[2]).toBe(true);
+    expect(wet).toEqual([0.62, 0.57, 0.48]);
+    dry.forEach((x, i) => expect(wet[i]).toBeLessThan(0.7 * x));
+  });
+
+  test('pressão: melhor em 28 psi, pior dos dois lados; mais cheio, pico mais cedo', () => {
+    const at = (psi: number) => buildTire(2, 'seco', psi).lat;
+    expect(at(28).mu).toBe(COMPOUNDS[2].lat.mu);
+    for (const psi of [18, 23, 36, 45]) expect(at(psi).mu).toBeLessThan(at(28).mu);
+    expect(at(45).peakSlip).toBeLessThan(at(28).peakSlip);
+    expect(at(18).peakSlip).toBeGreaterThan(at(28).peakSlip);
   });
 
   test('atrito cai com a carga e o camber tem um ponto ótimo', () => {
