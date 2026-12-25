@@ -7,6 +7,7 @@ import { Cursor, type AbState, type MenuActions, type MenuState } from './state'
 const digitsOf = (r: CompareRow): number => (r.unit === 's' || r.id === 'angleSpreadDeg' ? 1 : 0);
 const unitOf = (r: CompareRow): string =>
   r.unit === '' ? '' : r.unit === '°' || r.unit === '%' ? r.unit : ` ${r.unit}`;
+const round = (x: number, d: number): number => Math.round(x * 10 ** d) / 10 ** d;
 const VERDICT = { a: '▼ pior', b: '▲ melhor', igual: '= igual' } as const;
 
 function Side({
@@ -136,17 +137,14 @@ export function CompareTab({ s, a }: { s: MenuState; a: MenuActions }) {
               <tbody>
                 {result.rows.map((r) => {
                   const d = digitsOf(r);
-                  const text = nf(r.b - r.a, d);
+                  // Subtrai o que está na tela, para a conta fechar para quem lê
+                  const text = nf(round(r.b, d) - round(r.a, d) || 0, d);
                   return (
                     <tr key={r.id} class={result.ready ? `is-${r.better}` : ''}>
                       <th scope="row">{r.label}</th>
                       <td>{nf(r.a, d) + unitOf(r)}</td>
                       <td>{nf(r.b, d) + unitOf(r)}</td>
-                      <td>
-                        {(r.b - r.a > 0 && Number(text.replace(',', '.')) !== 0 ? '+' : '') +
-                          text +
-                          unitOf(r)}
-                      </td>
+                      <td>{(/^[0,]+$|^−/.test(text) ? '' : '+') + text + unitOf(r)}</td>
                       <td>{result.ready ? VERDICT[r.better] : 'falta medir'}</td>
                     </tr>
                   );

@@ -209,6 +209,15 @@ test('compara dois ajustes de ponta a ponta e vê o fantasma no replay', async (
   expect(await game(page, (g) => g.comparacao())).toMatchObject({ step: 'pronto', result: { ready: true } });
   await expect(page.getByText(/Potência \(270 cv → 360 cv\)/)).toBeVisible();
   await expect(page.getByRole('cell', { name: /melhor|pior|igual/ }).first()).toBeVisible();
+  // A tabela inteira ocupa lugar na tela, e nada passa por cima dela
+  const gap = await page
+    .locator('.table-wrap')
+    .evaluate(
+      (e) =>
+        e.nextElementSibling!.getBoundingClientRect().top -
+        e.querySelector('table')!.getBoundingClientRect().bottom,
+    );
+  expect(gap).toBeGreaterThanOrEqual(0);
   await page.getByRole('button', { name: 'Ver B com o fantasma de A' }).click();
   expect(await game(page, (g) => g.replay())).toMatchObject({ ghost: true });
   await page.getByRole('button', { name: 'Mesmo lugar da pista' }).click();
