@@ -23,7 +23,7 @@ import {
   type Action,
   type TapAction,
 } from '../input';
-import { coach, CoachSession, listLessons } from '../modes';
+import { coach, CoachSession, lanesOf, linkedCorners, listLessons } from '../modes';
 import { CAR_ASSET, GameView } from '../render';
 import { CAR, cgHeight, DT, SETUP_PRESETS } from '../sim';
 import {
@@ -291,6 +291,13 @@ async function boot(): Promise<void> {
   let demoKnown = false;
   const hasDemo = (): boolean => demoKnown;
 
+  /** As faixas que contam para a lição 7 e para os pontos ficam pintadas na pista. */
+  function paintLanes(): void {
+    const { track, place } = session;
+    const lesson = place.mode === 'escola' && place.lesson === 7;
+    const only = lesson ? linkedCorners(track)?.corners : undefined;
+    view.paintLanes(lesson || place.mode === 'desafio' ? lanesOf(track, only) : []);
+  }
   const fitCar = (p: SetupParams): void => view.fit(p.frontWeight, cgHeight(p));
   /** O carro voltou à largada, ou voltou do replay: câmera, rodas e resumo no lugar. */
   function placeCar(): void {
@@ -455,6 +462,7 @@ async function boot(): Promise<void> {
     finishIn = 0;
     forget();
     if (moved) view.change(session.track, place.weather);
+    paintLanes();
     placeCar();
     if (moved) {
       sound.setWeather(place.weather);
@@ -612,6 +620,8 @@ async function boot(): Promise<void> {
       session.school?.answer(option);
       started = true;
       paint();
+      // Acabaram as perguntas: o foco vai para o botão de praticar
+      if (!session.school?.quiz?.question) menuRoot.querySelector<HTMLElement>('.lesson .primary')?.focus();
     },
     level(l) {
       Object.assign(menu, { level: l, notice: null, focus: null });
@@ -894,6 +904,7 @@ async function boot(): Promise<void> {
       view.draw(session.prev, session.cur, acc / DT, props, input.look, input.lookBack, running ? dt : 0);
   }
 
+  paintLanes();
   placeCar();
   applyOptions();
   applyKeys();

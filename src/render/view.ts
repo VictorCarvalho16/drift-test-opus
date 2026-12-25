@@ -13,7 +13,7 @@ import {
 import { LAYER, World } from '../world';
 import { CAR_ASSET, CarModel } from './car-model';
 import { ChaseCamera } from './chase-camera';
-import { SkidMarks, Smoke } from './effects';
+import { createLanes, SkidMarks, Smoke, type Lane } from './effects';
 import { Ghost } from './ghost';
 
 export interface ViewOptions {
@@ -39,6 +39,8 @@ class Scene {
   private readonly image: T.PassNode;
   private readonly glow: ReturnType<typeof bloom> | null;
   private readonly sun: T.DirectionalLight;
+  private lanes: T.Mesh | null = null;
+  private readonly night: boolean;
 
   constructor(
     private readonly renderer: T.WebGPURenderer,
@@ -51,6 +53,7 @@ class Scene {
   ) {
     const q = QUALITY[quality];
     const wet = weather === 'molhado';
+    this.night = wet;
     this.world = new World({ renderer, camera, track, weather, quality });
     const { atmosphere } = this.world;
     const { scene } = this;
@@ -85,6 +88,18 @@ class Scene {
     this.pipeline.outputNode = saturation(this.glow ? color.add(this.glow) : color, 1.18);
   }
 
+  paint(lanes: readonly Lane[]): void {
+    if (this.lanes) {
+      this.lanes.removeFromParent();
+      this.lanes.geometry.dispose();
+      (this.lanes.material as T.Material).dispose();
+      this.lanes = null;
+    }
+    if (!lanes.length) return;
+    this.lanes = createLanes(lanes, this.night);
+    this.scene.add(this.lanes);
+  }
+
   compile(): Promise<unknown> {
     return this.renderer.compileAsync(this.scene, this.camera);
   }
@@ -101,6 +116,7 @@ class Scene {
   }
 
   dispose(): void {
+    this.paint([]);
     this.car.root.removeFromParent();
     this.ghost.root.removeFromParent();
     // Os materiais dos dois continuam valendo; só a parte ligada a esta cena é solta
@@ -171,6 +187,11 @@ export class GameView {
   change(track: TrackDef, weather: Weather): void {
     this.scene.dispose();
     this.scene = this.build(track, weather);
+  }
+
+  /** Pinta no chão as faixas por onde passar; uma lista vazia apaga. Trocar de área também apaga. */
+  paintLanes(lanes: readonly Lane[]): void {
+    this.scene.paint(lanes);
   }
 
   private resize(): void {

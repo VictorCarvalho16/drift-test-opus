@@ -188,7 +188,7 @@ test('lição 8: a demonstração mostra o sintoma e, no fim, abre as perguntas'
   await page.getByRole('radio', { name: /Escola de Drift/ }).click();
   await page.getByRole('button', { name: /^8/ }).click();
   await page.getByRole('button', { name: 'Ver a demonstração' }).click();
-  await expect(page.locator('#hud')).toContainText('o carro não derrapa');
+  await expect(page.locator('#hud')).toContainText('quase não fica de lado');
   await game(page, (g) => g.avancar(25, () => undefined));
   const question = page.getByRole('heading', { name: /Pergunta 1 de/ });
   await expect(question).toBeVisible();
@@ -386,5 +386,58 @@ test('troca uma tecla, avisa o conflito e volta ao padrão', async ({ page }) =>
   await tab(page, 'Opções');
   await page.getByRole('button', { name: 'Voltar às teclas de fábrica' }).click();
   await expect(page.getByRole('button', { name: 'Trocar a tecla W de Acelerar' })).toBeVisible();
+  await healthy(page, problems);
+});
+
+test('controle: gatilho pela metade é meio acelerador, analógico vira, A puxa o freio de mão e Start pausa', async ({
+  page,
+}) => {
+  // Controle simulado no formato padrão do navegador. Não substitui o teste com um controle real
+  await page.addInitScript(() => {
+    const pad = {
+      id: 'Controle de teste',
+      connected: true,
+      mapping: 'standard',
+      axes: [0, 0, 0, 0],
+      buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })),
+    };
+    Object.assign(globalThis, { __pad: pad });
+    navigator.getGamepads = () => [pad as unknown as Gamepad, null, null, null];
+  });
+  const set = (button: number, value: number, axis = 0): Promise<void> =>
+    page.evaluate(
+      ([b, v, x]) => {
+        const { __pad: pad } = globalThis as unknown as {
+          __pad: { axes: number[]; buttons: { pressed: boolean; value: number }[] };
+        };
+        pad.axes[0] = x;
+        Object.assign(pad.buttons[b], { value: v, pressed: v > 0.1 });
+      },
+      [button, value, axis] as const,
+    );
+  const input = (): Promise<{ throttle: number; steer: number; handbrake: number }> =>
+    page.evaluate(() => {
+      const { __jogo: g } = globalThis as unknown as {
+        __jogo: { estado(): { input: { throttle: number; steer: number; handbrake: number } } };
+      };
+      return { ...g.estado().input };
+    });
+  const problems = await open(page);
+  await start(page);
+  await set(7, 0.5);
+  await expect.poll(async () => (await input()).throttle).toBeGreaterThan(0.4);
+  expect((await input()).throttle).toBeLessThan(0.55);
+  await expect.poll(() => game(page, (g) => g.estado().speed), { timeout: 20_000 }).toBeGreaterThan(4);
+  await set(7, 0, -0.8);
+  await expect.poll(async () => (await input()).steer).toBeGreaterThan(0.1);
+  await set(0, 1);
+  await expect.poll(async () => (await input()).handbrake).toBe(1);
+  await set(0, 0);
+  await set(9, 1);
+  await expect(page.getByRole('tablist')).toBeVisible();
+  await tab(page, 'Opções');
+  await expect(page.getByText('Controle de teste')).toBeVisible();
+  await page.getByText('O que cada botão faz', { exact: true }).click();
+  await expect(page.getByText('RT ou R2')).toBeVisible();
   await healthy(page, problems);
 });

@@ -3,7 +3,7 @@
 Atualizado em 2026-12-25. Leia isto primeiro ao retomar o trabalho em outra sessão.
 
 ## Situação
-**Fase 2 em andamento.** Gate 1 e Gate 2 aprovados em 2026-12-25. O Gate 2 veio com duas correções, já feitas: motor mais encorpado e som de batida.
+**Fase 2 pronta. Parado no Gate 3, à espera do playtest do dono.** Roteiro, medições e problemas conhecidos em [GATE3.md](GATE3.md). Gate 1 e Gate 2 aprovados em 2026-12-25.
 
 | Fase | Estado |
 |---|---|
@@ -11,8 +11,8 @@ Atualizado em 2026-12-25. Leia isto primeiro ao retomar o trabalho em outra sess
 | GATE 1 | Aprovado em 2026-12-25 |
 | 1. Fatia vertical | Concluída; no iPhone do dono abriu, rodou bem e o drift saiu com ajudas |
 | GATE 2: dono joga | Aprovado em 2026-12-25, com ajustes de som |
-| 2. Frentes paralelas | **Em andamento** |
-| GATE 3: playtest completo | n/a |
+| 2. Frentes paralelas | Concluída em 2026-12-25 |
+| GATE 3: playtest completo | **Aguardando o dono** |
 | 3. Acabamento | Não iniciada |
 
 ## Gate 2: o que testar
@@ -43,7 +43,7 @@ Fora desta fase, de propósito: telemetria gravada, explicações, comparação 
 | A1 Física | `src/sim/` | Todos os parâmetros, molhado, testes causais | **Integrada em 2026-12-25** |
 | A2 Mundo | `src/render/`, `src/world/` | Circuito, climas, reflexos, presets | **Integrada em 2026-12-25** |
 | A3 Laboratório | `src/ui/`, e nesta fase `src/app/`, `src/input/` e `e2e/` | Setup, telemetria, A/B, menus e ligação no jogo | **Integrada em 2026-12-25** |
-| A4 Escola | `src/coach/`, `src/modes/` | Lições, regras, pontuação, replay | **Integrada em 2026-12-25**; falta provar a lição 7 e o Desafio no circuito real |
+| A4 Escola | `src/coach/`, `src/modes/` | Lições, regras, pontuação, replay | **Integrada em 2026-12-25** |
 | A5 Áudio e assets | `src/audio/`, `public/assets/` | Motor, pneu, manifesto | **Integrada em 2026-12-25** |
 
 Ordem de integração: A1, A4, A2, A5, A3 (decisão 044; antes era A1, A2, A5, A3, A4). Todos os testes rodam após cada merge. A revisão final é de um agente que não implementou nada.
@@ -74,9 +74,9 @@ Ordem de integração: A1, A4, A2, A5, A3 (decisão 044; antes era A1, A2, A5, A
 - [ ] TODO-E7: nomes no INPI, só se for publicar.
 - [ ] TODO-E8: rever assets NC, só se for publicar.
 - [x] TODO-E9: autoalinhamento ligado ao cáster (Fase 2, A1).
-- [ ] TODO-E10: tela para remapear teclas (as teclas já ficam em um só arquivo, `src/input/bindings.ts`).
+- [x] TODO-E10: tela para remapear teclas (as teclas já ficam em um só arquivo, `src/input/bindings.ts`).
 - [ ] TODO-E11: texturas reais. Exige liberar `acg-download.struffelproductions.com` na rede do ambiente.
-- [ ] TODO-V8: testar com um gamepad real.
+- [ ] TODO-V8: testar com um controle real de Xbox ou PlayStation. O dono quer jogar assim no PC.
 
 ## Como verificar os spikes
 Comandos e resultados em `spikes/README.md`.

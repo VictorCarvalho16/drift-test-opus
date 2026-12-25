@@ -263,6 +263,7 @@ const sameConditions = (a: RunContext, b: RunContext): boolean =>
 
 /**
  * Mostra só o sintoma: direção e acelerador no fundo ao lado do círculo, e o carro abre em vez de derrapar.
+ * Só vale com o controle de giro, que a demonstração usa: sem ele, este carro também sai de lado.
  * Com o carro Equilibrado, as mesmas teclas soltam a traseira (um teste confere).
  */
 export class LabDemo extends Pilot {
@@ -280,7 +281,7 @@ export class LabDemo extends Pilot {
   }
 }
 const WATCH =
-  'Repare: direção toda virada e acelerador no fundo, e mesmo assim o carro não derrapa. Ele abre e sai do círculo.';
+  'Repare: direção toda virada, acelerador no fundo e controle de giro ligado. Este carro abre e quase não fica de lado. Com as mesmas teclas e ajudas, o Equilibrado derrapa.';
 
 export function labLesson(context: () => RunContext): Lesson & { check: LabCheck } {
   return { def, check: new LabCheck(context), demo: new LabDemo(), watch: WATCH };

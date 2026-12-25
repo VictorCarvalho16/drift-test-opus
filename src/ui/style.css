@@ -1699,8 +1699,16 @@ summary::before {
     font-size: 0.88rem;
   }
 }
+/* Botão nunca parte uma palavra no meio */
+.menu .body button {
+  overflow-wrap: normal;
+}
 /* Celular muito estreito */
 @media (orientation: portrait) and (max-width: 370px) {
+  .menu [role='group'] button {
+    font-size: 0.88rem;
+    padding: 9px 6px;
+  }
   .menu nav [role='tab'],
   .watching .menu nav [role='tab'] {
     font-size: 0.64rem;
@@ -2023,5 +2031,38 @@ summary::before {
   }
   .compact .hud-toast {
     top: 46%;
+  }
+}
+/* Celular estreito em pé: os botões da esquerda e da direita não se cobrem */
+@media (orientation: portrait) and (max-width: 385px) {
+  .touch-left {
+    left: 8px;
+    grid-template-columns: 62px 62px;
+    gap: 6px;
+  }
+  .touch-right {
+    right: 8px;
+    grid-template: 'h t' 70px 'b t' 70px / 70px 78px;
+    gap: 6px;
+    font-size: 14px;
+  }
+}
+/* Celular pequeno deitado: os botões de cima não cobrem o medidor de ângulo */
+@media (orientation: landscape) and (max-width: 740px) {
+  .touch-top {
+    gap: 4px;
+  }
+  #touch .touch-top button {
+    padding: 0 7px;
+    font-size: 13px;
+  }
+  .touch .hud-angle {
+    left: 40%;
+  }
+}
+@media (orientation: landscape) and (max-width: 640px) {
+  .touch .hud-angle {
+    top: 58px;
+    left: 55%;
   }
 }

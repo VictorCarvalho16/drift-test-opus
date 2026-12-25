@@ -139,16 +139,16 @@ export const unbound = (b: Bindings): Action[] => ACTIONS.filter((a) => b[a].len
 
 /** O que cada botão faz em um controle com `mapping: "standard"`. */
 export const PAD_HELP: [string, string][] = [
-  ['Gatilho direito (RT)', 'Acelerar'],
-  ['Gatilho esquerdo (LT)', 'Frear; parado, dá ré'],
+  ['Gatilho direito (RT ou R2)', 'Acelerar, tanto quanto você apertar'],
+  ['Gatilho esquerdo (LT ou L2)', 'Frear, tanto quanto você apertar; parado, dá ré'],
   ['Analógico esquerdo', 'Virar'],
-  ['A', 'Freio de mão'],
-  ['LB', 'Embreagem'],
-  ['X e B', 'Marcha − e +'],
-  ['Y', 'Trocar câmera'],
+  ['A ou ✕', 'Freio de mão'],
+  ['LB ou L1', 'Embreagem'],
+  ['X e B, ou □ e ○', 'Marcha − e +'],
+  ['Y ou △', 'Trocar câmera'],
   ['Analógico direito', 'Olhar para os lados; apertar olha para trás'],
-  ['Back', 'Voltar à largada'],
-  ['Start', 'Pausar'],
+  ['View ou Create', 'Voltar à largada'],
+  ['Menu ou Options', 'Pausar'],
   ['Direcional para cima', 'Ajustes do carro'],
   ['Direcional para baixo', 'Detalhes dos pneus'],
 ];

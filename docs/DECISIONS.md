@@ -58,6 +58,8 @@ Formato: decisão, motivo, alternativas. Mudança de contrato também entra aqui
 | 052 | A ré do câmbio automático só entra abaixo de 1,2 m/s de velocidade total | Com o carro de costas, a velocidade para a frente é quase zero: a ré entrava a 38 km/h, a tecla de freio acelerava e a rodada não contava | Olhar só a velocidade para a frente | Em vigor |
 | 053 | No molhado, "Aderência traseira" do Básico tem texto próprio | O pneu que mais gruda no seco é o pior na água; medido em `tests/lab.test.ts` | Mudar as posições conforme o clima | Em vigor |
 | 054 | Com o menu aberto e sem replay, a cena é desenhada 10 vezes por segundo | O carro está parado e a placa trabalhava à toa | Parar de desenhar | Em vigor |
+| 055 | As faixas de dentro das curvas são pintadas na pista na lição 7 e no Desafio | A lição cobrava uma faixa que ninguém via. A pintura usa a mesma conta da regra | Tirar a faixa do critério | Em vigor |
+| 056 | No Treino Livre e no Pátio, toda volta para o mesmo lado perde valor, de qualquer tamanho | Um círculo de 71 m rendia pontos sem limite com duas teclas presas | Aumentar o raio da regra antiga | Em vigor |
 
 ## Suposições em vigor
 Chrome no Windows; dono iniciante em drift; física realista com assistências ligadas; orçamento zero para assets.

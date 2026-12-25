@@ -129,6 +129,42 @@ export function inZone(z: Zone, s: number, offset: number, width: number): boole
   return s >= z.from && s <= z.to && inner >= ZONE_BAND[0] && inner <= ZONE_BAND[1];
 }
 
+/** Um ponto da faixa pintada: a borda perto do eixo, a de dentro da curva e a distância desde o começo (m). */
+export interface LanePoint {
+  ax: number;
+  az: number;
+  bx: number;
+  bz: number;
+  s: number;
+}
+/** As zonas como o jogador as vê: a mesma área que `inZone` confere, para pintar na pista. */
+export function lanesOf(track: TrackDef, only?: readonly number[]): LanePoint[][] {
+  if (!track.route) return [];
+  const route = new RouteLine(track.route);
+  return zonesOf(track.corners ?? [])
+    .filter((z) => !only || only.includes(z.corner))
+    .map((z) => {
+      const n = Math.max(2, Math.ceil(z.to - z.from));
+      return Array.from({ length: n + 1 }, (_, i) => {
+        const s = ((z.to - z.from) * i) / n;
+        const p = route.pose(z.from + s);
+        route.locate(p.x, p.z);
+        // O rumo muda de repente entre dois pontos do eixo: a média deixa a borda lisa
+        const h1 = route.pose(z.from + s - 1.5);
+        const h2 = route.pose(z.from + s + 1.5);
+        const h = Math.atan2(
+          Math.sin(h1.heading) + Math.sin(h2.heading),
+          Math.cos(h1.heading) + Math.cos(h2.heading),
+        );
+        const [a, b] = ZONE_BAND.map((k) => k * route.width * z.side);
+        // Esquerda de quem corre
+        const x = Math.cos(h);
+        const y = -Math.sin(h);
+        return { ax: p.x + x * a, az: p.z + y * a, bx: p.x + x * b, bz: p.z + y * b, s };
+      });
+    });
+}
+
 /** Trecho de 3 a 5 curvas ligadas, alternando o lado: usado na lição 7 e na comparação de ajustes. */
 export interface Stretch {
   corners: number[];

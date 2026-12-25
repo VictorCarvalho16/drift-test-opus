@@ -19,7 +19,7 @@ export { coach, CoachSession } from '../coach';
 export { compareRuns, measureRun, MIN_RUNS, positionsOf, RunTracker, type RunContext } from './compare';
 export { LESSON_COUNT, listLessons, type Question, type QuizView } from './lessons';
 export { createFrame, Recorder } from './recorder';
-export { RouteLine, ZONE_BAND, zonesOf, type Zone } from './route';
+export { lanesOf, linkedCorners, RouteLine, ZONE_BAND, zonesOf, type LanePoint, type Zone } from './route';
 export { DEMO_ASSISTS, SchoolMode } from './school';
 export { ChallengeMode, SCORE, ScoreKeeper } from './score';
 export { sectionFor, type Section } from './section';

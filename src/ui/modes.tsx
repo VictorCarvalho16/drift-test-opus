@@ -10,7 +10,11 @@ interface Props {
 const MODES = [
   { id: 'escola', name: 'Escola de Drift', note: '8 lições curtas, com demonstração e critério claro.' },
   { id: 'livre', name: 'Treino Livre', note: 'Sem regras. O melhor lugar para testar ajustes.' },
-  { id: 'desafio', name: 'Desafio de Pontuação', note: 'Pontos por ângulo, velocidade e linha.' },
+  {
+    id: 'desafio',
+    name: 'Desafio de Pontuação',
+    note: 'Pontos por ângulo, velocidade e linha. No circuito, as faixas pintadas nas curvas valem mais.',
+  },
 ] as const;
 const WEATHERS: { id: Weather; name: string; note: string }[] = [
   { id: 'seco', name: 'Seco, ao entardecer', note: 'Pneu gruda mais. Bom para começar.' },
@@ -28,6 +32,7 @@ function Quiz({ l, a }: { l: LessonState; a: MenuActions }) {
         Pergunta {q.index + 1} de {q.total}
       </h3>
       <p class="question">{q.text}</p>
+      <p class="note">Dirigir fica liberado depois da última pergunta.</p>
       <div class="answers">
         {q.options.map((o, i) => (
           <button key={`${q.index}${i}`} onClick={() => a.answer(i)}>

@@ -3,11 +3,15 @@ import {
   attribute,
   cameraPosition,
   color,
+  fract,
   instancedBufferAttribute,
   length,
+  max,
+  min,
   mix,
   mx_noise_float,
   smoothstep,
+  step,
   uv,
   vec3,
 } from 'three/tsl';
@@ -229,4 +233,41 @@ export class SkidMarks {
     this.mesh.geometry.dispose();
     (this.mesh.material as T.Material).dispose();
   }
+}
+
+/** Borda perto do eixo, borda de dentro e distância desde o começo (m). */
+export type Lane = readonly { ax: number; az: number; bx: number; bz: number; s: number }[];
+
+/** Faixas pintadas no chão por onde o jogador deve passar. Bordas cheias e listras: não depende da cor. */
+export function createLanes(lanes: readonly Lane[], night: boolean): T.Mesh {
+  const pos: number[] = [];
+  const at: number[] = [];
+  const index: number[] = [];
+  for (const lane of lanes) {
+    const end = lane[lane.length - 1].s;
+    lane.forEach((p, i) => {
+      const k = pos.length / 3;
+      const wide = Math.hypot(p.bx - p.ax, p.bz - p.az);
+      pos.push(p.ax, 0.01, p.az, p.bx, 0.01, p.bz);
+      // Metros até cada borda da faixa: de lado a lado e de ponta a ponta
+      at.push(0, wide, p.s, end, wide, wide, p.s, end);
+      if (i > 0) index.push(k - 2, k, k - 1, k, k + 1, k - 1);
+    });
+  }
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+  g.setAttribute('at', new T.Float32BufferAttribute(at, 4));
+  g.setIndex(index);
+  const p = attribute<'vec4'>('at', 'vec4');
+  const border = min(min(p.x, p.y.sub(p.x)), min(p.z, p.w.sub(p.z)));
+  const stripe = step(0.5, fract(p.z.add(p.x).div(2.4)));
+  const m = new T.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide });
+  m.colorNode = color('#35c4bd').mul(night ? 1.1 : 0.9);
+  m.opacityNode = max(step(border, 0.18).mul(0.95), stripe.mul(night ? 0.55 : 0.42));
+  m.polygonOffset = true;
+  m.polygonOffsetFactor = -1;
+  m.polygonOffsetUnits = -1;
+  const mesh = new T.Mesh(g, m);
+  mesh.frustumCulled = false;
+  return mesh;
 }

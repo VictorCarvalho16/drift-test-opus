@@ -9,7 +9,7 @@ import {
 } from '../src/contracts';
 import { compareRuns, createMode, DEMO_ASSISTS, RouteLine, RunTracker, ScoreKeeper } from '../src/modes';
 import { BAD_SETUP } from '../src/modes/lessons/lab';
-import { linkedCorners } from '../src/modes/route';
+import { inZone, lanesOf, linkedCorners, zonesOf } from '../src/modes/route';
 import { SETUP_PRESETS } from '../src/sim';
 import { FAROL } from '../src/world/farol';
 import { PATIO } from '../src/world/patio';
@@ -25,6 +25,34 @@ const lesson7 = () =>
     lesson: 7,
     context: () => ({ setup: BASE_SETUP, assists: DEMO_ASSISTS, weather: 'seco' }),
   });
+
+describe('faixas pintadas na pista', () => {
+  test('quem passa por cima da pintura está na zona; quem passa ao lado, não', () => {
+    const zones = zonesOf(FAROL.corners!);
+    const lanes = lanesOf(FAROL);
+    expect(lanes).toHaveLength(zones.length);
+    const route = new RouteLine(FAROL.route!);
+    lanes.forEach((lane, k) => {
+      let inside = 0;
+      for (const p of lane.slice(1, -1))
+        for (const f of [0.1, 0.5, 0.9]) {
+          route.locate(p.ax + (p.bx - p.ax) * f, p.az + (p.bz - p.az) * f);
+          if (inZone(zones[k], route.s, route.offset, route.width)) inside++;
+          // Meia faixa para fora, dos dois lados
+          for (const out of [-0.5, 1.5]) {
+            route.locate(p.ax + (p.bx - p.ax) * out, p.az + (p.bz - p.az) * out);
+            expect(inZone(zones[k], route.s, route.offset, route.width)).toBe(false);
+          }
+        }
+      expect(inside / ((lane.length - 2) * 3)).toBeGreaterThan(0.95);
+    });
+  });
+  test('a lição 7 pinta só as curvas dela; o pátio não tem faixa', () => {
+    const { corners } = linkedCorners(FAROL)!;
+    expect(lanesOf(FAROL, corners)).toHaveLength(corners.length);
+    expect(lanesOf(PATIO)).toEqual([]);
+  });
+});
 
 describe('lição 7 na Volta do Farol Velho', () => {
   test('os 70 m de embalo cabem em reta antes da primeira curva ligada', () => {

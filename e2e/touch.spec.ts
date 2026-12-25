@@ -109,3 +109,48 @@ for (const [name, size] of [
     await expect(page.locator('#touch')).toBeVisible();
     expect(problems).toEqual([]);
   });
+
+test('celular de qualquer tamanho: os botões não cobrem uns aos outros nem o painel', async ({ page }) => {
+  await page.addInitScript(() =>
+    localStorage.setItem(
+      'porto-jacui.v1',
+      JSON.stringify({
+        options: { quality: 'baixo', backend: 'webgl', volume: 0.6, calm: false, hudScale: 100 },
+      }),
+    ),
+  );
+  await page.goto('/?w=160&h=90&sempausa');
+  await page.getByRole('button', { name: 'Entendi, vamos dirigir' }).tap({ timeout: 60_000 });
+  for (const [width, height] of [
+    [320, 568],
+    [360, 640],
+    [375, 667],
+    [390, 844],
+    [568, 320],
+    [667, 330],
+    [750, 342],
+    [844, 390],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    const boxes = await page
+      .locator('#touch button, #touch [data-hold], #hud .panel:visible, #hud .hud-angle')
+      .evaluateAll((list) =>
+        list.map((e) => {
+          const r = e.getBoundingClientRect();
+          const name = e.getAttribute('aria-label') ?? (e.textContent.trim().slice(0, 20) || e.className);
+          return { name, l: r.left, t: r.top, r: r.right, b: r.bottom };
+        }),
+      );
+    expect(boxes.length).toBeGreaterThan(10);
+    const over = boxes.flatMap((a, i) =>
+      boxes
+        .slice(i + 1)
+        .filter(
+          (c) => Math.min(a.r, c.r) - Math.max(a.l, c.l) > 1 && Math.min(a.b, c.b) - Math.max(a.t, c.t) > 1,
+        )
+        .map((c) => `${a.name} × ${c.name}`),
+    );
+    expect(over, `${width}×${height}`).toEqual([]);
+    expect(Math.min(...boxes.map((b) => Math.min(b.l, b.t, width - b.r, height - b.b)))).toBeGreaterThan(-1);
+  }
+});

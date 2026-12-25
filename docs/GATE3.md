@@ -1,0 +1,68 @@
+# Gate 3: playtest completo
+
+Fase 2 pronta para o dono jogar. A Fase 3 (Acabamento) só começa com aprovação.
+
+![As duas áreas nos dois climas](evidence/gate3-quatro-cenas.jpg)
+
+## O que jogar (cerca de 40 min)
+Comandos em `README.md`. Anote uma nota de 0 a 10 no fim; a meta é 7.
+1. **Escola, lições 1 a 3** (10 min). O texto ajuda? A demonstração mostra o que fazer? O critério é justo?
+2. **Ciclo completo no Pátio** (10 min). Comparar → 3 passadas com o ajuste de agora → mudar um item no Laboratório → 3 passadas → ler o resultado. Você sentiu a diferença que a tabela mostra?
+3. **Treinador** (5 min). Rode de propósito, pause e leia. A causa bate com o que você fez?
+4. **Volta do Farol Velho, seco e depois molhado** (10 min). Dá para ligar curvas? O molhado parece molhado?
+5. **Desafio** (5 min). A pontuação premia o que você acha bonito?
+6. **Som**: motor encorpado? Pneu convence, no volume certo? Batidas convencem?
+7. **No PC**: Opções → "Medir desempenho" e cole o resultado no chat. Jogue também com o controle de Xbox ou PlayStation: os botões estão em Opções.
+
+## Medições
+Feitas em container sem placa de vídeo (Xeon 2,1 GHz, 4 núcleos, Chromium do Playwright). **O FPS real não foi medido**: depende do item 7.
+
+| O quê | Resultado | Meta |
+|---|---|---|
+| Download para começar | 5,5 MB transferidos | até 25 MB |
+| Física | 39 µs por passo de 1/240 s: menos de 1% de um núcleo | sem gargalo |
+| Desenhos e triângulos, qualidade Alta | Pátio: 90 e 225 mil no seco, 127 e 258 mil no molhado. Farol: 114 e 303 mil no seco, 151 e 356 mil no molhado | sem meta |
+| Qualidade Baixa | Pátio seco: 77 e 215 mil. Farol molhado: 104 e 258 mil | sem meta |
+| Trocar de área e clima 8 vezes | A memória da cena não cresce | não crescer |
+| Treinador em execuções novas | 97,3% de causas certas, 88,7% de cobertura, nenhum alarme falso em 100 | dizer "não sei" sem evidência |
+| FPS em 1080p | **não medido** | 60, com 1% low acima de 45 |
+
+O treinador foi medido com pilotos automáticos, em roteiros parecidos com os da calibração. Não prova acerto com gente jogando.
+
+## Critérios de aceite
+| Critério | Estado | Prova |
+|---|---|---|
+| Em repouso, as cargas somam o peso (±2%) | Passa | `tests/physics.test.ts`, 1 |
+| Força combinada dentro do limite; 10 min sem NaN | Passa | `tests/physics.test.ts`, 2 e 4 |
+| Mesma entrada, mesmo resultado, em 30, 60 e 144 FPS | Passa | `tests/physics.test.ts`, 3 |
+| Teste causal para cada parâmetro | Passa | `tests/causal.test.ts`, `tests/causal-setup.test.ts` |
+| Piloto segura o círculo 10 s entre 20° e 45° | Passa | `tests/driving.test.ts` |
+| Mal ajustado piora de forma medida | Passa | `tests/driving.test.ts`, `tests/presets.test.ts` |
+| Recuperar um drift sem ajudas | Passa | `tests/driving.test.ts` |
+| Abrir, dirigir, mudar ajuste, A/B, lição 1, salvar e recarregar | Passa | `e2e/` |
+| Tipos, lint, build e testes, sem erro no console | Passa | `npm run check`, `npm run e2e` |
+| Teclado e teclas trocáveis | Passa | `e2e/journey.spec.ts` |
+| Gamepad | Passa com controle simulado; **falta um real** | `e2e/journey.spec.ts` |
+| 60 FPS em 1080p | **Não medido** | exige o PC do dono |
+| Nota 7 ou mais | **Só o dono** | playtest |
+
+## Problemas conhecidos
+**Precisam do seu teste**
+- FPS na placa de vídeo real, no PC e no iPhone, e WebGPU.
+- Controle real. O navegador não dá acesso aos gatilhos adaptativos do DualSense, e o jogo ainda não vibra. O menu não se navega pelo controle: só abre e fecha.
+- **Lição 7.** O piloto automático conclui, mas ele foi ajustado por busca e só passa em condições exatas. Não sei se uma pessoa consegue; se não der, afrouxo o critério.
+- Lição 5: com reação de 0,2 s, o piloto não concluiu em 150 s. Pode estar difícil.
+
+**Limitações**
+- Pátio, Treino Livre e Desafio: dar uma volta e andar 48 m reto, repetindo, rende pontos sem teto. Segue a regra escrita e exige dirigir.
+- No Desafio, cortar caminho tira o bônus e o recorde, mas os pontos simples já ganhos ficam.
+- O treinador quase sempre diz "sem causa" quando a direção vai de um lado para o outro (acha 4 de 20 casos).
+- O replay não mostra os cones derrubados; a tela avisa.
+- A comparação A/B some ao recarregar a página.
+- Os textos das lições citam as teclas de fábrica; a tela avisa se você trocou alguma.
+- As lições foram feitas para o seco.
+
+**Simplificações da física**, mostradas em Opções: atrito no molhado e pressão são estimativas; pneu sem temperatura nem desgaste; sem apoio do ar.
+
+## Revisão independente
+Um agente que não implementou nada fez duas passadas. Achou 18 itens; todos foram corrigidos. A última rodada de correções (faixas pintadas, texto da lição 8, telas pequenas) foi conferida por testes e capturas, não por ele.
