@@ -27,9 +27,12 @@ export const coach: Coach = (log: TelemetryLog, setup: SetupParams): CoachMessag
     ];
   const rules = new Rules(s, setup);
   if (rules.found.length === 0 && rules.unexplained.length === 0) rules.praise();
-  if (rules.found.length > 0) return tidy(rules.found);
+  // Rodada sem causa clara vem antes de qualquer conselho menor
+  const spin = rules.unexplained.findLast((u) => u.spun);
+  const list = tidy(rules.found);
+  if (list.length > 0 && !(spin && rules.found.every((f) => f.rank > 0))) return list;
 
-  const last = rules.unexplained[rules.unexplained.length - 1];
+  const last = spin ?? rules.unexplained[rules.unexplained.length - 1];
   if (last) return [unknown(last.time, last.fact, last.keep, last.evidence)];
   let max = 0;
   for (let i = 0; i < s.n; i++) if (Math.abs(s.angle[i]) < 90) max = Math.max(max, Math.abs(s.angle[i]));

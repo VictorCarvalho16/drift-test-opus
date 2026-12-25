@@ -42,7 +42,7 @@ export function createLesson(number: number, o: LessonOptions): Lesson {
     case 7:
       return linkedLesson(o.track);
     case 8:
-      return labLesson(o.track, o.context);
+      return labLesson(o.context);
     default:
       throw new RangeError(`Lição ${number} não existe`);
   }

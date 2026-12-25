@@ -1,17 +1,27 @@
-import type { LessonDef, SetupParams, TelemetryFrame, TrackDef } from '../../contracts';
-import { changedParams, sameAssists, RunTracker, type RunContext } from '../compare';
+import type { LessonDef, SetupParams, TelemetryFrame } from '../../contracts';
+import { changedParams, sameAssists, type RunContext } from '../compare';
+import { FRAME, type DriftMeter } from '../drift';
 import { nf, PARAM_NAMES } from '../text';
+import { RING } from './circle';
 import type { Lesson, LessonCheck } from './lesson';
 
 const RIGHT = 4;
-const LAPS = 3;
 const CHANGES = 4;
-const BETTER = 1.15;
-/** Melhora mínima no tempo de drift bom por volta (s). */
-const FLOOR = 1.5;
+/** Duração de uma medida, contada a partir do primeiro drift firme na faixa (s). */
+const TEST = 30;
+/** Consertado: metade da medida em drift bom e 50% a mais que com o carro mal ajustado. */
+const ENOUGH = 15;
+const BETTER = 1.5;
+/** Quem segura isto com o carro ruim já compensa o defeito: o tempo não mostra mais a diferença. */
+const MASTER = 26;
 
-/** Um defeito só: pneu traseiro aderente demais para a potência do carro. */
-export const BAD_SETUP: Partial<SetupParams> = { compoundRear: 3 };
+/** Igual ao preset Mal ajustado da simulação (um teste confere): frente rígida demais na rolagem. */
+export const BAD_SETUP: Partial<SetupParams> = {
+  springFront: 110,
+  springRear: 35,
+  arbFront: 800,
+  arbRear: 0,
+};
 
 const def: LessonDef = {
   number: 8,
@@ -23,16 +33,16 @@ const def: LessonDef = {
       touch: 'Responda 5 perguntas: o que muda no carro com cada ajuste?',
     },
     {
-      keys: 'Dê 3 voltas no círculo com o carro mal ajustado e repare no defeito.',
-      touch: 'Dê 3 voltas no círculo com o carro mal ajustado e repare no defeito.',
+      keys: 'Tente segurar o drift no círculo por 30 s com o carro mal ajustado e repare no defeito.',
+      touch: 'Tente segurar o drift no círculo por 30 s com o carro mal ajustado e repare no defeito.',
     },
     {
-      keys: 'Abra o Laboratório (O), mude um ajuste só e dê mais 3 voltas para medir.',
-      touch: 'Abra o Laboratório, mude um ajuste só e dê mais 3 voltas para medir.',
+      keys: 'Abra o Laboratório (O), mude um ajuste e meça mais 30 s no círculo.',
+      touch: 'Abra o Laboratório, mude um ajuste e meça mais 30 s no círculo.',
     },
   ],
   criterion:
-    'Acertar 4 de 5 previsões e consertar o carro em até 4 mudanças: a mediana de 3 voltas no círculo precisa ter 15% (e 1,5 s) a mais de drift entre 20° e 45°.',
+    'Acertar 4 de 5 previsões e consertar o carro em até 4 mudanças: em 30 s no círculo, 15 s ou mais de drift entre 20° e 45°, e 50% a mais do que com o carro mal ajustado.',
   simplified: 'Os pneus do jogo têm só três níveis de aderência e não esquentam nem gastam.',
   trackId: 'patio-da-salina',
   weather: 'seco',
@@ -71,11 +81,11 @@ export const QUESTIONS: readonly Question[] = [
     why: 'O diferencial aberto manda a força para a roda mais leve, e ela patina sozinha.',
   },
   {
-    change: { camberFrontDeg: -8 },
-    text: 'Camber dianteiro de -4° para -8°. O que acontece com a aderência máxima da frente?',
-    options: ['Aumenta', 'Diminui', 'Não muda'],
+    change: { arbRear: 800 },
+    text: 'Barra traseira muito mais rígida. Para onde vai o equilíbrio do carro em curva?',
+    options: ['A frente escorrega mais', 'A traseira solta mais fácil', 'Não muda'],
     right: 1,
-    why: 'Um pouco de camber ajuda. Demais, o pneu apoia só na borda e segura menos.',
+    why: 'A barra joga mais peso em uma roda só daquele eixo, e o eixo perde aderência. O lado mais rígido solta antes.',
   },
   {
     change: { finalDrive: 4.7 },
@@ -100,30 +110,27 @@ export class LabCheck implements LessonCheck {
   feedback = 'Primeiro, 5 previsões. Escolha uma resposta antes de testar.';
   done = false;
   readonly quiz: QuizView = { index: 0, total: QUESTIONS.length, right: 0, question: QUESTIONS[0] };
-  private readonly runs: RunTracker;
-  private base: RunContext | null = null;
-  private baseTime = 0;
-  private now: RunContext | null = null;
-  private times: number[] = [];
+  /** Medida em curso: tempo passado e tempo em drift bom (s). `null` antes do primeiro drift. */
+  private test: { car: RunContext; time: number; good: number } | null = null;
+  private base: { car: RunContext; good: number } | null = null;
+  private last: RunContext | null = null;
   private changes = 0;
-  private together = 0;
+  private second = 0;
 
-  constructor(track: TrackDef, context: () => RunContext) {
-    this.runs = new RunTracker(track, context);
-  }
+  constructor(private readonly context: () => RunContext) {}
 
   /** Resposta do jogador (0 a 2). Devolve se acertou. */
   answer(option: number): boolean {
     const q = this.quiz.question;
     if (!q) return false;
     const ok = option === q.right;
-    const said = `${ok ? 'Certo' : `Não: ${q.options[q.right].toLowerCase()}`}. ${q.why}`;
+    const said = `${ok ? 'Certo.' : `Não. A resposta é: ${q.options[q.right].toLowerCase()}.`} ${q.why}`;
     this.quiz.index++;
     if (ok) this.quiz.right++;
     this.quiz.question = QUESTIONS[this.quiz.index] ?? null;
     if (this.quiz.question) this.feedback = said;
     else if (this.quiz.right >= RIGHT)
-      this.feedback = `${said} ${this.quiz.right} de ${QUESTIONS.length}. Agora dê ${LAPS} voltas no círculo com este carro mal ajustado.`;
+      this.feedback = `${said} ${this.quiz.right} de ${QUESTIONS.length}. Agora faça drift no círculo com este carro mal ajustado.`;
     else {
       this.feedback = `${said} Foram ${this.quiz.right} de ${QUESTIONS.length}; precisa de ${RIGHT}. Vamos de novo.`;
       this.quiz.index = this.quiz.right = 0;
@@ -134,77 +141,89 @@ export class LabCheck implements LessonCheck {
   }
 
   restart(): void {
-    this.runs.reset();
-  }
-
-  step(frame: TelemetryFrame): void {
-    if (this.done || this.quiz.question) return;
-    const run = this.runs.step(frame);
-    if (!run) return;
-    const last = this.now ?? this.base;
-    if (last && (!sameAssists(run.assists, last.assists) || run.weather !== last.weather)) {
-      this.base = this.now = null;
-      this.times = [];
-      this.changes = 0;
-      this.feedback =
-        'As ajudas ou o clima mudaram, e isso também muda o carro. Meça de novo desde o começo.';
-    }
-    const moved = last ? changedParams(last.setup, run.setup) : [];
-    if (moved.length > 0) {
-      // Trocar o carro antes da primeira medida não conta como conserto
-      if (this.base) this.changes += moved.length;
-      this.together = moved.length;
-      this.times = [];
-      this.now = run;
-    } else if (!this.base && this.times.length === 0) this.now = run;
-    this.times.push(run.metrics.driftSeconds);
-    const good = nf(run.metrics.driftSeconds, 1);
-    if (this.times.length < LAPS)
-      this.feedback = `Volta ${this.times.length} de ${LAPS}: ${good} s de drift entre 20° e 45°.`;
-    else this.judge(median(this.times));
+    this.test = null;
     this.count();
   }
 
-  private judge(time: number): void {
-    const now = this.now!;
-    this.times = [];
-    if (!this.base) {
-      this.base = now;
-      this.baseTime = time;
-      this.feedback = `Medido: ${nf(time, 1)} s de drift bom por volta. A traseira quase não solta. Que ajuste muda isso? Mude um só e dê mais ${LAPS} voltas.`;
+  step({ car }: TelemetryFrame, drift: DriftMeter): void {
+    if (this.done || this.quiz.question) return;
+    const r = Math.hypot(car.position.x - RING.x, car.position.z - RING.z);
+    const inside = drift.drifting && r > RING.inner && r < RING.outer;
+    if (!this.test) {
+      if (!inside) return;
+      const now = this.context();
+      this.test = { car: { ...now, setup: { ...now.setup }, assists: { ...now.assists } }, time: 0, good: 0 };
+      this.second = 0;
+    }
+    const { test } = this;
+    test.time += FRAME;
+    if (inside && drift.abs >= 20 && drift.abs <= 45) test.good += FRAME;
+    if (test.time >= TEST) {
+      this.test = null;
+      this.judge(test.car, test.good);
+      this.count();
+    } else if (test.time >= this.second + 1) {
+      this.second++;
+      this.feedback = `Medindo: ${nf(test.good)} s de drift bom em ${this.second} de ${TEST} s.`;
+      this.count();
+    }
+  }
+
+  private judge(car: RunContext, good: number): void {
+    const now = this.context();
+    if (changedParams(car.setup, now.setup).length > 0 || !sameConditions(car, now)) {
+      this.feedback = 'O carro ou as ajudas mudaram no meio da medida. Meça de novo.';
       return;
     }
-    const changed = changedParams(this.base.setup, now.setup);
-    const what = changed.length === 1 ? PARAM_NAMES[changed[0]] : 'os ajustes';
-    const numbers = `de ${nf(this.baseTime, 1)} s para ${nf(time, 1)} s de drift bom por volta`;
-    if (this.changes > CHANGES) {
-      this.base = this.now = null;
+    if (this.base && !sameConditions(car, this.base.car)) this.base = null;
+    if (!this.base) {
+      this.base = { car, good };
+      this.last = car;
       this.changes = 0;
-      this.feedback = `Já foram mais de ${CHANGES} mudanças. Volte ao carro mal ajustado e meça de novo.`;
-    } else if (time >= this.baseTime * BETTER && time - this.baseTime >= FLOOR) {
+      this.feedback = `Medido: ${nf(good, 1)} s de drift bom em ${TEST} s. A frente é rígida demais e escorrega antes da traseira. Que ajuste muda isso? Mude um e meça.`;
+      return;
+    }
+    const base = this.base.good;
+    const moved = changedParams(this.last!.setup, car.setup);
+    this.changes += moved.length;
+    this.last = car;
+    const changed = changedParams(this.base.car.setup, car.setup);
+    const numbers = `de ${nf(base, 1)} s para ${nf(good, 1)} s de drift bom`;
+    if (changed.length === 0) {
+      this.feedback = `Este é o mesmo carro da primeira medida (${nf(good, 1)} s agora). Mude um ajuste e meça de novo.`;
+      return;
+    }
+    if (this.changes > CHANGES) {
+      this.base = null;
+      this.feedback = `Já foram ${this.changes} mudanças, e o limite é ${CHANGES}. Volte ao carro mal ajustado e meça de novo.`;
+      return;
+    }
+    if (base >= MASTER && good >= MASTER) {
       this.done = true;
-      this.feedback = `Consertado em ${this.changes} ${this.changes === 1 ? 'mudança' : 'mudanças'}: ${numbers}. ${
-        this.together > 1
-          ? 'Você mudou mais de uma coisa junta, então não dá para saber qual ajudou.'
-          : `Foi ${what}.`
+      this.feedback = `Foi ${numbers}: você segura os dois carros, então o tempo não mostra a diferença. Compare na telemetria.`;
+    } else if (good >= Math.max(ENOUGH, Math.min(MASTER, base * BETTER))) {
+      this.done = true;
+      const names = changed.map((id) => PARAM_NAMES[id]).join(' e ');
+      this.feedback = `Consertado: ${numbers}. Ajustes mudados: ${names}.${
+        moved.length > 1
+          ? ' Você mudou mais de um de uma vez, então não dá para saber quanto cada um ajudou.'
+          : ''
       }`;
-    } else if (this.together > 1)
-      this.feedback = `Foi ${numbers}. Você mudou ${this.together} ajustes juntos: não dá para saber o que cada um fez. Mude um por vez.`;
-    else if (changed.length === 0)
-      this.feedback = 'O ajuste é o mesmo da primeira medida. Mude um só e meça de novo.';
+    } else if (moved.length > 1)
+      this.feedback = `Foi ${numbers}. Você mudou ${moved.length} ajustes de uma vez: não dá para saber o que cada um fez. Mude um por vez.`;
     else
-      this.feedback = `Foi ${numbers}: ainda não resolveu. O defeito é a traseira que não solta: pense em pneu e em força.`;
+      this.feedback = `Foi ${numbers}: ainda falta. Pense no equilíbrio entre a frente e a traseira. Restam ${CHANGES - this.changes} mudanças.`;
   }
 
   private count(): void {
-    const quiz = this.quiz.index / QUESTIONS.length;
-    const base = this.base ? 1 : this.quiz.question ? 0 : this.times.length / LAPS;
-    const fix = this.base ? this.times.length / LAPS : 0;
-    this.progress = this.done ? 1 : 0.3 * quiz + 0.3 * base + 0.39 * fix;
+    const quiz = this.quiz.question ? this.quiz.index / QUESTIONS.length : 1;
+    const test = this.test ? this.test.time / TEST : 0;
+    this.progress = this.done ? 1 : 0.3 * quiz + 0.3 * (this.base ? 1 : test) + 0.39 * (this.base ? test : 0);
   }
 }
-const median = (v: number[]): number => [...v].sort((a, b) => a - b)[Math.floor(v.length / 2)];
+const sameConditions = (a: RunContext, b: RunContext): boolean =>
+  sameAssists(a.assists, b.assists) && a.weather === b.weather;
 
-export function labLesson(track: TrackDef, context: () => RunContext): Lesson & { check: LabCheck } {
-  return { def, check: new LabCheck(track, context), demo: null };
+export function labLesson(context: () => RunContext): Lesson & { check: LabCheck } {
+  return { def, check: new LabCheck(context), demo: null };
 }

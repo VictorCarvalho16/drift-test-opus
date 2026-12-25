@@ -1,4 +1,11 @@
-import { msToKmh, type CoachMessage, type Evidence, type ParamId, type SetupParams } from '../contracts';
+import {
+  BASE_SETUP,
+  msToKmh,
+  type CoachMessage,
+  type Evidence,
+  type ParamId,
+  type SetupParams,
+} from '../contracts';
 import { fr, RATE, type Drift, type Series, type Swap } from './series';
 import { nf } from './text';
 
@@ -24,7 +31,7 @@ const LIMIT = {
   handLoss: 12,
   swapTime: 1.8,
   revs: 800,
-  /** Curso da suspensão até o batente (m), do carro base. */
+  /** Curso até o batente (m) com 120 mm de altura; muda junto com a altura. */
   bump: 0.07,
 } as const;
 
@@ -41,7 +48,8 @@ const kmh = (ms: number): string => `${nf(msToKmh(ms))} km/h`;
 export class Rules {
   readonly found: Finding[] = [];
   /** Fatos medidos sobre sintomas que nenhuma regra explicou. */
-  readonly unexplained: { time: number; fact: string; keep: string; evidence: Evidence[] }[] = [];
+  readonly unexplained: { spun: boolean; time: number; fact: string; keep: string; evidence: Evidence[] }[] =
+    [];
 
   constructor(
     private readonly s: Series,
@@ -82,7 +90,13 @@ export class Rules {
     });
   }
   private open(at: number, fact: string, keep: string, evidence: Evidence[]): void {
-    this.unexplained.push({ time: this.s.time[Math.min(this.s.n - 1, at)], fact, keep, evidence });
+    this.unexplained.push({
+      spun: Math.abs(this.s.angle[at]) >= 60,
+      time: this.s.time[Math.min(this.s.n - 1, at)],
+      fact,
+      keep,
+      evidence,
+    });
   }
 
   /** R1 a R5 e R17: o carro rodou. */
@@ -112,18 +126,22 @@ export class Rules {
     let fixed = i20;
     while (fixed < to && s.key[fixed] * side > 0.1) fixed++;
     const late = (fixed - i20) / RATE;
+    // Soltou a direção a tempo e o volante, mesmo assim, chegou ao batente
+    const stuck = fixed < i70 && late <= LIMIT.late && atLock.length >= fr(LIMIT.lockTime);
     const causes: (() => void)[] = [];
 
     // Só culpa o pé se o acelerador cheio chegou mesmo ao carro
-    if (gas > LIMIT.full && asked > LIMIT.full && atLock.length < fr(LIMIT.lockTime))
+    if (gas > LIMIT.full && asked > LIMIT.full && !stuck)
       causes.push(() =>
         this.add(
           0,
           'R1',
           i70,
           'Acelerador demais',
-          'Você rodou porque manteve o acelerador cheio com o carro já de lado. Solte por um instante ao passar de 35°.',
-          evidence,
+          fixed >= i70
+            ? 'Você rodou porque manteve o acelerador cheio e a direção para dentro com o carro já de lado. Solte os dois ao passar de 35°.'
+            : 'Você rodou porque manteve o acelerador cheio com o carro já de lado. Solte por um instante ao passar de 35°.',
+          fixed >= i70 ? [...evidence, { label: 'Direção para dentro', value: sec(late, 2) }] : evidence,
         ),
       );
     const drop = this.lift(i20, i70);
@@ -139,7 +157,6 @@ export class Rules {
             { label: 'Ângulo ao soltar', value: deg(s.angle[drop]) },
             { label: 'Do alívio até rodar', value: sec((to - drop) / RATE) },
           ],
-          'toeRearDeg',
         ),
       );
     // Com a ajuda no volante, o contraesterço não era trabalho do jogador
@@ -155,7 +172,7 @@ export class Rules {
           [...evidence, { label: 'Atraso da correção', value: sec(late, 2) }],
         ),
       );
-    if (atLock.length >= fr(LIMIT.lockTime) && late <= LIMIT.late)
+    if (stuck)
       causes.push(() =>
         this.add(
           0,
@@ -282,9 +299,13 @@ export class Rules {
     top = Math.max(top, to - fr(2));
     const lifted = s.longest(top - fr(0.3), to, (i) => s.gas[i] < LIMIT.lazy).length;
     const counter = s.longest(top - fr(0.2), to, (i) => s.key[i] * side < -0.3).length;
-    const after = s.mean(s.gas, to, to + fr(1.5));
-    // Soltou tudo e não voltou a acelerar: quis parar o drift
-    if (lifted > fr(LIMIT.lazyTime) && (after < 0.2 || to + fr(0.5) >= s.n)) return;
+    // Sem acelerar e sem pedir mais curva para o mesmo lado: quis parar o drift
+    const wanted = s.longest(
+      to - fr(0.3),
+      to + fr(0.8),
+      (i) => s.key[i] * side > 0.3 && s.gas[i] > 0.3,
+    ).length;
+    if (lifted > fr(LIMIT.lazyTime) && wanted < fr(0.2)) return;
     const evidence: Evidence[] = [
       { label: 'Duração do drift', value: sec((to - d.from) / RATE) },
       { label: 'Ângulo antes de cair', value: deg(s.angle[top]) },
@@ -409,14 +430,15 @@ export class Rules {
     const { s } = this;
     let max = 0;
     for (let i = Math.max(0, at - fr(0.2)); i <= at && i < s.n; i++) max = Math.max(max, s.travel[i]);
-    if (max < LIMIT.bump * 0.98) return false;
+    const bump = LIMIT.bump + (this.setup.rideHeightMm - BASE_SETUP.rideHeightMm) / 1000;
+    if (max < bump * 0.98) return false;
     this.add(
       4,
       'R21',
       at,
       'Suspensão no fim do curso',
       'A suspensão bateu no fim do curso e o pneu perdeu apoio. Suba o carro 10 mm ou use molas 10% mais duras.',
-      [{ label: 'Curso usado', value: `${nf(max * 1000)} de ${nf(LIMIT.bump * 1000)} mm` }],
+      [{ label: 'Curso usado', value: `${nf(max * 1000)} de ${nf(bump * 1000)} mm` }],
       'rideHeightMm',
     );
     return true;
@@ -445,6 +467,9 @@ export class Rules {
       if (a < 0 || i - a < fr(1.5)) continue;
       // Soltou logo depois: a tentativa deu certo
       if (s.drifts.some((d) => d.from >= a && d.from <= i + fr(1))) continue;
+      // Tentou o tranco ou o freio de mão agora há pouco: quem explica são R15, R16 e R19
+      const other = (k: number): boolean => s.clutch[k] > 0.5 || s.hand[k] > 0.5;
+      if (s.longest(a - fr(2), i + fr(0.1), other).length > 0) continue;
       const use = s.mean(s.rear, a + fr(0.5), i);
       if (use >= LIMIT.floor) continue;
       let gas = 0;
@@ -606,7 +631,9 @@ export class Rules {
       from = -1;
       if (a < 0 || i - a < fr(0.4)) continue;
       if (msToKmh(s.speed[a]) <= LIMIT.entry * 1.1) {
-        slow.push(a);
+        // Só conta como tentativa de entrada: com acelerador e sem drift em seguida
+        const tried = s.mean(s.gas, a, i) > 0.5 && !s.drifts.some((d) => d.from >= a && d.from < i + fr(1.5));
+        if (tried) slow.push(a);
         continue;
       }
       this.add(
@@ -622,19 +649,22 @@ export class Rules {
         ],
       );
     }
-    if (slow.length < 3) return;
+    // Com a frente e a traseira equilibradas, quem satura a frente é a tecla no fundo, não o ajuste
+    const { arbFront, arbRear, springFront, springRear } = this.setup;
+    const stiffBar = arbFront - arbRear >= 200;
+    if (slow.length < 3 || (!stiffBar && springFront - springRear < 40)) return;
     const a = slow[slow.length - 1];
     this.add(
       4,
       'R13',
       a,
       'A frente solta primeiro',
-      `A frente soltou antes da traseira ${slow.length} vezes, mesmo na velocidade certa. Deixe a barra dianteira mais macia.`,
+      `A frente soltou antes da traseira ${slow.length} vezes, mesmo na velocidade certa. Ela está rígida demais: amacie ${stiffBar ? 'a barra' : 'a mola'} dianteira.`,
       [
         { label: 'Vezes', value: String(slow.length) },
         { label: 'Velocidade ao virar', value: kmh(s.speed[a]) },
       ],
-      'arbFront',
+      stiffBar ? 'arbFront' : 'springFront',
       'diminuir',
     );
   }
