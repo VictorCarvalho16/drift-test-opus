@@ -58,7 +58,10 @@ Ordem de integração: A1, A2, A5, A3, A4. Todos os testes rodam após cada merg
 - [ ] TODO-V6: ouvir o motor e os pneus sintetizados. **Ninguém ouviu ainda**: o container não tem áudio.
 - [ ] TODO-V7: enjoo e leitura do ângulo com câmera em 40, 60 e 80%.
 
+- [ ] TODO-V9: baixar o "JDM style Drift Car" no Sketchfab e enviar com um print da licença.
+
 ### Pela equipe
+- [ ] TODO-E12: conferir licença, origem, rodas e emblemas do carro JDM e, se passar, trocar o modelo. Até lá, o jogo usa o CarConcept.
 - [ ] TODO-E1: licenças. ambientCG e Kenney já conferidos na origem; Poly Haven com autor, data e tamanho conferidos. Faltam a página de licença do Poly Haven, os sons (Freesound, OpenGameArt) e tudo do Sketchfab. Ver `discovery/assets.md`, seção 12.
 - [x] TODO-E2: entardecer seco feito no pátio. Falta a avaliação do dono.
 - [ ] TODO-E3: abrir as fontes técnicas de setup e de equilíbrio de drift. A rede bloqueou a maioria.

@@ -31,6 +31,7 @@ Formato: decisão, motivo, alternativas. Mudança de contrato também entra aqui
 | 025 | Tecla contrária ao drift: toque corrige, segurar troca de lado | Com ganho único, ou a troca demorava 3 s ou o piloto caía a 5° | Ganho único de 18°/s ou 60°/s | Em vigor; sensação no Gate 2 |
 | 026 | Cenário, céu e sons por código na Fase 1 | Download do ambientCG bloqueado na rede; licença do Poly Haven não conferida | Baixar de espelhos | Em vigor |
 | 027 | Som com osciladores e filtros do Web Audio, sem AudioWorklet | Suficiente para a fatia vertical. Revisa a 015 até a Fase 2 | AudioWorklet | Provisória |
+| 028 | Trocar o CarConcept pelo "JDM style Drift Car" (SpatialNeglect), que o dono vai baixar | Cupê JDM combina com o tema e com a física de motor dianteiro e tração traseira. Revisa a 017 | Cupê por código; RX-7 (wallon) como reserva | Aceita pelo dono; entra só se passar na checagem de `discovery/assets.md`, seção 3.5 |
 
 ## Suposições em vigor
 Chrome no Windows; dono iniciante em drift; física realista com assistências ligadas; orçamento zero para assets.
