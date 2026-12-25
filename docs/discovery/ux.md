@@ -371,7 +371,7 @@ Não consegui abrir os regulamentos de 2026, então não cito definições de ro
 |---|---|
 | Girar parado | Sem `ds` não há ponto; exige 7 m/s |
 | Zerinho no Desafio | Cada metro da linha central paga uma vez por tentativa. Voltar não paga |
-| Zerinho no Treino Livre | A cada 360° de trajetória para o mesmo lado num raio de 25 m, `G` passa a 1,0, 0,5, 0,25 e 0. Zera a contagem ao sair 40 m do local ou trocar de lado com transição válida |
+| Zerinho no Treino Livre | A cada 360° de trajetória em drift para o mesmo lado, em círculo de qualquer tamanho, `G` passa a 1,0, 0,5, 0,25 e 0. Zera a contagem ao trocar de lado com transição válida ou andar 40 m sem drift (mudou na revisão da Fase 2: sair 40 m do local deixava um círculo grande render sem limite) |
 | Contramão ou ré | `ds` só conta para a frente, na direção do trecho |
 | Cortar caminho | Pular mais de 10 m da linha central invalida o trecho |
 | Ajudas | Não reduzem pontos. Recordes ficam separados por nível |

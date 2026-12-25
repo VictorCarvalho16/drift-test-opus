@@ -177,9 +177,35 @@ describe('lição 8', () => {
     expect(QUESTIONS.map((q) => q.right)).toEqual([0, 1, 2, 1, 0]);
   });
 
+  test('a explicação do diferencial aberto bate com a força medida em cada roda', () => {
+    let n = 0;
+    const sum = [0, 0, 0, 0];
+    drive(
+      script(4, () => ({ steer: 1, throttle: 0.8 })),
+      { setup: { diff: 'open' }, assist: ASSIST_PRESETS.simulacao, speed: 6 },
+      ({ car }) => {
+        const [, , inner, outer] = car.wheels;
+        if (car.time < 1.5) return;
+        n++;
+        [inner.fx, outer.fx, inner.load, outer.load].forEach((v, i) => (sum[i] += v));
+      },
+    );
+    const [fin, fout, lin, lout] = sum.map((v) => v / n);
+    console.log(
+      `diferencial aberto: ${[fin, fout].map(Math.round)} N de força, ${[lin, lout].map(Math.round)} N de carga`,
+    );
+    // Cargas muito diferentes, força quase igual
+    expect(lout).toBeGreaterThan(lin * 1.5);
+    expect(Math.abs(fout - fin)).toBeLessThan(0.15 * fout);
+    expect(QUESTIONS[2].why).toMatch(/igual/);
+    expect(QUESTIONS[2].why).not.toMatch(/manda a força/);
+  });
+
   function lab() {
     const now = { ...context(), setup: { ...BASE_SETUP, ...BAD_SETUP } };
     const mode = createMode('escola', { track: PATIO, context: () => now, lesson: 8 });
+    // A lição abre na demonstração do sintoma; as perguntas são respondidas na vez do jogador
+    mode.practice();
     /** Uma medida de 30 s com o piloto do círculo, na física real. */
     const measure = (change: Partial<SetupParams>): string => {
       now.setup = { ...BASE_SETUP, ...BAD_SETUP, ...change };
@@ -197,7 +223,7 @@ describe('lição 8', () => {
       );
       return mode.view.lesson.feedback;
     };
-    return { mode, measure };
+    return { mode, measure, now };
   }
   const pass = (mode: SchoolMode): void => QUESTIONS.forEach((q) => mode.answer(q.right));
 
@@ -223,6 +249,49 @@ describe('lição 8', () => {
     expect(mode.view.lesson.phase).toBe('concluida');
     expect(said).toMatch(/^Consertado/);
     if (Object.keys(fix).length > 1) expect(said).toMatch(/mais de um de uma vez/);
+  });
+  const { springFront, springRear, arbFront, arbRear } = BASE_SETUP;
+  const balanced = { springFront, springRear, arbFront, arbRear };
+  test('sem medir o carro da lição, nenhum outro carro vira base nem conserto', () => {
+    const { mode, measure } = lab();
+    pass(mode);
+    for (const change of [balanced, { ...balanced, finalDrive: 4.6, powerCv: 380 }]) {
+      const said = measure(change);
+      expect(said).not.toMatch(/rígida|Consertado|Medido/);
+      expect(said).toMatch(/não é o carro da lição.*Recomeçar do zero/);
+      expect(mode.view.lesson.phase).toBe('pratica');
+    }
+    // Com o carro certo, mede e segue normalmente
+    expect(measure({})).toMatch(/^Medido.*rígida/);
+  });
+  test('trocar as ajudas ou passar do limite de mudanças pede o carro da lição de novo', () => {
+    const helps = lab();
+    pass(helps.mode);
+    helps.measure({});
+    helps.now.assists = { ...ASSIST_PRESETS.intermediario };
+    expect(helps.measure(balanced)).toMatch(/não é o carro da lição/);
+    expect(helps.mode.view.lesson.phase).toBe('pratica');
+
+    const many = lab();
+    pass(many.mode);
+    many.measure({});
+    expect(
+      many.measure({ powerCv: 200, brakeBias: 0.6, massKg: 1300, camberFrontDeg: -3, casterDeg: 7 }),
+    ).toMatch(/limite é 4.*Recomeçar do zero/);
+    expect(many.measure(balanced)).toMatch(/não é o carro da lição/);
+    expect(many.mode.view.lesson.phase).toBe('pratica');
+  });
+  test('as perguntas só aparecem depois da demonstração, e recomeçar não as repete', () => {
+    const mode = createMode('escola', { track: PATIO, context, lesson: 8 });
+    expect(mode.view.lesson.phase).toBe('demonstracao');
+    // Com pergunta aberta, a tela não deixa dirigir: a demonstração nunca rodaria
+    expect(mode.quiz).toBeNull();
+    mode.practice();
+    expect(mode.quiz!.question).not.toBeNull();
+    pass(mode);
+    mode.practice();
+    expect(mode.quiz!.question).toBeNull();
+    expect(mode.view.lesson.progress).toBeCloseTo(0.3);
   });
   test('mudança que não resolve e medida repetida não concluem', () => {
     const { mode, measure } = lab();

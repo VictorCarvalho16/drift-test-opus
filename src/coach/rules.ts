@@ -26,11 +26,20 @@ const LIMIT = {
   redRpm: 7200,
   /** Velocidade de entrada de referência: teto da lição 4. */
   entry: 55,
-  wobble: 10,
+  /** Uso dos pneus dianteiros a partir do qual a frente escorrega. */
+  front: 0.98,
+  /** O documento pede 10° e 4 toques; neste carro, 4 toques em 2 s não passam de 9° de oscilação. */
+  wobble: 7,
+  presses: 3,
+  /** Atrito que só existe no seco: medido, o seco chega a 1,07 ou mais e o molhado não passa de 0,66. */
+  dry: 0.85,
   handTime: 0.9,
   handLoss: 12,
   swapTime: 1.8,
   revs: 800,
+  /** Quanto o raio precisa crescer e o acelerador que "sobra": abaixo dele, a ajuda já está aliviando. */
+  wider: 1.15,
+  spare: 0.75,
   /** Curso até o batente (m) com 120 mm de altura; muda junto com a altura. */
   bump: 0.07,
 } as const;
@@ -57,8 +66,7 @@ export class Rules {
   ) {
     for (const d of s.drifts) {
       if (d.end === 'rodou') this.spin(d);
-      else if (d.end === 'endireitou') this.died(d);
-      this.wobble(d);
+      else if (!this.wobble(d) && d.end === 'endireitou') this.died(d);
       this.opens(d);
     }
     for (const w of s.swaps) this.swap(w);
@@ -272,7 +280,7 @@ export class Rules {
     if (next && this.flick(next)) return;
     if (this.earlyGas(w, w.to + fr(1.5))) return;
     const took = (w.to - w.from) / RATE;
-    const idle = s.longest(w.from, w.to, (i) => s.gas[i] < 0.2).length / RATE;
+    const idle = s.longest(w.from - fr(1), w.to, (i) => s.gas[i] < 0.2).length / RATE;
     if (took > LIMIT.swapTime && idle > 0.8)
       this.add(
         3,
@@ -347,6 +355,23 @@ export class Rules {
           { label: 'Acelerador no último segundo', value: pct(s.mean(s.throttle, to - fr(1), to)) },
         ],
       );
+    // R14: a direção foi e voltou várias vezes, e as idas para o lado contrário somadas derrubaram o ângulo
+    const presses = this.presses(to - fr(2), to);
+    let against = 0;
+    for (let i = Math.max(0, to - fr(2)); i < to; i++) if (s.key[i] * side < -0.3) against++;
+    if (presses >= LIMIT.presses && against >= fr(LIMIT.counter))
+      return this.add(
+        2,
+        'R14',
+        to,
+        'Direção de um lado para o outro',
+        `O drift acabou depois de ${presses} toques na direção em 2 s, com ${sec(against / RATE)} para o lado contrário. Dê toques curtos e espere o carro responder.`,
+        [
+          ...evidence,
+          { label: 'Toques na direção em 2 s', value: String(presses) },
+          { label: 'Direção contrária', value: sec(against / RATE, 2) },
+        ],
+      );
     if (this.bottomed(to)) return;
     this.open(
       to,
@@ -358,22 +383,30 @@ export class Rules {
     );
   }
 
+  /** Toques na direção: cada vez que uma tecla é apertada ou trocada pela outra. */
+  private presses(from: number, to: number): number {
+    const { key } = this.s;
+    let n = 0;
+    let last = 0;
+    for (let k = Math.max(0, from); k < Math.min(this.s.n, to); k++) {
+      const now = Math.abs(key[k]) > 0.3 ? Math.sign(key[k]) : 0;
+      if (now !== 0 && now !== last) n++;
+      last = now;
+    }
+    return n;
+  }
   /** R14: ângulo oscilando com muitas trocas de tecla. */
-  private wobble(d: Drift): void {
+  private wobble(d: Drift): boolean {
     const { s } = this;
     const w = fr(2);
-    for (let i = d.from + fr(0.5); i + w < d.to; i += fr(0.25)) {
+    // A oscilação também derruba o drift: olha até 1 s depois do fim dele
+    const end = Math.min(s.n, d.end === 'endireitou' ? d.to + fr(1) : d.to);
+    for (let i = d.from + fr(0.3); i + w <= end; i += fr(0.1)) {
       const spread = s.spread(s.angle, i, i + w);
       if (spread <= LIMIT.wobble) continue;
-      let presses = 0;
-      let last = 0;
-      for (let k = i; k < i + w; k++) {
-        const now = Math.abs(s.key[k]) > 0.3 ? Math.sign(s.key[k]) : 0;
-        if (now !== 0 && now !== last) presses++;
-        last = now;
-      }
-      if (presses < 4) continue;
-      return this.add(
+      const presses = this.presses(i, i + w);
+      if (presses < LIMIT.presses || s.reversals(s.angle, i, i + w, 8) < 2) continue;
+      this.add(
         2,
         'R14',
         i + w,
@@ -384,7 +417,9 @@ export class Rules {
           { label: 'Toques na direção em 2 s', value: String(presses) },
         ],
       );
+      return true;
     }
+    return false;
   }
 
   /** R20: bom ângulo, mas a linha abre. */
@@ -400,7 +435,8 @@ export class Rules {
     const first = this.radius(a, a + third);
     const last = this.radius(b - third, b);
     const gas = s.mean(s.throttle, a, b);
-    if (last < first * 1.15 || last > 200 || gas < 0.6 || s.mean(s.front, a, b) >= LIMIT.floor) return;
+    if (last < first * LIMIT.wider || last > 200 || gas < LIMIT.spare || s.mean(s.front, a, b) >= LIMIT.floor)
+      return;
     this.add(
       4,
       'R20',
@@ -444,6 +480,10 @@ export class Rules {
     return true;
   }
 
+  /** O drift acabou agora há pouco e a tecla continua apertada: é o resto dele, não uma entrada nova. */
+  private leftover(at: number): boolean {
+    return this.s.drifts.some((d) => d.to <= at && at - d.to < fr(2.5));
+  }
   /** R6 a R8: virou e acelerou, e a traseira não soltou. */
   private noStart(): void {
     const { s } = this;
@@ -457,7 +497,8 @@ export class Rules {
         s.speed[i] < 22 &&
         Math.abs(s.angle[i]) < 12 &&
         s.hand[i] < 0.5 &&
-        s.clutch[i] < 0.5;
+        s.clutch[i] < 0.5 &&
+        !s.lost[i];
       if (trying) {
         if (from < 0) from = i;
         continue;
@@ -467,6 +508,7 @@ export class Rules {
       if (a < 0 || i - a < fr(1.5)) continue;
       // Soltou logo depois: a tentativa deu certo
       if (s.drifts.some((d) => d.from >= a && d.from <= i + fr(1))) continue;
+      if (this.leftover(a)) continue;
       // Tentou o tranco ou o freio de mão agora há pouco: quem explica são R15, R16 e R19
       const other = (k: number): boolean => s.clutch[k] > 0.5 || s.hand[k] > 0.5;
       if (s.longest(a - fr(2), i + fr(0.1), other).length > 0) continue;
@@ -504,7 +546,8 @@ export class Rules {
       }
       const rpm = s.mean(s.rpm, full.end - fr(1), full.end);
       evidence.push({ label: 'Giro do motor', value: `${nf(rpm)} rpm` });
-      if (rpm < LIMIT.redRpm / 2)
+      // Em 2ª não há marcha menor que ajude a derrapar
+      if (rpm < LIMIT.redRpm / 2 && s.gear[a] > 2)
         this.add(
           1,
           'R7',
@@ -522,7 +565,8 @@ export class Rules {
           'Aderência demais atrás',
           'Os pneus de trás grudam mais do que o motor consegue soltar. Use o freio de mão ou um tranco para começar.',
           evidence,
-          this.setup.compoundRear > 1 ? 'compoundRear' : undefined,
+          // No molhado, o composto menor gruda mais: só sugere quando o atrito prova que o piso está seco
+          this.setup.compoundRear > 1 && s.grip > LIMIT.dry ? 'compoundRear' : undefined,
           'diminuir',
         );
     }
@@ -533,7 +577,7 @@ export class Rules {
     const { s } = this;
     let from = -1;
     for (let i = 0; i <= s.n; i++) {
-      const on = i < s.n && s.hand[i] > 0.5;
+      const on = i < s.n && s.hand[i] > 0.5 && !s.lost[i];
       if (on) {
         if (from < 0) from = i;
         continue;
@@ -579,7 +623,7 @@ export class Rules {
     const { s } = this;
     let from = -1;
     for (let i = 0; i < s.n; i++) {
-      if (s.clutch[i] > 0.5) {
+      if (s.clutch[i] > 0.5 && !s.lost[i]) {
         if (from < 0) from = i;
         continue;
       }
@@ -619,7 +663,8 @@ export class Rules {
       const on =
         i < s.n &&
         Math.abs(s.key[i]) > 0.5 &&
-        s.front[i] >= 1 &&
+        !s.lost[i] &&
+        s.front[i] >= LIMIT.front &&
         s.rear[i] < LIMIT.full &&
         Math.abs(s.angle[i]) < 12 &&
         s.speed[i] > 8;
@@ -629,7 +674,7 @@ export class Rules {
       }
       const a = from;
       from = -1;
-      if (a < 0 || i - a < fr(0.4)) continue;
+      if (a < 0 || i - a < fr(0.4) || this.leftover(a)) continue;
       if (msToKmh(s.speed[a]) <= LIMIT.entry * 1.1) {
         // Só conta como tentativa de entrada: com acelerador e sem drift em seguida
         const tried = s.mean(s.gas, a, i) > 0.5 && !s.drifts.some((d) => d.from >= a && d.from < i + fr(1.5));
@@ -680,7 +725,7 @@ export class Rules {
       'R22',
       run.end,
       'Só uma roda traseira gira',
-      `Só uma roda traseira girou em falso por ${sec(run.length / RATE)}: o diferencial está aberto. O LSD divide a força entre as duas.`,
+      `Só uma roda traseira girou em falso por ${sec(run.length / RATE)}: o diferencial está aberto. A outra não recebe mais força do que ela. O LSD liga as duas.`,
       [
         { label: 'Tempo com uma roda só', value: sec(run.length / RATE) },
         { label: 'Diferença de giro', value: pct(s.mean(s.apart, run.end - run.length, run.end)) },

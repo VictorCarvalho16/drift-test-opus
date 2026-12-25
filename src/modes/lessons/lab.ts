@@ -1,9 +1,16 @@
-import type { LessonDef, SetupParams, TelemetryFrame } from '../../contracts';
+import {
+  BASE_SETUP,
+  type CarSnapshot,
+  type LessonDef,
+  type SetupParams,
+  type TelemetryFrame,
+} from '../../contracts';
 import { changedParams, sameAssists, type RunContext } from '../compare';
 import { FRAME, type DriftMeter } from '../drift';
 import { nf, PARAM_NAMES } from '../text';
 import { RING } from './circle';
 import type { Lesson, LessonCheck } from './lesson';
+import { Pilot } from './pilot';
 
 const RIGHT = 4;
 const CHANGES = 4;
@@ -22,6 +29,9 @@ export const BAD_SETUP: Partial<SetupParams> = {
   arbFront: 800,
   arbRear: 0,
 };
+/** O carro da lição inteiro: só ele serve de base para dizer que algo foi consertado. */
+const LESSON_CAR: SetupParams = { ...BASE_SETUP, ...BAD_SETUP };
+const GET_IT = 'Volte à tela da lição e use "Recomeçar do zero": ele devolve o carro mal ajustado.';
 
 const def: LessonDef = {
   number: 8,
@@ -78,7 +88,7 @@ export const QUESTIONS: readonly Question[] = [
     text: 'Diferencial aberto no lugar do LSD. O que as rodas traseiras fazem ao acelerar forte em curva fechada?',
     options: ['Giram sempre juntas', 'Travam', 'A roda de dentro gira sozinha'],
     right: 2,
-    why: 'O diferencial aberto manda a força para a roda mais leve, e ela patina sozinha.',
+    why: 'O diferencial aberto dá força quase igual às duas rodas. A de dentro está leve e patina com pouca força; aí a de fora também não recebe mais.',
   },
   {
     change: { arbRear: 800 },
@@ -116,8 +126,18 @@ export class LabCheck implements LessonCheck {
   private last: RunContext | null = null;
   private changes = 0;
   private second = 0;
+  /** Tempo até conferir o carro de novo, depois de recusar uma medida (s). */
+  private wait = 0;
 
   constructor(private readonly context: () => RunContext) {}
+
+  /** Recomeço da lição: quem já passou nas perguntas não responde de novo. */
+  resume(quiz: QuizView): void {
+    if (quiz.question) return;
+    Object.assign(this.quiz, quiz);
+    this.feedback = 'Perguntas feitas. Agora faça drift no círculo com este carro mal ajustado.';
+    this.count();
+  }
 
   /** Resposta do jogador (0 a 2). Devolve se acertou. */
   answer(option: number): boolean {
@@ -142,6 +162,7 @@ export class LabCheck implements LessonCheck {
 
   restart(): void {
     this.test = null;
+    this.wait = 0;
     this.count();
   }
 
@@ -150,8 +171,14 @@ export class LabCheck implements LessonCheck {
     const r = Math.hypot(car.position.x - RING.x, car.position.z - RING.z);
     const inside = drift.drifting && r > RING.inner && r < RING.outer;
     if (!this.test) {
-      if (!inside) return;
+      this.wait -= FRAME;
+      if (!inside || this.wait > 0) return;
       const now = this.context();
+      if (!this.allows(now)) {
+        this.wait = 1;
+        this.count();
+        return;
+      }
       this.test = { car: { ...now, setup: { ...now.setup }, assists: { ...now.assists } }, time: 0, good: 0 };
       this.second = 0;
     }
@@ -169,13 +196,23 @@ export class LabCheck implements LessonCheck {
     }
   }
 
+  /** A primeira medida só vale com o carro da lição. Confere antes, para não gastar 30 s à toa. */
+  private allows(now: RunContext): boolean {
+    const stale = this.base !== null && !sameConditions(now, this.base.car);
+    if (stale) this.base = null;
+    if (this.base || changedParams(LESSON_CAR, now.setup).length === 0) return true;
+    this.feedback = `${
+      stale ? 'As ajudas ou o clima mudaram, então a primeira medida não vale mais, e este' : 'Este'
+    } não é o carro da lição. ${GET_IT} Meça ele primeiro.`;
+    return false;
+  }
+
   private judge(car: RunContext, good: number): void {
     const now = this.context();
     if (changedParams(car.setup, now.setup).length > 0 || !sameConditions(car, now)) {
       this.feedback = 'O carro ou as ajudas mudaram no meio da medida. Meça de novo.';
       return;
     }
-    if (this.base && !sameConditions(car, this.base.car)) this.base = null;
     if (!this.base) {
       this.base = { car, good };
       this.last = car;
@@ -195,7 +232,7 @@ export class LabCheck implements LessonCheck {
     }
     if (this.changes > CHANGES) {
       this.base = null;
-      this.feedback = `Já foram ${this.changes} mudanças, e o limite é ${CHANGES}. Volte ao carro mal ajustado e meça de novo.`;
+      this.feedback = `Já foram ${this.changes} mudanças, e o limite é ${CHANGES}. ${GET_IT}`;
       return;
     }
     if (base >= MASTER && good >= MASTER) {
@@ -224,6 +261,27 @@ export class LabCheck implements LessonCheck {
 const sameConditions = (a: RunContext, b: RunContext): boolean =>
   sameAssists(a.assists, b.assists) && a.weather === b.weather;
 
+/**
+ * Mostra só o sintoma: direção e acelerador no fundo ao lado do círculo, e o carro abre em vez de derrapar.
+ * Com o carro Equilibrado, as mesmas teclas soltam a traseira (um teste confere).
+ */
+export class LabDemo extends Pilot {
+  protected decide(car: CarSnapshot): boolean {
+    if (this.phase === 0) {
+      this.pace(car, 12);
+      if (car.position.z > RING.z - 4) this.go(1);
+      return this.clock < 15;
+    }
+    if (this.inPhase < 4) {
+      this.keys.steer = 1;
+      this.keys.throttle = 1;
+    } else this.keys.brake = 1;
+    return this.inPhase < 5.5;
+  }
+}
+const WATCH =
+  'Repare: direção toda virada e acelerador no fundo, e mesmo assim o carro não derrapa. Ele abre e sai do círculo.';
+
 export function labLesson(context: () => RunContext): Lesson & { check: LabCheck } {
-  return { def, check: new LabCheck(context), demo: null };
+  return { def, check: new LabCheck(context), demo: new LabDemo(), watch: WATCH };
 }

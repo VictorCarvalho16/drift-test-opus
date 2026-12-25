@@ -67,7 +67,7 @@ describe('exemplos calculados de ux.md, 7.5', () => {
       at(i / 60);
       keeper.step(f);
     }
-    expect(keeper.view.note).toMatch(/mesmo lugar/);
+    expect(keeper.view.note).toMatch(/mesmo lado/);
     // A batida tira o multiplicador: sobra 503 + 251 + 126 + 0
     car.body.hits++;
     car.body.hitSpeed = 5;
@@ -171,6 +171,70 @@ describe('circuito', () => {
   });
 });
 
+describe('desconto por girar para o mesmo lado, no pátio', () => {
+  /** Carro em arco: `side` +1 esquerda; `deg` 0 anda sem derrapar. Devolve quanto rendeu. */
+  function yard() {
+    const keeper = new ScoreKeeper(PATIO);
+    const f = createFrame();
+    const { car } = f;
+    for (const w of car.wheels) w.contact = true;
+    car.speed = car.forwardSpeed = 15;
+    let course = 0;
+    const sum = (): number => keeper.view.total + keeper.view.combo;
+    const go = (metres: number, side: number, radius = 35, deg = 38): number => {
+      const before = sum();
+      for (let i = 0; i < (metres / 15) * 60; i++) {
+        course += deg === 0 ? 0 : ((side * 15) / radius) * (1 / 60);
+        car.velocity.x = 15 * Math.sin(course);
+        car.velocity.z = 15 * Math.cos(course);
+        car.position.x += car.velocity.x / 60;
+        car.position.z += car.velocity.z / 60;
+        car.driftAngle = (side * deg * Math.PI) / 180;
+        keeper.step(f);
+      }
+      return sum() - before;
+    };
+    keeper.reset(car);
+    return { go, keeper };
+  }
+  const turn = Math.PI * 2 * 35;
+  test('quatro voltas de 35 m de raio: a quarta não paga', () => {
+    const { go } = yard();
+    const laps = [1, 1, 1, 1].map((side) => go(turn, side));
+    expect(laps[0]).toBeGreaterThan(1500);
+    expect(laps[2]).toBeGreaterThan(100);
+    expect(laps[3]).toBeLessThan(5);
+  });
+  test('soltar o drift por menos de 40 m não zera; andar 40 m zera', () => {
+    for (const [metres, pays] of [
+      [30, false],
+      [45, true],
+    ] as const) {
+      const { go } = yard();
+      go(turn * 3.1, 1);
+      go(metres, 1, 35, 0);
+      const again = go(40, 1);
+      if (pays) expect(again).toBeGreaterThan(300);
+      else expect(again).toBeLessThan(5);
+    }
+  });
+  test('trocar de lado de verdade zera, mesmo depois de zerado ou com o combo já guardado', () => {
+    for (const rest of [0, 30]) {
+      const { go } = yard();
+      go(turn * 3.1, 1);
+      if (rest) go(rest, 1, 35, 0);
+      go(20, -1);
+      expect(go(40, -1)).toBeGreaterThan(300);
+    }
+  });
+  test('um toque curto para o outro lado não zera', () => {
+    const { go } = yard();
+    go(turn * 3.1, 1);
+    go(6, -1);
+    expect(go(40, 1)).toBeLessThan(5);
+  });
+});
+
 describe('com a física real no pátio', () => {
   test('um drift de verdade pontua, e insistir no mesmo círculo rende cada vez menos', () => {
     const keeper = new ScoreKeeper(PATIO);
@@ -186,6 +250,31 @@ describe('com a física real no pátio', () => {
     );
     expect(at[1]).toBeGreaterThan(400);
     expect(at[3] - at[2]).toBeLessThan(0.1 * at[2]);
+  });
+  test('um círculo grande, para o mesmo lado, também para de render', () => {
+    const keeper = new ScoreKeeper(PATIO);
+    const at: number[] = [];
+    let wide = 0;
+    const rig = drive(
+      script(120, (t) => ({
+        throttle: t < 3 || t > 3.5 ? 1 : 0,
+        steer: t > 3 ? 1 : 0,
+        handbrake: t > 3 && t < 3.5 ? 1 : 0,
+      })),
+      { track: PATIO, assist: ASSIST_PRESETS.intermediario, spawn: PATIO.spawn },
+      (r) => {
+        if (r.recorder.length === 1) keeper.reset(r.car);
+        keeper.step(r.frame);
+        wide = Math.max(wide, Math.hypot(r.car.position.x - PATIO.spawn.x, r.car.position.z - PATIO.spawn.z));
+        if (Math.round(r.car.time * 60) % 1800 === 0) at.push(keeper.view.total + keeper.view.combo);
+      },
+    );
+    console.log(`círculo grande: ${at.map(Math.round).join(' / ')} pontos em 30/60/90/120 s`);
+    expect(rig.car.body.hits).toBe(0);
+    expect(wide).toBeGreaterThan(40);
+    expect(at[0]).toBeGreaterThan(1000);
+    expect(at[3]).toBeLessThan(at[1] + 1);
+    expect(keeper.view.note).toMatch(/mesmo lado/);
   });
   test('girar no lugar em primeira marcha não rende', () => {
     const keeper = new ScoreKeeper(PATIO);

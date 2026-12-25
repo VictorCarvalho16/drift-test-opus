@@ -180,7 +180,9 @@ async function boot(): Promise<void> {
         onPractice() {
           placeCar();
           pad?.show(true);
-          hud.toast('Agora é a sua vez.', 3);
+          // A lição 8 começa pelas perguntas, na tela dela
+          if (session.school?.quiz?.question) open('modos');
+          else hud.toast('Agora é a sua vez.', 3);
         },
       },
       bestOf(place),
@@ -844,7 +846,7 @@ async function boot(): Promise<void> {
     if (!bench) input.poll(session.raw);
     if (running) {
       acc += dt;
-      while (acc >= DT) {
+      while (running && acc >= DT) {
         acc -= DT;
         tick();
         if (!bench) input.consumeShift(session.raw);

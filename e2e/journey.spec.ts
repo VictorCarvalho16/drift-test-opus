@@ -180,6 +180,24 @@ test('lição 1: demonstração, pular, prática até concluir, e o progresso fi
   await healthy(page, problems);
 });
 
+test('lição 8: a demonstração mostra o sintoma e, no fim, abre as perguntas', async ({ page }) => {
+  const problems = await open(page);
+  await start(page);
+  await page.keyboard.press('o');
+  await tab(page, 'Modos');
+  await page.getByRole('radio', { name: /Escola de Drift/ }).click();
+  await page.getByRole('button', { name: /^8/ }).click();
+  await page.getByRole('button', { name: 'Ver a demonstração' }).click();
+  await expect(page.locator('#hud')).toContainText('o carro não derrapa');
+  await game(page, (g) => g.avancar(25, () => undefined));
+  const question = page.getByRole('heading', { name: /Pergunta 1 de/ });
+  await expect(question).toBeVisible();
+  await page.locator('.answers button').first().focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { name: /Pergunta \d de/ })).toBeVisible();
+  await healthy(page, problems);
+});
+
 test('compara dois ajustes de ponta a ponta e vê o fantasma no replay', async ({ page }) => {
   test.setTimeout(150_000);
   const problems = await open(page);

@@ -109,16 +109,13 @@ describe('Escola', () => {
       practiced = 0;
       const s = open({ mode: 'escola', area: def.trackId, lesson: number });
       expect(s.school!.view.lesson.def.number).toBe(number);
-      if (number >= 7) expect(s.showing).toBe(false);
-      else {
-        expect(s.showing).toBe(true);
-        for (let i = 0; i < 150 / DT && s.showing; i++) {
-          s.tick();
-          // A demonstração não é uma tentativa do jogador
-          if (i % 500 === 0) expect(s.recorder.length).toBe(0);
-        }
-        expect(practiced).toBe(1);
+      expect(s.showing).toBe(true);
+      for (let i = 0; i < 150 / DT && s.showing; i++) {
+        s.tick();
+        // A demonstração não é uma tentativa do jogador
+        if (i % 500 === 0) expect(s.recorder.length).toBe(0);
       }
+      expect(practiced).toBe(1);
       expect(s.showing).toBe(false);
       expect(s.cur.speed).toBeLessThan(0.1);
       const spawn = def.spawn ?? s.track.spawn;

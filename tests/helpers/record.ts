@@ -10,6 +10,7 @@ import {
   type SetupParams,
   type TelemetryFrame,
   type TrackDef,
+  type Weather,
 } from '../../src/contracts';
 import { Recorder } from '../../src/modes';
 import { DriverAssist, DT, Simulation } from '../../src/sim';
@@ -22,6 +23,7 @@ export interface DriveOptions {
   spawn?: Pose;
   speed?: number;
   gear?: number;
+  weather?: Weather;
 }
 
 /** Carro na simulação real, com ajudas e telemetria a 60 Hz: o mesmo laço do jogo, sem a tela. */
@@ -39,7 +41,15 @@ export class Rig {
     this.setup = setupWith(o.setup);
     this.assist = o.assist ?? ASSIST_PRESETS.iniciante;
     const track = o.track ?? flat;
-    this.sim = new Simulation(RAPIER, track, this.setup, o.spawn ?? track.spawn, o.speed ?? 0, o.gear ?? 1);
+    this.sim = new Simulation(
+      RAPIER,
+      track,
+      this.setup,
+      o.spawn ?? track.spawn,
+      o.speed ?? 0,
+      o.gear ?? 1,
+      o.weather,
+    );
     this.help.reset(o.gear ?? 1);
     this.sim.read(this.car);
     this.frame = { car: this.car, raw: this.raw, assist: this.help.report };
