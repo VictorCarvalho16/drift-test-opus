@@ -492,6 +492,7 @@ export class Car {
       w.fx = c.fx;
       w.fy = c.fy;
       w.gripUse = c.limitY > 0 ? Math.min(1, Math.hypot(c.fx / c.limitX, c.fy / c.limitY)) : 0;
+      w.peakUse = c.tf.rho;
       w.sliding = c.tf.rho > 1;
       w.contact = c.contact;
       w.point.x = c.px;

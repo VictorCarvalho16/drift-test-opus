@@ -16,6 +16,9 @@ import { CAR } from './spec';
 const TUNE = {
   /** Variação do ângulo de drift pedida por uma tecla (rad/s). */
   askRate: degToRad(18),
+  /** No começo do drift a resposta é mais rápida e cai até o valor normal em `entryUntil` (rad/s, rad). */
+  askRateEntry: degToRad(40),
+  entryUntil: degToRad(24),
   /**
    * Tecla contrária ao drift: um toque corrige com o valor normal; segurar por `backFull` segundos
    * chega a este valor, para a troca de lado ser rápida (rad/s).
@@ -153,7 +156,9 @@ export class DriverAssist {
       const hold = Math.sign(a) * TUNE.holdOffset * drift;
       this.backHeld = dir * a < 0 ? this.backHeld + dt : 0;
       const back = clamp((this.backHeld - TUNE.backStart) / (TUNE.backFull - TUNE.backStart), 0, 1);
-      const ask = dir * (TUNE.askRate + (TUNE.askRateBack - TUNE.askRate) * back);
+      const early = clamp(1 - Math.abs(a) / TUNE.entryUntil, 0, 1);
+      const base = TUNE.askRate + (TUNE.askRateEntry - TUNE.askRate) * early;
+      const ask = dir * (base + (TUNE.askRateBack - base) * back);
       const max = TUNE.maxOffset + (TUNE.maxOffsetBack - TUNE.maxOffset) * back;
       const held = clamp(hold + TUNE.rateGain * (ask - this.angleRate), -max, max);
       // Com aderência: esterço suficiente para usar o pneu, sem passar muito do pico
@@ -175,7 +180,7 @@ export class DriverAssist {
       ((Math.max(0, car.forwardSpeed) / CAR.wheelRadius) * CAR.gears[g - 1] * setup.finalDrive * 30) /
       Math.PI;
     const g = this.gear;
-    const up = drifting ? g === 1 && car.limiter : rpmIn(g) > 6500;
+    const up = drifting ? g === 1 && car.rpm > 6700 : rpmIn(g) > 6500;
     if (g < CAR.gears.length && up) this.setGear(g + 1);
     else if (g > 1 && !drifting && rpmIn(g - 1) < (g === 2 ? 2900 : 4700)) this.setGear(g - 1);
   }

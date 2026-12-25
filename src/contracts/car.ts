@@ -58,6 +58,8 @@ export interface WheelState {
   fy: number;
   /** Fração do limite de aderência em uso, de 0 a 1. */
   gripUse: number;
+  /** Deslizamento combinado em relação ao pico: acima de 1, o pneu escorrega. */
+  peakUse: number;
   /** Passou do pico: o pneu está escorregando. */
   sliding: boolean;
   contact: boolean;
@@ -103,6 +105,7 @@ const wheel = (): WheelState => ({
   fx: 0,
   fy: 0,
   gripUse: 0,
+  peakUse: 0,
   sliding: false,
   contact: false,
   point: vec(),
