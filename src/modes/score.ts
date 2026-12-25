@@ -29,7 +29,7 @@ export const SCORE = {
   flow: { bonus: 0.2, cost: 0.04, rate: 30 },
   /** Batida mais fraca que isto é só um toque (m/s). */
   hard: 1,
-  /** Zerinho no treino livre: valor de cada volta no mesmo lugar e distância que zera a conta (m). */
+  /** Girar para o mesmo lado no treino livre: valor de cada volta e distância sem drift que zera a conta (m). */
   donut: { worth: [1, 0.5, 0.25, 0], leave: 40 },
   cut: 10,
   grade: { line: 35, angle: 25, flow: 20, speed: 20 },
@@ -66,7 +66,7 @@ const NOTE = {
   slow: 'Devagar demais para pontuar: passe de 25 km/h.',
   back: 'Voltar pela pista não pontua.',
   again: 'Este trecho já pontuou. Siga em frente.',
-  same: 'Girar no mesmo lugar rende cada vez menos. Mude de lugar ou troque de lado.',
+  same: 'Girar para o mesmo lado rende cada vez menos. Troque de lado ou ande 40 m sem derrapar.',
   spin: 'Rodou: o bônus do combo se perdeu.',
   hit: 'Bateu: o bônus do combo se perdeu.',
   touch: 'Encostou: o combo caiu.',
@@ -78,7 +78,7 @@ const NOTE_TIME = 2.5;
 
 /**
  * Pontua um drift só com dados da física. Com `route`, cada metro novo do eixo paga uma vez;
- * sem ele (pátio), vale a distância andada, com desconto para zerinho no mesmo lugar.
+ * sem ele (pátio), vale a distância andada, com desconto a cada volta para o mesmo lado, de qualquer tamanho.
  */
 export class ScoreKeeper {
   readonly view: ScoreView = { total: 0, combo: 0, multiplier: 1, best: 0, note: '' };
@@ -111,11 +111,10 @@ export class ScoreKeeper {
   private sideTime = 0;
   private sideRun = 0;
   private proven = 0;
-  // Zerinho
+  // Giro da trajetória em drift, com sinal (rad), e metros andados desde o fim do último drift
   private turn = 0;
   private course = 0;
-  private placeX = 0;
-  private placeZ = 0;
+  private walked = 0;
   private noteLeft = 0;
   private spinning = false;
   // Médias da nota
@@ -144,10 +143,8 @@ export class ScoreKeeper {
     this.hits = car.body.hits;
     this.route?.locate(car.position.x, car.position.z);
     this.last = radToDeg(car.driftAngle);
-    this.placeX = car.position.x;
-    this.placeZ = car.position.z;
     this.course = Math.atan2(car.velocity.x, car.velocity.z);
-    this.turn = this.noteLeft = 0;
+    this.turn = this.walked = this.noteLeft = 0;
     this.spinning = false;
     this.view.total = 0;
     this.view.note = '';
@@ -230,17 +227,16 @@ export class ScoreKeeper {
     return fresh;
   }
 
-  /** Quanto vale girar aqui: cai a cada volta completa no mesmo lugar. */
+  /** Quanto vale girar para este lado: cai a cada volta completa, qualquer que seja o tamanho do círculo. */
   private donut(car: CarSnapshot): number {
     if (car.speed > 1) {
       const course = Math.atan2(car.velocity.x, car.velocity.z);
-      this.turn += wrap(course - this.course);
+      if (this.drifting) this.turn += wrap(course - this.course);
       this.course = course;
     }
-    if (Math.hypot(car.position.x - this.placeX, car.position.z - this.placeZ) > SCORE.donut.leave) {
-      this.turn = 0;
-      this.placeX = car.position.x;
-      this.placeZ = car.position.z;
+    if (!this.drifting && !this.spinning) {
+      this.walked += car.speed * FRAME;
+      if (this.walked >= SCORE.donut.leave) this.turn = 0;
     }
     return SCORE.donut.worth[Math.min(3, Math.floor(Math.abs(this.turn) / (Math.PI * 2)))];
   }
@@ -301,14 +297,13 @@ export class ScoreKeeper {
     this.side = side;
     if (Math.abs(deg) >= SCORE.swap.angle) {
       this.sideTime += FRAME;
-      this.sideRun += useful;
+      // Conta também metro que não paga: é trocando de lado que ele volta a pagar
+      this.sideRun += ds;
+      // Troca de lado comprovada: o giro acumulado para o lado antigo deixa de descontar
+      if (this.sideTime >= SCORE.swap.seconds && this.sideRun >= SCORE.swap.metres && this.turn * side < 0)
+        this.turn = 0;
       if (this.sideTime >= SCORE.swap.seconds && this.sideRun >= SCORE.swap.metres && this.proven !== side) {
-        if (this.proven !== 0) {
-          this.raise();
-          this.turn = 0;
-          this.placeX = car.position.x;
-          this.placeZ = car.position.z;
-        }
+        if (this.proven !== 0) this.raise();
         this.proven = side;
       }
     }
@@ -319,7 +314,7 @@ export class ScoreKeeper {
   }
   private beginDrift(): void {
     this.drifting = true;
-    this.rest = this.jerk = this.jerks = this.earned = this.run = this.earnedMetres = 0;
+    this.rest = this.jerk = this.jerks = this.earned = this.run = this.earnedMetres = this.walked = 0;
   }
   private endDrift(): void {
     const bonus = flowBonus(this.jerks);
