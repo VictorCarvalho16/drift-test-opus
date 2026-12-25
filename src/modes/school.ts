@@ -39,14 +39,15 @@ export class SchoolMode implements GameMode {
   get demo(): DemoDriver | null {
     return this.shown.phase === 'demonstracao' ? this.lesson.demo : null;
   }
-  /** Perguntas da lição 8; `null` nas outras. */
+  /** Perguntas da lição 8; `null` nas outras e durante a demonstração, que roda antes delas. */
   get quiz(): QuizView | null {
+    if (this.shown.phase === 'demonstracao') return null;
     return this.lesson.check instanceof LabCheck ? this.lesson.check.quiz : null;
   }
   /** Responde a pergunta atual da lição 8 (opção de 0 a 2). */
   answer(option: number): boolean {
     const { check } = this.lesson;
-    const ok = check instanceof LabCheck && check.answer(option);
+    const ok = this.quiz !== null && check instanceof LabCheck && check.answer(option);
     this.show();
     return ok;
   }
@@ -59,7 +60,10 @@ export class SchoolMode implements GameMode {
     this.open(this.lesson.demo ? 'demonstracao' : 'pratica');
   }
   private open(phase: LessonView['phase']): void {
+    const { check: before } = this.lesson;
     this.lesson = createLesson(this.number, this.options);
+    const { check } = this.lesson;
+    if (before instanceof LabCheck && check instanceof LabCheck) check.resume(before.quiz);
     this.drift.reset();
     this.shown.phase = phase;
     this.show();
