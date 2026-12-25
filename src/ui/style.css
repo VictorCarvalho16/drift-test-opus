@@ -626,10 +626,200 @@ pre {
   margin: 0;
 }
 @media (max-width: 720px) {
+  #menu {
+    padding: 8px;
+  }
+  .sheet {
+    padding: 20px 18px;
+  }
+  .sheet h1 {
+    font-size: 1.9rem;
+  }
+  .menu {
+    padding: 0;
+  }
+  .menu nav {
+    flex-wrap: wrap;
+    padding: 10px;
+  }
+  .menu nav {
+    gap: 6px 2px;
+  }
+  .menu nav button {
+    padding: 9px 8px;
+  }
+  .menu nav .primary {
+    order: -1;
+    flex: 1 0 100%;
+  }
+  .menu .body {
+    padding: 16px;
+  }
+  .menu .param ~ .actions {
+    bottom: -16px;
+  }
+  .param header {
+    flex-wrap: wrap;
+    gap: 2px 14px;
+  }
   .cards,
   .switches,
   .fields,
   .keys {
     grid-template-columns: 1fr;
+  }
+}
+
+/* Celular */
+.touch {
+  overscroll-behavior: none;
+}
+.touch canvas,
+#touch {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+#touch {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+#touch button,
+#touch [data-hold] {
+  pointer-events: auto;
+  background: rgb(20 23 31 / 0.72);
+  border: 2px solid rgb(247 243 233 / 0.55);
+  border-radius: 14px;
+  text-align: center;
+}
+#touch [data-hold] {
+  display: grid;
+  place-items: center;
+  font-weight: 600;
+  line-height: 1.15;
+  touch-action: none;
+}
+#touch [data-hold].on {
+  background: var(--hot);
+  border-color: var(--paper);
+  color: #1a0e07;
+}
+.touch-top {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  gap: 6px;
+}
+#touch .touch-top button {
+  min-height: 44px;
+  padding: 0 12px;
+  font-size: 15px;
+  border-width: 1px;
+  border-radius: 8px;
+}
+.touch-left,
+.touch-right {
+  position: absolute;
+  bottom: 14px;
+  display: grid;
+  gap: 8px;
+}
+.touch-left {
+  left: 12px;
+  grid-template-columns: 78px 78px;
+  font-size: 30px;
+}
+.touch-left [data-hold] {
+  height: 104px;
+}
+.touch-right {
+  right: 12px;
+  grid-template: 'h t' 70px 'b t' 70px / 78px 90px;
+  font-size: 15px;
+}
+[data-hold='handbrake'] {
+  grid-area: h;
+}
+[data-hold='brake'] {
+  grid-area: b;
+}
+[data-hold='throttle'] {
+  grid-area: t;
+}
+/* Só o botão de aplicar fica preso ao rodapé, e só quando há o que aplicar */
+.touch .menu .param ~ .actions {
+  display: contents;
+}
+.touch #apply:not(:disabled) {
+  position: sticky;
+  bottom: 0;
+}
+.touch #hud {
+  font-size: calc(12px * var(--hud, 1));
+}
+.touch .hud-tires,
+.touch .hud-keys,
+.touch .hud-setup,
+.touch .hud-input label,
+.touch .hud-input .steer,
+.touch .hud-input .bar,
+.touch .hud-input p {
+  display: none;
+}
+.touch .hud-angle {
+  top: 8px;
+  width: calc(190px * var(--hud, 1));
+  margin-left: calc(-95px * var(--hud, 1));
+}
+.touch .hud-speed {
+  top: 8px;
+  bottom: auto;
+  left: 8px;
+  transform: none;
+  min-width: 12.5em;
+}
+.touch #hud .hud-input {
+  inset: auto auto auto 8px;
+  top: 104px;
+  width: auto;
+  padding: 0;
+  background: none;
+  font-size: 14px;
+}
+.touch #hud .hud-input h3 {
+  font-size: 0;
+}
+.touch .assist {
+  float: none;
+  font-size: 13px;
+  padding: 3px 8px;
+}
+.touch .hud-toast {
+  font-size: 15px;
+  width: max-content;
+  max-width: 90vw;
+}
+@media (orientation: portrait) {
+  .touch-top {
+    left: 8px;
+  }
+  #touch .touch-top button {
+    flex: 1;
+  }
+  .touch .hud-angle {
+    top: 60px;
+    left: auto;
+    right: 8px;
+    margin: 0;
+  }
+  .touch .hud-speed {
+    top: 60px;
+  }
+  .touch #hud .hud-input {
+    top: 156px;
   }
 }

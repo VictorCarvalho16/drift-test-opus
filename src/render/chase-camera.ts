@@ -1,9 +1,13 @@
 import * as T from 'three/webgpu';
-import { clamp, degToRad, type CarSnapshot } from '../contracts';
+import { clamp, degToRad, radToDeg, type CarSnapshot } from '../contracts';
 
 export type CameraMode = 'perseguicao' | 'capo' | 'aerea';
 const MODES: CameraMode[] = ['perseguicao', 'capo', 'aerea'];
 const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
+/** Com a tela em pé, abre o ângulo vertical até caber ao menos este ângulo na horizontal. */
+const MIN_WIDE = 44;
+const fitFov = (fov: number, aspect: number): number =>
+  Math.min(100, Math.max(fov, 2 * radToDeg(Math.atan(Math.tan(degToRad(MIN_WIDE / 2)) / aspect))));
 const ease = (halfLife: number, dt: number): number => 1 - Math.pow(0.5, dt / halfLife);
 
 /** Fica entre a direção do carro e a do movimento, para o ângulo de drift ser legível. Sem tremor. */
@@ -66,8 +70,9 @@ export class ChaseCamera {
       this.target.set(p.x + Math.sin(a) * 2, p.y + 0.42, p.z + Math.cos(a) * 2);
       cam.lookAt(this.target);
     }
-    if (Math.abs(cam.fov - this.fov) > 0.01) {
-      cam.fov = this.fov;
+    const fov = fitFov(this.fov, cam.aspect);
+    if (Math.abs(cam.fov - fov) > 0.01) {
+      cam.fov = fov;
       cam.updateProjectionMatrix();
     }
   }

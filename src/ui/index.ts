@@ -8,3 +8,4 @@ export {
   type Tab,
 } from './menu';
 export { describeSetup } from './setup-info';
+export { isTouch, TouchPad } from './touch';

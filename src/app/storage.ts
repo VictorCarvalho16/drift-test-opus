@@ -9,11 +9,12 @@ export interface Saved {
   assists: AssistConfig;
   options: Options;
 }
-export const defaults = (): Saved => ({
+/** Em celular, começa na qualidade média. */
+export const defaults = (touch = false): Saved => ({
   setup: { ...BASE_SETUP },
   previous: null,
   assists: { ...ASSIST_PRESETS.iniciante },
-  options: { quality: 'alto', backend: 'webgpu', volume: 0.6, calm: false, hudScale: 100 },
+  options: { quality: touch ? 'medio' : 'alto', backend: 'webgpu', volume: 0.6, calm: false, hudScale: 100 },
 });
 
 const within = (lo: number, hi: number) =>
@@ -44,8 +45,8 @@ const Schema = v.object({
 const doc = (params: SetupParams): unknown => ({ schema: 1, name: 'Meu ajuste', params });
 
 /** Lê o texto salvo. Qualquer problema volta ao padrão em vez de quebrar o jogo. */
-export function decode(text: string | null): Saved {
-  const base = defaults();
+export function decode(text: string | null, touch = false): Saved {
+  const base = defaults(touch);
   if (!text) return base;
   try {
     const r = v.safeParse(Schema, JSON.parse(text));
@@ -63,11 +64,11 @@ export const encode = (s: Saved): string =>
   JSON.stringify({ ...s, setup: doc(s.setup), previous: s.previous && doc(s.previous) });
 
 /** Tudo fica neste navegador. */
-export function load(): Saved {
+export function load(touch = false): Saved {
   try {
-    return decode(localStorage.getItem(KEY));
+    return decode(localStorage.getItem(KEY), touch);
   } catch {
-    return defaults();
+    return defaults(touch);
   }
 }
 export function save(s: Saved): void {

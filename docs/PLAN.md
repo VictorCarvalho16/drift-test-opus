@@ -62,6 +62,7 @@ Ordem de integração: A1, A2, A5, A3, A4. Todos os testes rodam após cada merg
 
 ### Pela equipe
 - [x] TODO-E12: carro JDM conferido, limpo de marcas e no jogo.
+- [ ] TODO-V10: testar no iPhone: abre, tem som, dá para fazer drift com os botões, em pé e deitado, e se roda liso. Só foi testado em iPhone emulado, sem placa de vídeo.
 - [ ] TODO-E13: **trocar por uma versão melhor do carro**, com o glTF de 309 MB baixado no PC do dono. Colocar o arquivo na pasta do projeto, fora do Git, e adaptar `tools/car-jdm/`.
 - [ ] TODO-E14: trocar ou reforçar o motor sintetizado com gravação CC0 ou CC-BY de 6 em linha, se aparecer uma. Candidato: pacote CC0 da muted.io, se o dono baixar e houver um 6 em linha nele.
 - [ ] TODO-E1: licenças. ambientCG e Kenney já conferidos na origem; Poly Haven com autor, data e tamanho conferidos. Faltam a página de licença do Poly Haven, os sons (Freesound, OpenGameArt) e tudo do Sketchfab. Ver `discovery/assets.md`, seção 12.

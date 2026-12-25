@@ -13,7 +13,7 @@ import { CarSound } from '../audio';
 import { Input, type TapAction } from '../input';
 import { CAR_ASSET, GameView } from '../render';
 import { CAR, DriverAssist, DT, Simulation } from '../sim';
-import { describeSetup, Hud, renderMenu, type MenuActions, type MenuState } from '../ui';
+import { describeSetup, Hud, isTouch, renderMenu, TouchPad, type MenuActions, type MenuState } from '../ui';
 import '../ui/style.css';
 import { PATIO } from '../world';
 import { BENCH_STEPS, Benchmark, benchResults, benchSummary, clearBench } from './benchmark';
@@ -24,7 +24,10 @@ const query = new URLSearchParams(location.search);
 const benchStep = query.has('bench') ? Number(query.get('bench')) : null;
 const benchDone = benchStep !== null && benchStep >= BENCH_STEPS.length;
 const menuRoot = document.getElementById('menu')!;
-const saved = load();
+const touch = isTouch();
+const saved = load(touch);
+document.body.classList.toggle('touch', touch);
+menuRoot.textContent = '';
 
 const menu: MenuState = {
   screen: 'carregando',
@@ -39,6 +42,8 @@ const menu: MenuState = {
   run: { maxAngle: 0, bandSeconds: 0, throttleCut: null },
   credit: CAR_ASSET.credit,
   activeBackend: saved.options.backend,
+  touch,
+  canBenchmark: window.self === window.top,
 };
 
 function matchPreset(): AssistPreset | null {
@@ -104,6 +109,9 @@ async function boot(): Promise<void> {
   menu.activeBackend = view.backend;
 
   const input = new Input(onTap);
+  const pad = touch
+    ? new TouchPad(document.getElementById('touch')!, { hold: (a) => input.hold(a), tap: onTap })
+    : null;
 
   function restart(newRun: boolean): void {
     sim.reset(setup());
@@ -128,6 +136,7 @@ async function boot(): Promise<void> {
     running = input.driving = true;
     input.release();
     hud.show(true);
+    pad?.show(true);
     (document.activeElement as HTMLElement | null)?.blur();
     paint();
   }
@@ -135,6 +144,7 @@ async function boot(): Promise<void> {
     running = input.driving = false;
     input.release();
     hud.show(false);
+    pad?.show(false);
     menu.run.throttleCut = cutTime > 1 ? cutSum / cutTime : null;
     Object.assign(menu, { screen: 'menu', tab, draft: { ...menu.applied } });
     paint();
@@ -178,7 +188,10 @@ async function boot(): Promise<void> {
       persist();
       sound.start();
       drive();
-      hud.toast('W acelera, A e D viram, Espaço é o freio de mão', 6);
+      hud.toast(
+        touch ? 'Segure Acelerar; ◀ e ▶ viram' : 'W acelera, A e D viram, Espaço é o freio de mão',
+        6,
+      );
     },
     resume() {
       sound.start();
@@ -239,7 +252,7 @@ async function boot(): Promise<void> {
       if (a >= 20 && a <= 45) menu.run.bandSeconds += DT;
       if (raw.throttle > 0) {
         cutTime += DT;
-        cutSum += driver.report.throttleCut / raw.throttle;
+        cutSum += (DT * driver.report.throttleCut) / raw.throttle;
       }
     }
     // Eixo vertical do carro quase deitado
@@ -263,7 +276,10 @@ async function boot(): Promise<void> {
         acc -= DT;
         tick();
       }
-      if (flipped > 1.5) hud.toast('O carro capotou. Aperte R para voltar à largada.');
+      if (flipped > 1.5)
+        hud.toast(
+          `O carro capotou. ${touch ? 'Toque em Largada para recomeçar' : 'Aperte R para voltar à largada'}.`,
+        );
     }
     const draw = (): void =>
       view.draw(prev, cur, acc / DT, sim.props, input.look, input.lookBack, running ? dt : 0);
@@ -288,9 +304,11 @@ async function boot(): Promise<void> {
   applyOptions();
   hud.keys('O ajustes · C câmera · R largada · P pausa');
   await view.warmUp(cur, sim.props);
-  window.addEventListener('blur', () => {
+  const leave = (): void => {
     if (running && !bench && !query.has('sempausa')) open(menu.tab);
-  });
+  };
+  window.addEventListener('blur', leave);
+  document.addEventListener('visibilitychange', () => document.hidden && leave());
   if (bench) {
     running = true;
     hud.show(true);

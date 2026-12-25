@@ -2,14 +2,27 @@
 <html lang="pt-BR">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
     <title>Porto Jaçuí</title>
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M5 24a16 16 0 0 1 22-15' fill='none' stroke='%23e8743a' stroke-width='6'/></svg>" />
+    <meta
+      name="claude:search"
+      content="Porto Jaçuí é um jogo 3D de drift para navegador, em português. A pessoa dirige um cupê laranja em um pátio de porto ao entardecer, muda potência, camber dianteiro e diferencial e sente a diferença no ângulo do drift. Joga com botões na tela do celular, teclado ou gamepad. Simulador de drift, jogo de carro, arcade de derrapagem."
+    />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M5 24a16 16 0 0 1 22-15' fill='none' stroke='%23e8743a' stroke-width='6'/></svg>"
+    />
   </head>
   <body>
     <canvas id="view" aria-label="Pista"></canvas>
     <div id="hud" hidden></div>
-    <div id="menu"></div>
+    <div id="touch" hidden></div>
+    <div id="menu">
+      <div class="sheet center" role="status">
+        <h1>Porto Jaçuí</h1>
+        <p>Baixando o jogo…</p>
+      </div>
+    </div>
     <script type="module" src="/src/app/main.ts"></script>
   </body>
 </html>

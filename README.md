@@ -32,6 +32,7 @@ Abra o endereço que aparecer, normalmente http://localhost:5173.
 | Comando | O que faz |
 |---|---|
 | `npm run check` | Tipos, lint, testes e build |
+| `npm run build:artifact` | Versão para artifact do Claude, em `dist-artifact/` |
 | `npm run e2e` | Testes no navegador; rode `npm run build` antes |
 
 - [docs/PLAN.md](docs/PLAN.md): situação, próximos passos e o que falta validar

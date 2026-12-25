@@ -17,7 +17,9 @@ export const triggerCurve = (x: number): number =>
 export class Input {
   /** Enquanto falso, as teclas de dirigir são ignoradas e não bloqueiam a página. */
   driving = false;
-  source: 'teclado' | 'gamepad' = 'teclado';
+  source: 'teclado' | 'gamepad' | 'toque' = 'teclado';
+  /** Botões da tela segurados agora. */
+  private touch: ReadonlySet<HoldAction> = new Set();
   look = 0;
   lookBack = false;
   private readonly down = new Set<string>();
@@ -42,6 +44,11 @@ export class Input {
     this.shift = 0;
   }
 
+  hold(actions: ReadonlySet<HoldAction>): void {
+    this.touch = actions;
+    if (actions.size) this.source = 'toque';
+  }
+
   private key(e: KeyboardEvent, pressed: boolean): void {
     const action = this.codes.get(e.code);
     if (!pressed) this.down.delete(e.code);
@@ -62,6 +69,7 @@ export class Input {
   }
 
   private held(a: HoldAction): boolean {
+    if (this.driving && this.touch.has(a)) return true;
     for (const c of DEFAULT_BINDINGS[a]) if (this.down.has(c)) return true;
     return false;
   }

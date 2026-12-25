@@ -35,6 +35,9 @@ Formato: decisão, motivo, alternativas. Mudança de contrato também entra aqui
 | 029 | Usar o USDZ de 10 MB na demo; versão com texturas melhores vira TODO-E13 | O glTF tem 309 MB e o dono está no celular | Esperar o arquivo grande | Aceita pelo dono |
 | 030 | Motor sintetizado como 6 em linha com turbo, em trechos calculados por explosão. Revisa a 027 | O dono pediu som de motor japonês; não há gravação livre | Mods de jogos (proibidos); pacotes pagos | Em vigor; timbre só o dono valida |
 | 031 | O turbo existe só no som; a potência não tem atraso | Atraso de turbo muda a física e a aula de setup: exige aprovação | Simular o turbo já | Em vigor, avisado nas Opções |
+| 032 | Botões de toque, layout de celular e câmera que abre em pé | O dono pediu para testar no iOS, e o jogo só aceitava teclado e gamepad. Não é app mobile: esse continua fora do escopo | Só o vídeo | Em vigor; sensação só o dono valida |
+| 033 | Teste no iOS por artifact privado, com `npm run build:artifact` | Só o dono abre. O GitHub Pages seria público | GitHub Pages | Em vigor |
+| 034 | No artifact, o carro vai como texto em JSON (3,6 MB em vez de 2,7 MB) | O visualizador recusa `.glb` (erro 415) | Embutir no JavaScript | Em vigor só nesse build |
 
 ## Suposições em vigor
 Chrome no Windows; dono iniciante em drift; física realista com assistências ligadas; orçamento zero para assets.

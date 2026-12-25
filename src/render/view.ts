@@ -127,9 +127,10 @@ export class GameView {
 
   private resize(): void {
     const [w, h] = this.o.size ?? [window.innerWidth, window.innerHeight];
-    this.renderer.setPixelRatio(
-      this.o.size ? 1 : Math.min(window.devicePixelRatio, QUALITY[this.o.quality].maxPixelRatio),
-    );
+    // Tela de celular tem poucos pontos lógicos: dá para desenhar mais nítido com menos pixels que 1080p
+    const small = w * h < 500_000 && this.o.quality !== 'baixo' ? 1.75 : 1;
+    const most = Math.max(small, QUALITY[this.o.quality].maxPixelRatio);
+    this.renderer.setPixelRatio(this.o.size ? 1 : Math.min(window.devicePixelRatio, most));
     this.renderer.setSize(w, h, !this.o.size);
     this.camera.camera.aspect = w / h;
     this.camera.camera.updateProjectionMatrix();

@@ -17,7 +17,7 @@ const modules = ['contracts', 'sim', 'input', 'world', 'render', 'audio', 'ui', 
 const pure = ['contracts', 'sim', 'input', 'ui', 'audio'];
 
 export default ts.config(
-  { ignores: ['dist', 'spikes', 'node_modules', 'playwright-report', 'test-results'] },
+  { ignores: ['dist', 'dist-artifact', 'spikes', 'node_modules', 'playwright-report', 'test-results'] },
   js.configs.recommended,
   ...ts.configs.strict,
   prettier,

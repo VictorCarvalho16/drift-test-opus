@@ -50,6 +50,9 @@ export class CarSound {
       return;
     }
     this.prepare();
+    // No iPhone, sem isto a chave de silêncio também cala o jogo
+    const session = (navigator as { audioSession?: { type: string } }).audioSession;
+    if (session && !offline) session.type = 'playback';
     const ctx = (this.ctx = offline ?? new AudioContext());
     const gainNode = (value: number, to: AudioNode): GainNode => {
       const g = ctx.createGain();
