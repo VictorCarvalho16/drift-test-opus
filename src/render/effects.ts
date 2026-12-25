@@ -12,7 +12,7 @@ import {
 } from 'three/tsl';
 import { clamp, type CarSnapshot } from '../contracts';
 
-/** Fumaça com número fixo de partículas, reaproveitadas em círculo. */
+/** Fumaça no seco, névoa de água no molhado. Número fixo de partículas, reaproveitadas em círculo. */
 export class Smoke {
   readonly mesh: T.Mesh;
   private readonly place: T.InstancedBufferAttribute;
@@ -23,7 +23,10 @@ export class Smoke {
   private head = 0;
   private readonly debt = new Float32Array(4);
 
-  constructor(private readonly count: number) {
+  constructor(
+    private readonly count: number,
+    private readonly wet: boolean,
+  ) {
     this.place = new T.InstancedBufferAttribute(new Float32Array(count * 4), 4);
     this.look = new T.InstancedBufferAttribute(new Float32Array(count * 2), 2);
     this.place.setUsage(T.DynamicDrawUsage);
@@ -40,8 +43,13 @@ export class Smoke {
       .mul(0.55)
       .add(0.6);
     const lit = smoothstep(0.1, 0.9, uv().y);
-    m.colorNode = mix(color('#a99a94'), color('#ffe3c4'), lit).mul(0.85);
+    m.colorNode = wet
+      ? mix(color('#39415c'), color('#8f9cbd'), lit).mul(0.8)
+      : mix(color('#a99a94'), color('#ffe3c4'), lit).mul(0.85);
+    // Some rente ao chão, para o plano da partícula não aparecer cortado
+    const height = place.y.add(uv().y.sub(0.5).mul(place.w));
     m.opacityNode = smoothstep(0.5, 0.05, length(uv().sub(0.5)))
+      .mul(smoothstep(0, 0.55, height))
       .mul(puff)
       .mul(look.x);
     this.mesh = new T.Mesh(new T.PlaneGeometry(1, 1), m);
@@ -54,9 +62,9 @@ export class Smoke {
     if (dt > 0)
       for (let i = 0; i < 4; i++) {
         const w = s.wheels[i];
-        const heat = w.contact
-          ? clamp((w.peakUse - 1.1) / 2, 0, 1) * clamp((w.slipSpeed - 1.5) / 9, 0, 1)
-          : 0;
+        let heat = w.contact ? clamp((w.peakUse - 1.1) / 2, 0, 1) * clamp((w.slipSpeed - 1.5) / 9, 0, 1) : 0;
+        // Na água, só rolar já levanta borrifo
+        if (this.wet && w.contact) heat = Math.max(heat * 0.8, clamp((s.speed - 5) / 30, 0, 0.45));
         this.debt[i] = Math.min(3, this.debt[i] + heat * 95 * dt);
         while (this.debt[i] >= 1) {
           this.debt[i]--;
@@ -64,8 +72,10 @@ export class Smoke {
         }
       }
     const drag = Math.exp(-1.7 * dt);
+    const size = this.wet ? 2.3 : 3.9;
+    const dense = this.wet ? 0.7 : 1;
     for (let i = 0; i < this.count; i++) {
-      const life = 1.5 + this.strength[i] * 1.6;
+      const life = this.wet ? 0.55 + this.strength[i] * 0.9 : 1.5 + this.strength[i] * 1.6;
       this.age[i] += dt;
       const k = Math.min(1, this.age[i] / life);
       if (k >= 1) {
@@ -81,9 +91,12 @@ export class Smoke {
         this.place.getX(i) + (this.vel[j] + 0.5) * dt,
         this.place.getY(i) + this.vel[j + 1] * dt * (1 - 0.5 * k),
         this.place.getZ(i) + this.vel[j + 2] * dt,
-        0.7 + 3.9 * Math.sqrt(k),
+        0.7 + size * Math.sqrt(k),
       );
-      this.look.setX(i, (0.16 + 0.3 * this.strength[i]) * Math.min(1, k * 12) * (1 - k) * (1 - k * 0.4));
+      this.look.setX(
+        i,
+        dense * (0.16 + 0.3 * this.strength[i]) * Math.min(1, k * 12) * (1 - k) * (1 - k * 0.4),
+      );
     }
     this.place.needsUpdate = this.look.needsUpdate = true;
   }
@@ -102,6 +115,10 @@ export class Smoke {
 
   clear(): void {
     this.age.fill(99);
+  }
+  dispose(): void {
+    this.mesh.geometry.dispose();
+    (this.mesh.material as T.Material).dispose();
   }
 }
 
@@ -126,7 +143,7 @@ export class SkidMarks {
     a: 0,
   }));
 
-  constructor() {
+  constructor(wet: boolean) {
     this.pos = new T.BufferAttribute(new Float32Array(SEGMENTS * 12), 3).setUsage(T.DynamicDrawUsage);
     this.dark = new T.BufferAttribute(new Float32Array(SEGMENTS * 4), 1).setUsage(T.DynamicDrawUsage);
     const index = new Uint32Array(SEGMENTS * 6);
@@ -141,7 +158,8 @@ export class SkidMarks {
     g.setIndex(new T.BufferAttribute(index, 1));
     const m = new T.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide });
     m.colorNode = color('#0d0c0d');
-    m.opacityNode = attribute<'float'>('dark', 'float');
+    // No molhado a borracha quase não marca
+    m.opacityNode = attribute<'float'>('dark', 'float').mul(wet ? 0.3 : 1);
     m.polygonOffset = true;
     m.polygonOffsetFactor = -2;
     m.polygonOffsetUnits = -2;
@@ -203,5 +221,9 @@ export class SkidMarks {
   /** Solta as pontas, para não riscar uma linha quando o carro é reposicionado. */
   lift(): void {
     for (const l of this.last) l.on = false;
+  }
+  dispose(): void {
+    this.mesh.geometry.dispose();
+    (this.mesh.material as T.Material).dispose();
   }
 }

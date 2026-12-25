@@ -1,5 +1,5 @@
 import * as T from 'three/webgpu';
-import { clamp, degToRad, radToDeg, type CarSnapshot } from '../contracts';
+import { clamp, degToRad, radToDeg, type BoxDef, type CarSnapshot } from '../contracts';
 
 export type CameraMode = 'perseguicao' | 'capo' | 'aerea';
 const MODES: CameraMode[] = ['perseguicao', 'capo', 'aerea'];
@@ -10,6 +10,40 @@ const fitFov = (fov: number, aspect: number): number =>
   Math.min(100, Math.max(fov, 2 * radToDeg(Math.atan(Math.tan(degToRad(MIN_WIDE / 2)) / aspect))));
 const ease = (halfLife: number, dt: number): number => 1 - Math.pow(0.5, dt / halfLife);
 
+const DISTANCE = 5.4;
+/** Folga entre a câmera e a parede (m). */
+const CLEARANCE = 0.4;
+
+/** Fração livre do segmento que sai de (x, z) e anda (dx, dz), até a primeira caixa alta. */
+export function freeReach(boxes: readonly BoxDef[], x: number, z: number, dx: number, dz: number): number {
+  const length = Math.hypot(dx, dz);
+  let free = 1;
+  for (const b of boxes) {
+    const ox = x - b.x;
+    const oz = z - b.z;
+    if (Math.hypot(ox, oz) > length + (b.w + b.d) / 2 + CLEARANCE) continue;
+    const c = Math.cos(b.heading);
+    const s = Math.sin(b.heading);
+    const px = ox * c - oz * s;
+    const pz = ox * s + oz * c;
+    const vx = dx * c - dz * s;
+    const vz = dx * s + dz * c;
+    const hx = b.w / 2 + CLEARANCE;
+    const hz = b.d / 2 + CLEARANCE;
+    const ax = (-hx - px) / vx;
+    const bx = (hx - px) / vx;
+    const az = (-hz - pz) / vz;
+    const bz = (hz - pz) / vz;
+    const enter = Math.max(
+      vx === 0 ? (Math.abs(px) < hx ? -Infinity : Infinity) : Math.min(ax, bx),
+      vz === 0 ? (Math.abs(pz) < hz ? -Infinity : Infinity) : Math.min(az, bz),
+    );
+    const leave = Math.min(vx === 0 ? Infinity : Math.max(ax, bx), vz === 0 ? Infinity : Math.max(az, bz));
+    if (enter < leave && leave > 0) free = Math.min(free, Math.max(0, enter));
+  }
+  return free;
+}
+
 /** Fica entre a direção do carro e a do movimento, para o ângulo de drift ser legível. Sem tremor. */
 export class ChaseCamera {
   mode: CameraMode = 'perseguicao';
@@ -18,11 +52,20 @@ export class ChaseCamera {
   private offset = 0;
   private look = 0;
   private fov = 58;
+  private free = 1;
+  private lift = 0;
+  private walls: BoxDef[] = [];
+  private lows: BoxDef[] = [];
   private readonly target = new T.Vector3();
   private readonly v = new T.Vector3();
 
   constructor(readonly camera: T.PerspectiveCamera) {}
 
+  /** Prédio encurta a distância. Mureta baixa entre o carro e a câmera só a faz subir. */
+  setObstacles(solids: readonly BoxDef[]): void {
+    this.walls = solids.filter((b) => b.h > 1.3);
+    this.lows = solids.filter((b) => b.h <= 1.3);
+  }
   next(): CameraMode {
     this.mode = MODES[(MODES.indexOf(this.mode) + 1) % MODES.length];
     return this.mode;
@@ -30,6 +73,8 @@ export class ChaseCamera {
   snap(heading: number): void {
     this.yaw = heading;
     this.offset = this.look = 0;
+    this.free = 1;
+    this.lift = 0;
   }
 
   update(car: T.Object3D, s: CarSnapshot, look: number, back: boolean, dt: number): void {
@@ -66,7 +111,14 @@ export class ChaseCamera {
     } else {
       cam.up.set(0, 1, 0);
       const a = this.yaw + this.offset + this.look + (back ? Math.PI : 0);
-      cam.position.set(p.x - Math.sin(a) * 5.4, p.y + 1.35, p.z - Math.cos(a) * 5.4);
+      const dx = -Math.sin(a) * DISTANCE;
+      const dz = -Math.cos(a) * DISTANCE;
+      const free = freeReach(this.walls, p.x, p.z, dx, dz);
+      // Encurta na hora e volta aos poucos; perto do carro, sobe para continuar vendo a pista
+      this.free = free < this.free ? free : this.free + (free - this.free) * ease(0.3, dt);
+      const over = 1 - freeReach(this.lows, p.x, p.z, dx, dz);
+      this.lift += (Math.max((1 - this.free) * 1.7, over * 1.5) - this.lift) * ease(0.15, dt);
+      cam.position.set(p.x + dx * this.free, p.y + 1.35 + this.lift, p.z + dz * this.free);
       this.target.set(p.x + Math.sin(a) * 2, p.y + 0.42, p.z + Math.cos(a) * 2);
       cam.lookAt(this.target);
     }

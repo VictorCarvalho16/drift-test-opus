@@ -1,4 +1,6 @@
-export { createGround, createSea } from './ground';
+export { FAROL } from './farol';
 export { PATIO } from './patio';
-export { Cones, createScenery } from './props';
-export { createEnvironment, createSky, HORIZON, SUN } from './sky';
+export { createHalos } from './props';
+export { SUN } from './atmosphere';
+export { LAYER, passes, type Lamp } from './stage';
+export { World, type WorldOptions } from './world';

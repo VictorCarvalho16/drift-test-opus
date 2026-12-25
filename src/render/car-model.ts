@@ -1,8 +1,10 @@
 import * as T from 'three/webgpu';
+import { lights } from 'three/tsl';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { clamp, type CarAsset, type CarDims, type CarSnapshot } from '../contracts';
+import { clamp, degToRad, type CarAsset, type CarDims, type CarSnapshot } from '../contracts';
 import { fetchAsset } from '../files';
+import { createHalos, LAYER, passes, type Lamp } from '../world';
 
 export const CAR_ASSET: CarAsset = {
   url: 'car.glb',
@@ -15,6 +17,17 @@ export const CAR_ASSET: CarAsset = {
   credit:
     '"JDM style Drift Car", de SpatialNeglect (sketchfab.com/jeandiz), licença CC BY 4.0. Modificado: marcas removidas, geometria simplificada, cores alteradas. Sem endosso do autor.',
 };
+
+/** Peças que aparecem no reflexo do chão, e as que formam a silhueta usada na sombra e no fantasma. */
+const MIRRORED = /Livery|front_spoiler|Tail_Lights|headlights|bottom|Glass/;
+const OUTLINE = /Livery|front_spoiler|Spoiler|Glass|bottom/;
+const BULBS = 2;
+const RED = new T.Color('#ff1c0c');
+const WHITE = new T.Color('#fff1dc');
+const HEADLIGHT = 110;
+/** Brilho das lanternas: posição e freio. */
+const TAIL = 1.1;
+const BRAKE = 4;
 
 interface Hub {
   steer: T.Group;
@@ -29,8 +42,33 @@ export class CarModel {
   private readonly hubs: Hub[] = [];
   private readonly q2 = new T.Quaternion();
   private readonly euler = new T.Euler(0, 0, 0, 'YZX');
+  private readonly materials = new Set<T.MeshStandardMaterial>();
+  private readonly lamps: {
+    mat: T.MeshStandardMaterial;
+    tail: boolean;
+    glow: T.Texture | null;
+    tone: T.Color;
+    day: number;
+  }[] = [];
+  private readonly night = new T.Group();
+  /** Luzes dos postes próximos. Ficam fora da cena para iluminar só o carro. */
+  private readonly bulbs = Array.from({ length: BULBS }, () => new T.PointLight('#ffb46b', 0, 0, 1.6));
+  private street: readonly Lamp[] = [];
+  private readonly lampBox = { head: new T.Box3(), tail: new T.Box3() };
+  /** Silhueta em uma malha só: carroceria simples e quatro cilindros no lugar das rodas. */
+  outline!: T.BufferGeometry;
 
-  private constructor(private readonly dims: CarDims) {}
+  private constructor(private readonly dims: CarDims) {
+    for (const x of [0.62, -0.62]) {
+      const spot = new T.SpotLight('#ffe9c9', 0, 70, degToRad(17), 0.95, 0.5);
+      spot.position.set(x, 0.12, 1.95);
+      spot.target.position.set(x * 3, -2.6, 24);
+      spot.layers.enable(LAYER.reflection);
+      this.night.add(spot, spot.target);
+    }
+    this.root.add(this.night);
+    this.night.visible = false;
+  }
 
   static async load(asset: CarAsset, dims: CarDims, frontWeight: number): Promise<CarModel> {
     const gltf = await new GLTFLoader()
@@ -41,8 +79,17 @@ export class CarModel {
     car.traverse((o) => {
       const mesh = o as T.Mesh;
       if (!mesh.isMesh) return;
-      mesh.castShadow = mesh.receiveShadow = true;
       const mat = mesh.material as T.MeshStandardMaterial;
+      passes(mesh, { reflection: MIRRORED.test(mat.name) });
+      model.materials.add(mat);
+      if (/headlights|Tail_Lights/.test(mat.name) && !model.lamps.some((l) => l.mat === mat))
+        model.lamps.push({
+          mat,
+          tail: mat.name === 'Tail_Lights',
+          glow: mat.emissiveMap,
+          tone: mat.emissive.clone(),
+          day: mat.emissiveIntensity,
+        });
       for (const p of asset.paint) if (p.match.test(mat.name)) mat.color.set(p.color);
     });
     car.updateMatrixWorld(true);
@@ -82,7 +129,109 @@ export class CarModel {
     car.position.set(0, -dims.cgHeight, zf - frontZ * sz);
     model.root.add(car);
     model.setBalance(frontWeight);
+    model.addProxies(car);
     return model;
+  }
+
+  /** Versões baratas do carro para as passagens extras: a sombra custa um desenho em vez de quarenta. */
+  private addProxies(car: T.Object3D): void {
+    this.root.updateMatrixWorld(true);
+    const pos: number[] = [];
+    const v = new T.Vector3();
+    const take = (g: T.BufferGeometry, m: T.Matrix4): void => {
+      const p = g.getAttribute('position');
+      const n = g.index?.count ?? p.count;
+      for (let i = 0; i < n; i++) {
+        v.fromBufferAttribute(p, g.index?.getX(i) ?? i).applyMatrix4(m);
+        pos.push(v.x, v.y, v.z);
+      }
+    };
+    car.traverse((o) => {
+      const mesh = o as T.Mesh;
+      if (!mesh.isMesh) return;
+      const { name } = mesh.material as T.Material;
+      if (name === 'Tail_Lights') this.lampBox.tail.setFromObject(mesh);
+      if (name === 'headlights') this.lampBox.head.setFromObject(mesh);
+      if (OUTLINE.test((mesh.material as T.Material).name)) take(mesh.geometry, mesh.matrixWorld);
+    });
+    const wheel = new T.CylinderGeometry(this.dims.wheelRadius, this.dims.wheelRadius, 0.25, 20).rotateZ(
+      Math.PI / 2,
+    );
+    const m = new T.Matrix4();
+    for (const h of this.hubs)
+      take(wheel, m.makeTranslation(h.x, this.dims.wheelRadius - this.dims.cgHeight, h.z));
+    this.outline = new T.BufferGeometry();
+    this.outline.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+    this.outline.computeVertexNormals();
+    const shade = new T.Mesh(this.outline, new T.MeshBasicMaterial());
+    shade.castShadow = true;
+    shade.layers.set(LAYER.shadow);
+    this.root.add(shade);
+    const rubber = new T.MeshStandardMaterial({ color: '#0c0c0d', roughness: 0.8 });
+    for (const h of this.hubs) {
+      const proxy = new T.Mesh(wheel, rubber);
+      proxy.layers.set(LAYER.reflection);
+      h.steer.add(proxy);
+    }
+  }
+
+  /** Acende ou apaga o carro e escolhe que luzes o iluminam. Recompila os materiais dele. */
+  setScene(sceneLights: T.Light[], street: readonly Lamp[]): void {
+    const night = street.length > 0;
+    this.street = street;
+    this.night.visible = night;
+    if (night && this.night.children.length === 4) {
+      this.night.add(createHalos(this.bulbsAt(true), '#ff2414', 0.75, 0.5));
+      this.night.add(createHalos(this.bulbsAt(false), '#ffe6c0', 0.9, 0.7));
+      passes(this.night, { reflection: true });
+    }
+    const spots = this.night.children.filter((c) => (c as T.SpotLight).isSpotLight) as T.SpotLight[];
+    for (const s of spots) s.intensity = night ? HEADLIGHT : 0;
+    const node = night ? lights([...sceneLights, ...this.bulbs]) : null;
+    for (const mat of this.materials) {
+      (mat as T.Material & { lightsNode?: unknown }).lightsNode = node;
+      mat.needsUpdate = true;
+    }
+    for (const l of this.lamps) {
+      // Acesa, a peça inteira brilha com a própria cor; apagada, vale o desenho original
+      l.mat.emissiveMap = night ? l.mat.map : l.glow;
+      l.mat.emissive.copy(night ? (l.tail ? RED : WHITE) : l.tone);
+      l.mat.emissiveIntensity = night ? (l.tail ? TAIL : 9) : l.day;
+    }
+  }
+
+  /** Onde ficam lanternas ou faróis: as pontas da peça do modelo, um pouco para fora dela. */
+  private bulbsAt(tail: boolean): [number, number, number][] {
+    const b = this.lampBox[tail ? 'tail' : 'head'];
+    const x = b.max.x * (tail ? 0.72 : 0.84);
+    const z = tail ? b.min.z - 0.1 : b.max.z - 0.12;
+    const y = tail ? b.max.y - 0.07 : (b.min.y + b.max.y) / 2;
+    return [
+      [x, y, z],
+      [-x, y, z],
+    ];
+  }
+
+  /** Os dois postes mais próximos, apagando com a distância para a troca não aparecer. */
+  private lightFromStreet(): void {
+    const p = this.root.position;
+    let from = 0;
+    for (const light of this.bulbs) {
+      let best = Infinity;
+      let pick: Lamp | undefined;
+      for (const l of this.street) {
+        const d = Math.hypot(l.x - p.x, l.z - p.z);
+        if (d > from && d < best) {
+          best = d;
+          pick = l;
+        }
+      }
+      from = best;
+      const reach = pick ? pick.radius * 2.6 : 1;
+      light.intensity = pick ? 70 * Math.max(0, 1 - best / reach) * (pick.radius / 9.5) : 0;
+      if (pick) light.position.set(pick.x, 7.6, pick.z);
+      light.updateMatrixWorld();
+    }
   }
 
   private setBalance(frontWeight: number): void {
@@ -102,6 +251,10 @@ export class CarModel {
     this.root.quaternion.set(a.rotation.x, a.rotation.y, a.rotation.z, a.rotation.w);
     this.q2.set(b.rotation.x, b.rotation.y, b.rotation.z, b.rotation.w);
     this.root.quaternion.slerp(this.q2, k);
+    if (this.street.length) {
+      this.lightFromStreet();
+      for (const l of this.lamps) if (l.tail) l.mat.emissiveIntensity = b.input.brake > 0.05 ? BRAKE : TAIL;
+    }
     for (let i = 0; i < 4; i++) {
       const h = this.hubs[i];
       const w0 = a.wheels[i];
@@ -114,5 +267,24 @@ export class CarModel {
       h.steer.quaternion.setFromEuler(this.euler);
       h.spin.rotation.x = w0.spin + (w1.spin - w0.spin) * k;
     }
+  }
+
+  /** Solta o que a placa de vídeo guardou do carro para a cena anterior. Ele é refeito na próxima. */
+  release(): void {
+    this.root.traverse((o) => {
+      const mesh = o as T.Mesh;
+      if (mesh.isMesh) (mesh.material as T.Material).dispose();
+    });
+  }
+  dispose(): void {
+    this.root.traverse((o) => {
+      const mesh = o as T.Mesh;
+      if (!mesh.isMesh) return;
+      mesh.geometry.dispose();
+      const mat = mesh.material as T.MeshStandardMaterial;
+      for (const v of Object.values(mat)) if ((v as T.Texture | null)?.isTexture) (v as T.Texture).dispose();
+      mat.dispose();
+    });
+    this.bulbs.forEach((b) => b.dispose());
   }
 }

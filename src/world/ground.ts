@@ -23,19 +23,13 @@ import {
   vec3,
 } from 'three/tsl';
 import { CIRCLE, EIGHT, HALF_X, HALF_Z } from './patio';
+import { line, pave } from './paving';
+import type { Float as F, Stage, Vec2 as V2 } from './stage';
 
-type F = ReturnType<typeof float>;
-type V2 = ReturnType<typeof vec2>;
-
-/** Linha pintada: 1 onde a distância `d` ao centro da linha é menor que meia largura, com borda suave. */
-const line = (d: F, half: number): F => {
-  const w = max(fwidth(d), 0.004);
-  return float(1).sub(smoothstep(float(half).sub(w), float(half).add(w), abs(d))) as unknown as F;
-};
 const from = (p: V2, x: number, z: number): V2 => p.sub(vec2(x, z)) as unknown as V2;
 
 /** Piso do pátio: placas gastas, sal acumulado nas bordas, marcas antigas e pintura de treino. */
-export function createGround(): T.Mesh {
+export function createGround(stage: Stage): T.Mesh {
   const p = positionWorld.xz as unknown as V2;
   const near = smoothstep(0.35, 0.05, fwidth(p.x).add(fwidth(p.y)));
   const grain = mx_noise_float(p.mul(38)).mul(near);
@@ -117,18 +111,18 @@ export function createGround(): T.Mesh {
   c = mix(c, c.mul(0.45), joint.mul(0.8));
 
   const m = new T.MeshStandardNodeMaterial();
-  m.colorNode = c;
-  m.roughnessNode = mix(float(0.88), float(0.62), smoothstep(0, 0.7, blotch))
+  const rough = mix(float(0.88), float(0.62), smoothstep(0, 0.7, blotch))
     .sub(rubber.mul(0.25))
     .add(ringPaint.mul(-0.12));
-  m.normalNode = bumpMap(grain.mul(0.006).add(stones.mul(0.01)).sub(joint.mul(0.012)), float(1));
+  const height = grain.mul(0.006).add(stones.mul(0.01)).sub(joint.mul(0.012));
+  pave(m, { color: c, rough, height, hollow: joint.mul(0.05) }, stage);
   const g = new T.Mesh(new T.PlaneGeometry(1400, 1800).rotateX(-Math.PI / 2).translate(550, 0, 0), m);
   g.receiveShadow = true;
   return g;
 }
 
 /** Mar com ondulação animada no próprio material. */
-export function createSea(): T.Mesh {
+export function createSea(night: boolean): T.Mesh {
   const p = positionWorld.xz;
   const t = time.mul(0.35);
   const far = smoothstep(500, 40, length(p.sub(vec2(-150, 0))));
@@ -140,7 +134,9 @@ export function createSea(): T.Mesh {
         .mul(far),
     );
   const m = new T.MeshStandardNodeMaterial({ metalness: 0 });
-  m.colorNode = mix(color('#0f3540'), color('#1b5a63'), smoothstep(-0.3, 0.5, h));
+  m.colorNode = night
+    ? mix(color('#04090f'), color('#0a1a22'), smoothstep(-0.3, 0.5, h))
+    : mix(color('#0f3540'), color('#1b5a63'), smoothstep(-0.3, 0.5, h));
   m.roughnessNode = float(0.2);
   m.normalNode = bumpMap(h.mul(0.9), float(1));
   return new T.Mesh(new T.PlaneGeometry(1400, 1800).rotateX(-Math.PI / 2).translate(-850, -1.6, 0), m);
