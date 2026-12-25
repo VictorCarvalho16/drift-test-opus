@@ -41,6 +41,9 @@ Formato: decisão, motivo, alternativas. Mudança de contrato também entra aqui
 | 035 | Motor e batidas com gravações reais do Freesound (CC0 e CC BY 4.0). Revisa a 030 | O dono achou o motor sintetizado fino e artificial e pediu gravação real gratuita | Melhorar a síntese | Em vigor; timbre só o dono valida |
 | 036 | Contrato: `CarSnapshot.body` (`BodyContact`) com batidas e raspão, só leitura | O som precisa saber quando e com que força o carro bate. Não altera a física | Eventos do Rapier | Em vigor |
 | 037 | Testes do som passaram do Vitest para o navegador (`e2e/sound.spec.ts`) | Os trechos agora são um MP3, que só o navegador decodifica. As verificações são as mesmas, com uma nova sobre graves | Decodificar no Node com outra dependência | Em vigor |
+| 038 | Contrato: `SetupParams` completo (toe, pressão, altura e marchas) e `SetupDoc` versão 2, com migração da versão 1 | Fecha a lista do briefing. Revisa a 023: a interface só mostra o controle quando houver física e teste causal | Um esquema novo sem migração | Em vigor |
+| 039 | Contratos da Fase 2: `telemetry.ts`, `modes.ts`, e em `world.ts` eixo da pista, curvas e clima | Deixa física, mundo, escola e interface trabalharem ao mesmo tempo | Cada frente define o seu | Em vigor |
+| 040 | Fase 2 em duas levas: A1, A2 e A4 em paralelo com o áudio (líder); depois A3 | O Laboratório precisa das faixas da A1 e dos dados da A4 para não nascer com dados falsos | Cinco frentes de uma vez | Em vigor |
 
 ## Suposições em vigor
 Chrome no Windows; dono iniciante em drift; física realista com assistências ligadas; orçamento zero para assets.

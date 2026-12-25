@@ -42,7 +42,7 @@ const Schema = v.object({
     hudScale: within(80, 200),
   }),
 });
-const doc = (params: SetupParams): unknown => ({ schema: 1, name: 'Meu ajuste', params });
+const doc = (params: SetupParams): unknown => ({ schema: 2, name: 'Meu ajuste', params });
 
 /** Lê o texto salvo. Qualquer problema volta ao padrão em vez de quebrar o jogo. */
 export function decode(text: string | null, touch = false): Saved {
