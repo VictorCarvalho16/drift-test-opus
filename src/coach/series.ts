@@ -57,6 +57,8 @@ export class Series {
   readonly travel: Float32Array;
   /** Batidas até aqui, sem contar cones. */
   readonly hits: Float32Array;
+  /** 1 enquanto o carro ainda não se recuperou de uma rodada: o que acontece aqui é consequência dela. */
+  readonly lost: Uint8Array;
   /** Falhas na gravação: buraco no tempo ou número inválido. */
   broken = false;
   readonly drifts: Drift[] = [];
@@ -84,6 +86,7 @@ export class Series {
     this.apart = col();
     this.travel = col();
     this.hits = col();
+    this.lost = new Uint8Array(n);
     const f: TelemetryFrame = { car: createSnapshot(), raw: neutralControls(), assist: createAssistReport() };
     let hits = 0;
     let known = 0;
@@ -150,6 +153,21 @@ export class Series {
     }
     return best;
   }
+  /** Quantas vezes o valor muda de sentido, ignorando idas e vindas menores que `least`. */
+  reversals(v: Float32Array, from: number, to: number, least: number): number {
+    let n = 0;
+    let trend = 0;
+    let peak = v[from];
+    for (let i = from + 1; i < to; i++) {
+      if (trend === 0 ? Math.abs(v[i] - peak) > least : (peak - v[i]) * trend > least) {
+        const now = Math.sign(v[i] - peak);
+        if (trend !== 0) n++;
+        trend = now;
+        peak = v[i];
+      } else if (trend !== 0 && (v[i] - peak) * trend > 0) peak = v[i];
+    }
+    return n;
+  }
   /** Houve batida entre os dois quadros? */
   hitBetween(from: number, to: number): boolean {
     const a = Math.max(0, from);
@@ -160,10 +178,19 @@ export class Series {
     let start = -1;
     let side: 1 | -1 = 1;
     const need = fr(0.3);
+    let lost = false;
+    let calm = 0;
     for (let i = 0; i < this.n; i++) {
       const a = this.angle[i];
       const abs = Math.abs(a);
       const now = a >= 0 ? 1 : -1;
+      if (lost) {
+        // Voltou a andar para a frente, sem escorregar, por 0,7 s
+        calm = abs < 10 && this.speed[i] > 4 ? calm + 1 : 0;
+        lost = calm < fr(0.7);
+        this.lost[i] = lost ? 1 : 0;
+        if (lost) continue;
+      }
       if (start < 0) {
         if (abs >= 15 && abs < 90 && this.speed[i] > 10 / 3.6) {
           start = i;
@@ -179,6 +206,8 @@ export class Series {
       if (!end) continue;
       if (i - start >= need || end === 'rodou') this.drifts.push({ from: start, to: i, side, end });
       start = -1;
+      lost = end === 'rodou';
+      calm = 0;
     }
   }
 

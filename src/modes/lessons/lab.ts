@@ -1,9 +1,10 @@
-import type { LessonDef, SetupParams, TelemetryFrame } from '../../contracts';
+import type { CarSnapshot, LessonDef, SetupParams, TelemetryFrame } from '../../contracts';
 import { changedParams, sameAssists, type RunContext } from '../compare';
 import { FRAME, type DriftMeter } from '../drift';
 import { nf, PARAM_NAMES } from '../text';
 import { RING } from './circle';
 import type { Lesson, LessonCheck } from './lesson';
+import { Pilot } from './pilot';
 
 const RIGHT = 4;
 const CHANGES = 4;
@@ -224,6 +225,27 @@ export class LabCheck implements LessonCheck {
 const sameConditions = (a: RunContext, b: RunContext): boolean =>
   sameAssists(a.assists, b.assists) && a.weather === b.weather;
 
+/**
+ * Mostra só o sintoma: direção e acelerador no fundo ao lado do círculo, e o carro abre em vez de derrapar.
+ * Com o carro Equilibrado, as mesmas teclas soltam a traseira (um teste confere).
+ */
+export class LabDemo extends Pilot {
+  protected decide(car: CarSnapshot): boolean {
+    if (this.phase === 0) {
+      this.pace(car, 12);
+      if (car.position.z > RING.z - 4) this.go(1);
+      return this.clock < 15;
+    }
+    if (this.inPhase < 4) {
+      this.keys.steer = 1;
+      this.keys.throttle = 1;
+    } else this.keys.brake = 1;
+    return this.inPhase < 5.5;
+  }
+}
+const WATCH =
+  'Repare: direção toda virada e acelerador no fundo, e mesmo assim o carro não derrapa. Ele abre e sai do círculo.';
+
 export function labLesson(context: () => RunContext): Lesson & { check: LabCheck } {
-  return { def, check: new LabCheck(context), demo: null };
+  return { def, check: new LabCheck(context), demo: new LabDemo(), watch: WATCH };
 }

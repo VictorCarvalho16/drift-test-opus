@@ -25,12 +25,12 @@ export class SchoolMode implements GameMode {
     private readonly options: LessonOptions,
   ) {
     this.lesson = createLesson(number, options);
-    const { def, check, demo } = this.lesson;
+    const { def, check, demo, watch } = this.lesson;
     this.shown = {
       def,
       phase: demo ? 'demonstracao' : 'pratica',
       progress: check.progress,
-      feedback: check.feedback,
+      feedback: watch && demo ? watch : check.feedback,
     };
     this.view = { mode: 'escola', lesson: this.shown };
   }
@@ -76,9 +76,9 @@ export class SchoolMode implements GameMode {
     this.show();
   }
   private show(): void {
-    const { check } = this.lesson;
+    const { check, watch } = this.lesson;
     this.shown.progress = check.progress;
-    this.shown.feedback = check.feedback;
+    this.shown.feedback = this.shown.phase === 'demonstracao' && watch ? watch : check.feedback;
     if (check.done && this.shown.phase === 'pratica') this.shown.phase = 'concluida';
   }
 }

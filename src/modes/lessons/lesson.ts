@@ -18,6 +18,8 @@ export interface Lesson {
   check: LessonCheck;
   /** Demonstração que cumpre o critério. Lê `check` para saber o que a lição está pedindo. */
   demo: DemoDriver | null;
+  /** O que reparar na demonstração, quando ela não cumpre o critério e só mostra algo. */
+  watch?: string;
 }
 
 /** Acertos nas últimas `size` tentativas. */
