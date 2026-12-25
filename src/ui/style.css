@@ -840,12 +840,14 @@ button.danger {
 }
 .param-head > span::before {
   content: '▸';
+  content: '▸' / '';
   display: inline-block;
   width: 1.2em;
   color: var(--muted);
 }
 .param.open .param-head > span::before {
   content: '▾';
+  content: '▾' / '';
 }
 .param-head output {
   margin-left: auto;
@@ -1516,11 +1518,13 @@ summary {
 }
 summary::before {
   content: '▸';
+  content: '▸' / '';
   width: 1.2em;
   color: var(--muted);
 }
 [open] > summary::before {
   content: '▾';
+  content: '▾' / '';
 }
 .simple-list {
   margin: 0;
