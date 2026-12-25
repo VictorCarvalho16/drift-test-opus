@@ -35,8 +35,9 @@ const LIMIT = {
   handLoss: 12,
   swapTime: 1.8,
   revs: 800,
-  /** Quanto o raio precisa crescer. O documento pede 1,15, mas um drift firme em área aberta já varia 1,25. */
-  wider: 1.4,
+  /** Quanto o raio precisa crescer e o acelerador que "sobra": abaixo dele, a ajuda já está aliviando. */
+  wider: 1.15,
+  spare: 0.75,
   /** Curso até o batente (m) com 120 mm de altura; muda junto com a altura. */
   bump: 0.07,
 } as const;
@@ -432,7 +433,8 @@ export class Rules {
     const first = this.radius(a, a + third);
     const last = this.radius(b - third, b);
     const gas = s.mean(s.throttle, a, b);
-    if (last < first * LIMIT.wider || last > 200 || gas < 0.6 || s.mean(s.front, a, b) >= LIMIT.floor) return;
+    if (last < first * LIMIT.wider || last > 200 || gas < LIMIT.spare || s.mean(s.front, a, b) >= LIMIT.floor)
+      return;
     this.add(
       4,
       'R20',
