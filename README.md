@@ -1,9 +1,40 @@
-# drift-test-opus
+# Porto Jaçuí
 
-Jogo de drift 3D para navegador que ensina setup de carro. **Fase 0 concluída; ainda não há jogo**, só documentos e protótipos descartáveis.
+Jogo de drift 3D para navegador que ensina setup de carro: ajustar, dirigir, sentir a diferença. **Fase 1**: um pátio, um carro e três ajustes.
 
-- Comece por [docs/PLAN.md](docs/PLAN.md): situação, próximos passos e o que falta validar.
-- Protótipos e resultados: [spikes/README.md](spikes/README.md).
-- Licenças: [ASSETS_LICENSES.md](ASSETS_LICENSES.md).
+![Drift no Pátio da Salina](docs/evidence/fase1-drift.jpg)
 
-O jogo será educativo e simplificado. Não substitui instrutor nem mecânico. Drift real só em local fechado e autorizado, com equipamento de segurança.
+> Jogo educativo e simplificado. Não substitui instrutor nem mecânico. Drift real só em local fechado e autorizado, com equipamento de segurança.
+
+## Jogar
+Precisa do [Node.js](https://nodejs.org) 22 ou mais novo e do Chrome.
+```
+npm ci
+npm run dev
+```
+Abra o endereço que aparecer, normalmente http://localhost:5173.
+
+| Tecla | Ação |
+|---|---|
+| W, S, A, D ou setas | Acelerar, frear e ré, virar |
+| E | Meio acelerador |
+| Espaço ou N | Freio de mão |
+| R | Voltar à largada |
+| C | Trocar câmera |
+| O | Ajustes do carro |
+| T | Detalhes dos pneus |
+| P ou Esc | Pausar |
+| M | Som |
+
+**Primeiro drift:** W até uns 50 km/h, segure A, meio segundo de Espaço, volte ao W. A aumenta o ângulo, D diminui, soltar as duas mantém.
+
+## Desenvolver
+| Comando | O que faz |
+|---|---|
+| `npm run check` | Tipos, lint, testes e build |
+| `npm run e2e` | Testes no navegador; rode `npm run build` antes |
+
+- [docs/PLAN.md](docs/PLAN.md): situação, próximos passos e o que falta validar
+- [docs/PHYSICS_SPEC.md](docs/PHYSICS_SPEC.md): física, com o que é fato, hipótese e simplificação
+- [ASSETS_LICENSES.md](ASSETS_LICENSES.md): origem de cada arquivo
+- [spikes/](spikes/README.md): protótipos descartáveis da Fase 0

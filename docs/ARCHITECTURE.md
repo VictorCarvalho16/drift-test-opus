@@ -1,6 +1,6 @@
 # Arquitetura
 
-Status: proposta do Gate 1. Os contratos abaixo são rascunho; só o líder altera `src/contracts/`, e toda mudança entra em `DECISIONS.md`.
+Status: aprovada no Gate 1. **Os contratos em vigor são os de `src/contracts/`**; a seção 4 é o rascunho original, e as diferenças estão nas decisões 021 a 023. Só o líder altera `src/contracts/`, e toda mudança entra em `DECISIONS.md`.
 
 ## 1. Visão geral
 ```mermaid

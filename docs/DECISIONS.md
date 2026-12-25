@@ -20,10 +20,17 @@ Formato: decisão, motivo, alternativas. Mudança de contrato também entra aqui
 | 014 | TypeScript 6.0.3 | `typescript-eslint` ainda não aceita a versão 7 | 7.1.2 | Proposta |
 | 015 | Motor sintetizado em AudioWorklet; pneu e ambiente por amostras | Não achamos gravação CC0 em rotações fixas | Só amostras | Proposta |
 | 016 | Replay grava estados, não ressimula | `Math.sin` difere entre navegadores | Gravar só entradas | Proposta |
-| 017 | Começar com o CarConcept, com o carro trocável por configuração | Destrava o trabalho sem depender de download manual | Esperar um modelo do Sketchfab | **Decisão do dono no Gate 1** |
+| 017 | Começar com o CarConcept, com o carro trocável por configuração | Destrava o trabalho sem depender de download manual | Esperar um modelo do Sketchfab | Aceita pelo dono no Gate 1 |
 | 018 | Licenças NC aceitas | O dono confirmou uso local, sem comercializar. Publicar exigiria rever todo asset NC | Só CC0 e CC-BY | Aceita pelo dono |
 | 019 | Medição de FPS adiada | O dono pediu registrar como TODO | Bloquear o Gate 1 | Aceita pelo dono |
 | 020 | Playwright 1.63.0 | Compatível com o Chromium do ambiente | 1.66.1 | Proposta |
+| 021 | Contrato: `gear` absoluto no `DriverInput`; pedido de troca fica em `RawControls`, que é o comando antes das ajudas | As assistências decidem a marcha; a simulação só obedece | `gearRequest` na simulação | Em vigor |
+| 022 | Contrato: relatório das ajudas (`AssistReport`) separado do `CarSnapshot` | A simulação não conhece assistências | Campo `assist` no snapshot | Em vigor |
+| 023 | Contrato: `SetupParams` só com parâmetros que a física usa | Evita controle sem efeito. Toe, pressão, altura e marchas entram na Fase 2 | Campos reservados | Em vigor |
+| 024 | Suavização da entrada virou ajuda separada, com chave própria | O briefing pede que ela seja visível e desligável | Embutir no contraesterço | Em vigor |
+| 025 | Tecla contrária ao drift: toque corrige, segurar troca de lado | Com ganho único, ou a troca demorava 3 s ou o piloto caía a 5° | Ganho único de 18°/s ou 60°/s | Em vigor; sensação no Gate 2 |
+| 026 | Cenário, céu e sons por código na Fase 1 | Download do ambientCG bloqueado na rede; licença do Poly Haven não conferida | Baixar de espelhos | Em vigor |
+| 027 | Som com osciladores e filtros do Web Audio, sem AudioWorklet | Suficiente para a fatia vertical. Revisa a 015 até a Fase 2 | AudioWorklet | Provisória |
 
 ## Suposições em vigor
 Chrome no Windows; dono iniciante em drift; física realista com assistências ligadas; orçamento zero para assets.

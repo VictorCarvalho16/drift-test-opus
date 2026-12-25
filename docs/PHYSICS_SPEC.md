@@ -44,7 +44,7 @@ Curva: `MF = sin(C·atan(Bρ − E(Bρ − atan(Bρ))))`, com coeficientes tirad
 
 `μ_ef = μ · f_carga · f_camber · f_pressão · f_superfície`
 - `f_carga = 1 − 0,17·(Fz/3900 − 1)` [F]
-- `f_camber`: máximo em −2° **relativo à curva**, para a roda carregada; parábola com piso [S, H]
+- `f_camber`: lateral `1 − 0,0022·(γ − 2,5°)²`, longitudinal `1 − 0,0012·γ²`, com γ em graus **em relação ao solo**, positivo para o lado da força; piso de 0,6 [S, H]
 - `f_pressão`: máximo em 28 psi a quente; também muda a rigidez [S, H]
 - Temperatura e desgaste: fora da versão 1 [S]
 
@@ -55,6 +55,7 @@ Curva: `MF = sin(C·atan(Bρ − E(Bρ − atan(Bρ))))`, com coeficientes tirad
 - Total em regime: `ΔFz_lat = m·ay·h/t`. Molas e barras só mudam a divisão entre eixos e a rolagem.
 - Amortecedor guardado como razão ζ; assim, trocar a mola não estraga o amortecimento em silêncio.
 - Camber dinâmico = estático + efeito do cáster no esterço + rolagem. No contraesterço, o cáster dá camber positivo à dianteira carregada; o Laboratório mostra o valor ao vivo.
+- Inclinação ao solo = `camber + 11°·(1 − cos δ)` (pino mestre) `+ cáster·sen δ` + metade da rolagem [H]
 - [S] Sem massa não suspensa nem flexão do pneu.
 
 ## 5. Transmissão
@@ -65,13 +66,13 @@ Embreagem, diferencial e freios são **torque de acoplamento com limite**: o tor
 - O freio de mão abre a embreagem.
 
 ## 6. Direção e assistências
-**Autoalinhamento é física, não assistência:** com a direção solta, as rodas buscam `atan2(vy + a·r, vx)`. A força depende do cáster.
+**Autoalinhamento é física, não assistência:** com a direção solta, as rodas buscam `atan2(vy + a·r, vx)`. **Na Fase 1 a força é fixa;** o cáster muda só o camber dinâmico. Ligar os dois é tarefa do agente A1.
 
 | Assistência | Lei | Origem |
 |---|---|---|
-| Contraesterço | Tecla pede **taxa do ângulo de drift** (18°/s); solta, segura o ângulo atual | [M] |
-| Controle de giro | Corta o acelerador quando a traseira gira acima de `(0,1 + 1,7·β²)·Vx` | [M], curva de [C] |
-| Controle de ângulo | Reduz o acelerador entre 45° e 60° | [H] |
+| Contraesterço | Tecla pede **taxa do ângulo de drift**: 40°/s no começo, caindo para 18°/s em 24°. Tecla contrária: toque corrige com 18°/s; segurar por 0,5 s chega a 60°/s, para trocar de lado. Solta, segura o ângulo | [M] |
+| Controle de giro | Corta o acelerador quando a traseira gira acima de `(0,1 + 1,7·β²)·Vx`, com folga de 7 m/s abaixo de 32 km/h para o zerinho | [M], curva de [C] |
+| Controle de ângulo | Reduz o acelerador de 48° a 60°, olhando 0,2 s à frente | [H] |
 | Suavização | Rampas de tecla; `E` = 55% de acelerador | [H] |
 | ABS, câmbio automático | Padrão; não troca marcha em drift | [H] |
 
@@ -91,7 +92,7 @@ Dois modelos independentes do projeto concordam. Isso detecta erro de código, *
 - Batente e maior ângulo em equilíbrio, R 15 m [C]: 30° → 37°; 40° → 47°; 50° → 57°; 60° → 66°.
 
 ## 8. Parâmetros de setup
-Faixas, valores base, textos e presets: `discovery/setup-and-teaching.md`, seções 1, 3 e 4. São a fonte até `src/contracts/setup.ts` existir. O briefing não teve nenhuma faixa cortada; ficaram definidas:
+Faixas, valores base, textos e presets: `discovery/setup-and-teaching.md`, seções 1, 3 e 4. `src/contracts/setup.ts` já vale para os parâmetros usados; toe, pressão, altura e marchas individuais entram na Fase 2 junto com a física deles. O briefing não teve nenhuma faixa cortada; ficaram definidas:
 
 | Parâmetro | Faixa | Base |
 |---|---|---|
@@ -116,6 +117,18 @@ Divergências registradas: camber e cáster no contraesterço, toe por roda ou p
 8. Piloto automático: círculo por 10 s entre 20° e 45°; pior com o setup Mal ajustado.
 9. Equilíbrio em malha aberta **deve** divergir. Se for estável, há assistência escondida.
 10. Um teste causal por parâmetro, **com assistências desligadas**, em 3 degraus ou mais (`setup-and-teaching.md`, 1.3).
+
+**Medido em 2026-12-25, no container (`npm test`):**
+
+| Teste | Resultado |
+|---|---|
+| 8, Iniciante, reação de 100 a 250 ms | 100% do tempo entre 20° e 45°, por 10 s, sem rodar |
+| 9, sem correção | No máximo 1,41 s seguidos entre 20° e 45° |
+| Potência 200 / 270 / 400 / 600 cv | Traseira escorrega com: não escorrega / 96% / 74% / 55% do acelerador |
+| Camber dianteiro 0 / −2 / −4 / −6 / −8° | Força lateral da frente: 6760 / 6776 / 6681 / 6470 / 6136 N |
+| Diferencial aberto / LSD / soldado | Diferença de giro atrás: 1,04 / 0,48 / 0,00 m/s |
+
+O camber agora tem efeito mensurável, mas **pequeno**: 10% entre o melhor e o pior valor, com o máximo perto de −2° na curva com aderência. A interface diz isso.
 
 ## 10. Simplificações visíveis na interface
 Pressão e camber como fator de aderência; sem temperatura, desgaste, massa não suspensa, aerodinâmica de apoio ou flexão do chassi; molhado uniforme, sem aquaplanagem.

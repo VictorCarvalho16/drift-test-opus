@@ -13,4 +13,4 @@
 | R9 | Cidade procedural vazia de dia | Média | Alto | Captura de um quarteirão ao entardecer reprovada | Prédios CC0 mais detalhados; menos área, mais acabamento |
 | R10 | Escopo grande para uma só pessoa validar | Média | Médio | Gates atrasam | Cortar o circuito antes do Laboratório; prioridades do briefing |
 | R11 | Fontes técnicas vistas só em resumo de busca | Alta | Médio | Valor contestado | Valores marcados [H]; abrir as fontes quando houver acesso |
-| R12 | Efeito do camber fraco no modelo | Alta, observada no spike | Médio | Teste causal sem variação de 3 vezes o ruído | Rever `f_camber` antes do Gate 2, que inclui camber dianteiro |
+| R12 | Efeito do camber fraco no modelo | Reduzida | Médio | Teste causal deixa de variar mais de 5% | Fórmula refeita na Fase 1; efeito de 10% na aderência dianteira. Se o dono não sentir nada, rever o fator [H] |

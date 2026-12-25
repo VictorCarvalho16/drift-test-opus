@@ -1,11 +1,11 @@
 # Direção de arte
 
-Status: **proposta, depende de aprovação no Gate 1**. Conteúdo original; outros jogos servem só como referência de clima.
+Status: **nomes, paleta e carro aprovados no Gate 1** (2026-12-25). Conteúdo original; outros jogos servem só como referência de clima.
 
 ## 1. Conceito
 Porto Jaçuí, cidade portuária tropical fictícia. De dia, concreto claro queimado de sol e mar no fim da rua. À noite, a chuva acabou de parar e o chão vira espelho.
 
-| Item | Nome proposto |
+| Item | Nome |
 |---|---|
 | Cidade | Porto Jaçuí |
 | Pátio de treino | Pátio da Salina, antigo terminal de sal |
