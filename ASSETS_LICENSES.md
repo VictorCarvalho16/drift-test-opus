@@ -11,8 +11,10 @@ Todo asset entra aqui no mesmo commit que adiciona o arquivo. Sem licença clara
 | som-03 | `public/assets/sound.mp3` | Car Crash | squareal | [Freesound](https://freesound.org/people/squareal/sounds/237375/), prévia em MP3 | CC0 1.0, conferida na página | não | 2026-12-25 | 6587ffc83281ecea… | Corte de 1,2 s e filtro |
 | som-04 | `public/assets/sound.mp3` | Metal Impact | RyanKingArt | [Freesound](https://freesound.org/people/RyanKingArt/sounds/620077/), prévia em MP3 | CC0 1.0, conferida na página | não | 2026-12-25 | 7e402e1a3c7394e3… | Dois cortes e filtro |
 | som-05 | `public/assets/sound.mp3` | Scrap metal dropping / crashing | SamsterBirdies | [Freesound](https://freesound.org/people/SamsterBirdies/sounds/587443/), prévia em MP3 | CC0 1.0, conferida na página | não | 2026-12-25 | 81f7685390fe1e17… | Corte de 1 s e filtro |
+| som-06 | `public/assets/sound.mp3` | Chrysler LHS tire squeal 04 (04-25-2009).wav | audible-edge | [Freesound](https://freesound.org/people/audible-edge/sounds/71739/), prévia em MP3 | CC0 1.0, conferida na página | não | 2026-12-25 | 9e64108df59e561f… | Pneu no seco: laço de 6 s, motor filtrado, volume igualado |
+| som-07 | `public/assets/sound.mp3` | cars passing close by wet road.WAV | goose278 | [Freesound](https://freesound.org/people/goose278/sounds/174820/), prévia em MP3 | CC0 1.0, conferida na página | não | 2026-12-25 | 619365cca38cf963… | Pneu no molhado: laço de 1,9 s, filtro, volume igualado |
 
-Os cinco sons são juntados por `tools/engine-sound/`.
+Os sete sons são juntados por `tools/engine-sound/`.
 
 Crédito exibido no jogo, em Opções (o dos sons está em `src/audio/sound.ts`):
 

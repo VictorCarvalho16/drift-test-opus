@@ -183,5 +183,15 @@
       "start": 2088643,
       "length": 5292
     }
+  },
+  "surfaces": {
+    "squeal": {
+      "start": 2100991,
+      "length": 264600
+    },
+    "water": {
+      "start": 2372647,
+      "length": 83790
+    }
   }
 }

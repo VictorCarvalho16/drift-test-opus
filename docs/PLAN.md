@@ -44,7 +44,7 @@ Fora desta fase, de propósito: telemetria gravada, explicações, comparação 
 | A2 Mundo | `src/render/`, `src/world/` | Circuito, climas, reflexos, presets | **Integrada em 2026-12-25** |
 | A3 Laboratório | `src/ui/`, e nesta fase `src/app/`, `src/input/` e `e2e/` | Setup, telemetria, A/B, menus e ligação no jogo | Em andamento |
 | A4 Escola | `src/coach/`, `src/modes/` | Lições, regras, pontuação, replay | **Integrada em 2026-12-25**; falta provar a lição 7 e o Desafio no circuito real |
-| A5 Áudio e assets | `src/audio/`, `public/assets/` | Motor, pneu, manifesto | Gate 2 |
+| A5 Áudio e assets | `src/audio/`, `public/assets/` | Motor, pneu, manifesto | **Integrada em 2026-12-25** |
 
 Ordem de integração: A1, A4, A2, A5, A3 (decisão 044; antes era A1, A2, A5, A3, A4). Todos os testes rodam após cada merge. A revisão final é de um agente que não implementou nada.
 
@@ -55,7 +55,7 @@ Ordem de integração: A1, A4, A2, A5, A3 (decisão 044; antes era A1, A2, A5, A
 - [ ] TODO-V3: dirigir no Pátio da Salina e dizer o que achou. Sensação só vale por playtest.
 - [ ] TODO-V4: testar o teclado: seta + espaço + W ao mesmo tempo.
 - [ ] TODO-V5: `Ctrl+W` em tela cheia fecha a aba?
-- [x] TODO-V6: motor sintetizado ouvido pelo dono e reprovado; trocado por gravação. O pneu segue sintetizado.
+- [x] TODO-V6: motor sintetizado ouvido pelo dono e reprovado; trocado por gravação. O pneu também virou gravação (Fase 2).
 - [ ] TODO-V7: enjoo e leitura do ângulo com câmera em 40, 60 e 80%.
 
 - [ ] TODO-V9: ouvir o motor gravado e as batidas e dizer se agora parece potente. O sintetizado foi reprovado em 2026-12-25 (fino e artificial).
