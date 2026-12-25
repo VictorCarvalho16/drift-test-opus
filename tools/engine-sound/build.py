@@ -186,6 +186,19 @@ def hits(src):
     return {k: v / np.abs(v).max() * 0.92 for k, v in out.items()}
 
 
+def texture(x, t0, t1, seconds, low, top, join=0.35):
+    """Ruído contínuo (pneu, água) com volume igualado. O fim se funde ao começo, sem emenda."""
+    y = low_cut(x[int((t0 - 0.3) * SR):int((t1 + 0.3) * SR)], low, top)
+    k = np.hanning(int(0.25 * SR))
+    y = y / np.sqrt(np.convolve(y**2, k / k.sum(), "same") + 1e-9)
+    y = y[int(0.3 * SR):][:int((seconds + join) * SR)]
+    n, j = int(seconds * SR), int(join * SR)
+    ramp = np.linspace(0, np.pi / 2, j)
+    out = y[:n].copy()
+    out[:j] = out[:j] * np.sin(ramp) + y[n:n + j] * np.cos(ramp)
+    return np.tanh(out / 3.2) / np.tanh(1.25) * 0.9
+
+
 def main():
     src, root = Path(sys.argv[1]), Path(sys.argv[2])
     supra, is200 = load(src / "496171_1784475.mp3"), load(src / "768641_3957509.mp3")
@@ -222,12 +235,21 @@ def main():
         parts += [y, np.zeros(m)]
         one_shots[name] = {"start": at, "length": len(y)}
         at += len(y) + m
+    surfaces = {}
+    for name, y in (
+        ("squeal", texture(load(src / "71739_995351.mp3"), 4.4, 10.9, 6.0, 700, 7000)),
+        ("water", texture(load(src / "174820_2994289.mp3"), 35.9, 38.2, 1.9, 260, 9000)),
+    ):
+        parts += [y[-m:], y, y[:m]]
+        surfaces[name] = {"start": at + m, "length": len(y)}
+        at += len(y) + 2 * m
+        print(name, round(len(y) / SR, 2), "s, pico", round(np.abs(y).max(), 2))
     pcm = np.concatenate(parts).astype(np.float32)
     mp3 = root / "public/assets/sound.mp3"
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", "-",
                     "-c:a", "libmp3lame", "-b:a", "112k", "-map_metadata", "-1", str(mp3)],
                    input=pcm.tobytes(), check=True)
-    (root / "src/audio/bank.json").write_text(json.dumps({"rate": SR, "loops": table, "hits": one_shots}, indent=2) + "\n")
+    (root / "src/audio/bank.json").write_text(json.dumps({"rate": SR, "loops": table, "hits": one_shots, "surfaces": surfaces}, indent=2) + "\n")
     if len(sys.argv) > 3:
         pcm.tofile(sys.argv[3])  # sem compressão, para medir
     print("total", round(at / SR, 1), "s", mp3.stat().st_size, "bytes")

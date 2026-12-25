@@ -1,8 +1,13 @@
 # Porto Jaçuí
 
-Jogo de drift 3D para navegador que ensina setup de carro: ajustar, dirigir, sentir a diferença. **Fase 1**: um pátio, um carro e três ajustes.
+Jogo de drift 3D para navegador que ensina setup de carro: ajustar, dirigir, ver a telemetria, receber uma explicação, comparar e ajustar de novo.
 
-![Drift no Pátio da Salina](docs/evidence/fase1-drift.jpg)
+![Noite molhada na Volta do Farol Velho](docs/evidence/fase2-farol-molhado-alto.jpg)
+
+- **Escola de Drift:** 8 lições. **Treino Livre:** sem regras. **Desafio:** pontos por ângulo, velocidade e linha.
+- **Duas áreas:** Pátio da Salina e o circuito Volta do Farol Velho, no seco ao entardecer ou molhado à noite.
+- **Laboratório:** 5 controles no Básico, 30 no Avançado, seis ajustes prontos, ajustes salvos e troca por arquivo.
+- **Depois de dirigir:** replay de 30 s, gráficos, treinador por regras e comparação A/B com carro fantasma.
 
 > Jogo educativo e simplificado. Não substitui instrutor nem mecânico. Drift real só em local fechado e autorizado, com equipamento de segurança.
 
@@ -26,6 +31,8 @@ Abra o endereço que aparecer, normalmente http://localhost:5173.
 | P ou Esc | Pausar |
 | M | Som |
 
+As teclas podem ser trocadas em Opções. Também funciona com gamepad e por toque no celular.
+
 **Primeiro drift:** W até uns 50 km/h, segure A, meio segundo de Espaço, volte ao W. A aumenta o ângulo, D diminui, soltar as duas mantém.
 
 ## Desenvolver
@@ -33,7 +40,8 @@ Abra o endereço que aparecer, normalmente http://localhost:5173.
 |---|---|
 | `npm run check` | Tipos, lint, testes e build |
 | `npm run build:artifact` | Versão para artifact do Claude, em `dist-artifact/` |
-| `npm run e2e` | Testes no navegador; rode `npm run build` antes |
+| `npm run e2e` | Testes no navegador; rode `npm run build` antes. `E2E_PORT` troca a porta |
+| `npm run dev`, depois `/dev/world.html` | Página para fotografar as áreas |
 
 - [docs/PLAN.md](docs/PLAN.md): situação, próximos passos e o que falta validar
 - [docs/PHYSICS_SPEC.md](docs/PHYSICS_SPEC.md): física, com o que é fato, hipótese e simplificação

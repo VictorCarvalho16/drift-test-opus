@@ -54,6 +54,7 @@ export class ChaseCamera {
   private fov = 58;
   private free = 1;
   private lift = 0;
+  private far = 0;
   private walls: BoxDef[] = [];
   private lows: BoxDef[] = [];
   private readonly target = new T.Vector3();
@@ -75,6 +76,7 @@ export class ChaseCamera {
     this.offset = this.look = 0;
     this.free = 1;
     this.lift = 0;
+    this.far = 0;
   }
 
   update(car: T.Object3D, s: CarSnapshot, look: number, back: boolean, dt: number): void {
@@ -113,8 +115,12 @@ export class ChaseCamera {
     } else {
       cam.up.set(0, 1, 0);
       const a = this.yaw + this.offset + this.look + (back ? Math.PI : 0);
-      const dx = -Math.sin(a) * DISTANCE;
-      const dz = -Math.cos(a) * DISTANCE;
+      // Em pé a tela é estreita: afasta conforme o carro fica de lado, para ele caber inteiro
+      const narrow = clamp((1 - cam.aspect) * 2, 0, 1);
+      this.far += (narrow * Math.abs(Math.sin(heading - a)) - this.far) * ease(0.25, dt);
+      const reach = DISTANCE * (1 + 0.45 * this.far);
+      const dx = -Math.sin(a) * reach;
+      const dz = -Math.cos(a) * reach;
       const free = freeReach(this.walls, p.x, p.z, dx, dz);
       // Encurta na hora e volta aos poucos; perto do carro, sobe para continuar vendo a pista
       this.free = free < this.free ? free : this.free + (free - this.free) * ease(0.3, dt);

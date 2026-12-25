@@ -49,9 +49,12 @@ Formato: decisão, motivo, alternativas. Mudança de contrato também entra aqui
 | 043 | Cáster, toe, camber traseiro até −2° e pressão de 23 a 32 psi: a interface diz que o efeito é pequeno | Os testes medem a direção, mas o jogador dificilmente sente | Exagerar o efeito | Em vigor |
 | 044 | Escola (A4) integrada antes de Mundo, Áudio e Laboratório | Só acrescenta arquivos, e o Laboratório usa os dados dela. O que depende do circuito é testado de novo depois da A2 | Esperar a ordem original | Em vigor |
 | 045 | Lição 8: 30 s no círculo, com 15 s ou mais de drift bom e 50% acima do carro mal ajustado | Medido: com o Mal ajustado o piloto mal completa voltas, e a variação do ângulo não separava os carros | "3 voltas e desvio do ângulo", do discovery | Em vigor; validar no playtest |
-| 046 | A3 também recebe `src/app/`, `src/input/` e `e2e/` enquanto trabalha; o líder não mexe nelas nesse período | Tela sem ligação com o jogo não pode ser testada de verdade | Líder liga tudo depois | Em vigor até integrar a A3 |
+| 046 | A3 também recebe `src/app/`, `src/input/` e `e2e/` enquanto trabalha; o líder não mexe nelas nesse período | Tela sem ligação com o jogo não pode ser testada de verdade | Líder liga tudo depois | Encerrada: A3 integrada |
 | 047 | O modelo visual segue altura e distribuição de peso do ajuste (`GameView.fit`) | Sem isso as rodas flutuavam até 30 mm e a carroceria saía do lugar | Modelo fixo | Em vigor |
 | 048 | Teste de custo por quadro usa a mediana de 9 leituras | Uma leitura única falhou 1 vez por ruído do Node; o limite não mudou, e o teste ainda reprova alocação real (3.264 bytes contra 200) | Aumentar o limite | Em vigor |
+| 049 | Pneu com gravação real (canto no seco, água no molhado) no lugar do ruído sintético | Timbre real; volume calibrado para o motor seguir dominante no alto-falante do celular (34,9% da energia em 1–2 kHz no drift seco; com o pneu alto eram 49%) | Manter sintetizado | Em vigor; falta o dono ouvir |
+| 050 | Com o celular em pé, a câmera se afasta até 45% conforme o carro fica de lado | O carro saía da tela no drift | Reduzir o painel | Em vigor |
+| 051 | O crédito do som na tela usa o número da gravação e o autor, sem o título | O título cita marca real. A licença exige autor, licença e modificações; o título completo fica em `ASSETS_LICENSES.md` | Mostrar o título | Em vigor |
 
 ## Suposições em vigor
 Chrome no Windows; dono iniciante em drift; física realista com assistências ligadas; orçamento zero para assets.

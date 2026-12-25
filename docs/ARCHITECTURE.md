@@ -1,6 +1,6 @@
 # Arquitetura
 
-Status: aprovada no Gate 1. **Os contratos em vigor são os de `src/contracts/`**; a seção 4 é o rascunho original, e as diferenças estão nas decisões 021 a 023. Só o líder altera `src/contracts/`, e toda mudança entra em `DECISIONS.md`.
+Status: aprovada no Gate 1. **Os contratos em vigor são os de `src/contracts/`**; a seção 4 é o rascunho original, e as diferenças estão nas decisões 021 a 023, 038 e 039. Só o líder altera `src/contracts/`, e toda mudança entra em `DECISIONS.md`.
 
 ## 1. Visão geral
 ```mermaid
@@ -14,7 +14,7 @@ flowchart LR
   SIM --> SNAP[(CarSnapshot)]
   SNAP --> REC[telemetria e replay 30 s]
   SNAP --> REN[render: Three.js WebGPU / WebGL 2]
-  SNAP --> AUD[audio: AudioWorklet]
+  SNAP --> AUD[audio: gravações e síntese, Web Audio]
   SNAP --> HUD[ui: HUD em DOM]
   REC --> COACH[coach: regras]
   REC --> MODES[modes: lições e pontos]
@@ -30,11 +30,14 @@ O fluxo é de mão única: a simulação não conhece renderizador, interface, �
 | `src/contracts/` | Tipos, unidades, eixos, esquema do setup, eventos | nada |
 | `src/sim/` | Pneu, suspensão, transmissão, direção, assistências, adaptador do Rapier, piloto de teste | contracts, rapier |
 | `src/input/` | Teclas e gamepad para `DriverInput`; remapeamento | contracts |
-| `src/render/`, `src/world/` | Cena, clima, câmera, fumaça, marcas, pistas, presets | contracts, three |
+| `src/render/` | Renderizador, carro, câmera, fumaça, marcas, fantasma | contracts, world, files, three |
+| `src/world/` | Pistas, cenário, clima, reflexo | contracts, three |
 | `src/ui/` | HUD, Laboratório, telemetria, A/B, menus | contracts, preact |
-| `src/coach/`, `src/modes/` | Regras, lições, pontuação, replay | contracts |
-| `src/audio/` | Motor, pneu, vento, batida | contracts |
-| `src/app/` | Laço principal, montagem dos módulos, salvamento | todos |
+| `src/coach/` | Regras do treinador | contracts |
+| `src/modes/` | Lições, pontuação, gravador, comparação | contracts, coach |
+| `src/audio/` | Motor, pneu, vento, mar, batida | contracts, files |
+| `src/files/` | Leitura dos assets (binário ou JSON, para o artifact) | nada |
+| `src/app/` | Laço principal, sessão (área, clima e modo), replay, salvamento | todos |
 
 Regra de lint: importação fora da coluna falha. `src/sim/` roda em Node, sem DOM.
 
@@ -94,4 +97,4 @@ Licenças e tamanhos: `discovery/tech.md`, seção 2.
 - **Causais:** um por parâmetro, com piloto de ganhos fixos ou malha aberta e **assistências desligadas**.
 - **Longos:** 10 min simulados; 30, 60 e 144 FPS; hash repetido.
 - **E2E (Playwright):** abrir, dirigir, mudar setup, A/B, lição 1, salvar e recarregar. No container, em WebGL 2 por software.
-- **Desempenho:** só no PC do dono, com o medidor do spike 2 levado ao jogo.
+- **Desempenho:** só no PC do dono, com o medidor em Opções.

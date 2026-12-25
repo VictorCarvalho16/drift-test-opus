@@ -70,8 +70,10 @@ export class TouchPad {
     root.addEventListener('contextmenu', (e) => e.preventDefault());
   }
 
-  show(v: boolean): void {
+  /** `drive` falso deixa só os botões de cima: na demonstração, quem dirige é o jogo. */
+  show(v: boolean, drive = true): void {
     this.root.hidden = !v;
+    this.root.classList.toggle('demo', !drive);
     this.fingers.clear();
     this.sync();
   }

@@ -1,9 +1,15 @@
-import { clamp, type CarSnapshot } from '../contracts';
-import { loadSoundBank, type EngineLoop, type HitName, type SoundBank } from './bank';
+import { clamp, type CarSnapshot, type Weather, type WheelState } from '../contracts';
+import { loadSoundBank, type EngineLoop, type HitName, type SoundBank, type SurfaceName } from './bank';
 
 interface Band {
   tone: BiquadFilterNode;
   gain: GainNode;
+}
+
+/** Laço gravado de pneu, com afinação e volume próprios. */
+interface Voice {
+  rate: AudioParam;
+  gain: AudioParam;
 }
 
 interface Layer {
@@ -13,10 +19,14 @@ interface Layer {
 }
 
 export const SOUND_CREDITS =
-  'Motor: "Import car revs on Chassis Dyno with Turbo", de editboy23 (CC0), e "Toyota Altezza Lexus IS200 1G-FE", de qopsinonstudios (CC BY 4.0), cortadas, filtradas e com ruído reduzido. Batidas: squareal, RyanKingArt e SamsterBirdies (CC0). Todas de freesound.org. Pneu, turbo e vento são sintetizados.';
+  'Motor: gravação 496171, de editboy23 (CC0), e gravação 768641, de qopsinonstudios (CC BY 4.0, creativecommons.org/licenses/by/4.0), cortadas, filtradas e com ruído reduzido. Pneu: audible-edge e goose278 (CC0). Batidas: squareal, RyanKingArt e SamsterBirdies (CC0). Todas de freesound.org. Turbo, vento e mar são sintetizados.';
+
+/** Quanto uma roda escorrega de forma audível, de 0 a 1,3. */
+const slide = (w: WheelState): number =>
+  clamp((w.peakUse - 0.9) / 1.5, 0, 1) * clamp(w.slipSpeed / 7, 0, 1) * clamp(w.load / 4000, 0, 1.3);
 
 /**
- * Motor e batidas vêm de gravações reais; pneu, turbo e vento são sintetizados.
+ * Motor, pneu e batidas vêm de gravações reais; turbo, vento e mar são sintetizados.
  * Só começa após um gesto do jogador. O turbo é enfeite sonoro: a física não simula o atraso dele.
  */
 export class CarSound {
@@ -35,7 +45,11 @@ export class CarSound {
   private flutter!: GainNode;
   private crackle!: Band;
   private scrape!: Band;
-  private squeal!: Band;
+  /** Pneus cantando: eixo dianteiro e traseiro. */
+  private squeal: Voice[] = [];
+  private water!: Voice;
+  private sea!: Band;
+  private wet = false;
   private roar!: Band;
   private wind!: Band;
   private volume = 0.6;
@@ -127,9 +141,21 @@ export class CarSound {
       noise.connect(tone).connect(gain);
       return { tone, gain };
     };
-    this.squeal = band('bandpass', 900, 7);
+    const surface = (name: SurfaceName, offset: number): Voice => {
+      const source = ctx.createBufferSource();
+      source.buffer = buffer(bank.surfaces[name]);
+      source.loop = true;
+      const g = gainNode(0, this.master);
+      source.connect(g);
+      // Começos diferentes: os dois eixos não cantam a mesma coisa ao mesmo tempo
+      source.start(0, offset);
+      return { rate: source.playbackRate, gain: g.gain };
+    };
+    this.squeal = [surface('squeal', 3), surface('squeal', 0)];
+    this.water = surface('water', 0);
     this.roar = band('bandpass', 320, 0.8);
     this.wind = band('lowpass', 500, 0.5);
+    this.sea = band('lowpass', 420, 0.3);
     this.crackle = band('bandpass', 260, 0.7);
     this.scrape = band('bandpass', 1400, 1.4);
 
@@ -141,6 +167,11 @@ export class CarSound {
 
   setVolume(v: number): void {
     this.volume = clamp(v, 0, 1);
+  }
+
+  /** Pista molhada troca o canto do pneu por barulho de água. */
+  setWeather(weather: Weather): void {
+    this.wet = weather === 'molhado';
   }
 
   /** `active` falso silencia aos poucos (menu aberto). */
@@ -177,15 +208,21 @@ export class CarSound {
     this.overrun -= dt;
     if (this.overrun > 0 && active && t > this.nextPop) this.pop(t);
 
-    let slip = 0;
-    for (const w of s.wheels) {
-      const over =
-        clamp((w.peakUse - 0.9) / 1.5, 0, 1) * clamp(w.slipSpeed / 7, 0, 1) * clamp(w.load / 4000, 0, 1.3);
-      slip = Math.max(slip, over);
-    }
-    ease(this.squeal.gain.gain, slip * 0.3, 0.05);
-    ease(this.squeal.tone.frequency, 600 + 300 * clamp(s.speed / 25, 0, 1) + 120 * slip, 0.08);
-    ease(this.roar.gain.gain, slip * 0.4 + clamp(s.speed / 60, 0, 0.35), 0.06);
+    const { wheels } = s;
+    const front = Math.max(slide(wheels[0]), slide(wheels[1]));
+    const rear = Math.max(slide(wheels[2]), slide(wheels[3]));
+    const pace = clamp(s.speed / 25, 0, 1);
+    const sing = this.wet ? 0.02 : 0.19;
+    ease(this.squeal[0].gain, front * sing * 0.7, 0.05);
+    ease(this.squeal[1].gain, rear * sing, 0.05);
+    ease(this.squeal[0].rate, 0.9 + 0.2 * pace + 0.08 * front, 0.1);
+    ease(this.squeal[1].rate, 0.76 + 0.2 * pace + 0.1 * rear, 0.1);
+    const slip = Math.max(front, rear);
+    ease(this.water.gain, this.wet ? 0.11 * pace + 0.16 * slip * (0.3 + 0.7 * pace) : 0, 0.08);
+    ease(this.water.rate, 0.75 + 0.35 * pace, 0.1);
+    ease(this.roar.gain.gain, slip * (this.wet ? 0.2 : 0.4) + clamp(s.speed / 60, 0, 0.35), 0.06);
+    // Ondas: sobem e descem devagar, em dois ritmos que não coincidem
+    ease(this.sea.gain.gain, 0.05 + 0.03 * Math.sin(t * 0.7) + 0.02 * Math.sin(t * 0.43 + 1), 0.3);
     ease(this.wind.gain.gain, clamp((s.speed / 50) ** 2, 0, 1) * 0.4, 0.2);
 
     // A lataria pula no muro: o raspão falha em vez de chiar contínuo

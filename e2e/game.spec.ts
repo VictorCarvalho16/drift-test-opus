@@ -81,9 +81,14 @@ test('muda os três ajustes, aplica, e tudo continua lá depois de recarregar', 
   await page.keyboard.press('o');
   const apply = page.getByRole('button', { name: 'Aplicar e ir à largada' });
   await expect(apply).toBeDisabled();
-  await page.getByLabel('Potência').fill('420');
-  await page.getByLabel('Camber dianteiro').fill('-6');
+  await page.getByRole('button', { name: 'Avançado' }).click();
+  await page.getByRole('button', { name: /^Potência/ }).click();
+  await page.getByRole('slider', { name: 'Potência' }).fill('420');
+  await page.getByRole('button', { name: /^Diferencial/ }).click();
   await page.getByRole('radio', { name: /Soldado/ }).click();
+  await page.getByRole('button', { name: 'Direção' }).click();
+  await page.getByRole('button', { name: /^Camber dianteiro/ }).click();
+  await page.getByRole('slider', { name: 'Camber dianteiro' }).fill('-6');
   await expect(page.getByText('Você mudou 3 itens.')).toBeVisible();
   await apply.click();
   await expect(page.locator('[data-id=setup]')).toHaveText('420 cv · camber −6,0° · Soldado');
