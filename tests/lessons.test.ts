@@ -180,6 +180,8 @@ describe('lição 8', () => {
   function lab() {
     const now = { ...context(), setup: { ...BASE_SETUP, ...BAD_SETUP } };
     const mode = createMode('escola', { track: PATIO, context: () => now, lesson: 8 });
+    // A lição abre na demonstração do sintoma; as perguntas são respondidas na vez do jogador
+    mode.practice();
     /** Uma medida de 30 s com o piloto do círculo, na física real. */
     const measure = (change: Partial<SetupParams>): string => {
       now.setup = { ...BASE_SETUP, ...BAD_SETUP, ...change };

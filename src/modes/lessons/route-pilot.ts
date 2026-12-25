@@ -32,10 +32,9 @@ export class RoutePilot extends Pilot {
   constructor(
     track: TrackDef,
     private readonly turns: readonly Turn[],
-    /** Velocidade de embalo (m/s). */
-    private readonly entry: number,
+    /** Onde termina no eixo (m), tendo cumprido ou não. */
+    private readonly end: number,
     private readonly over: () => boolean,
-    private readonly limit = 40,
   ) {
     super();
     this.route = new RouteLine(track.route!);
@@ -49,11 +48,13 @@ export class RoutePilot extends Pilot {
     return (2 * Math.sin(clamp(wrap(Math.atan2(dx, dz) - course), -1.5, 1.5))) / Math.hypot(dx, dz);
   }
   protected decide(car: CarSnapshot): boolean {
-    if (this.over() || this.clock > this.limit) return false;
+    // Bateu ou parou no caminho: encerra em vez de insistir
+    if (this.over() || this.clock > 40 || (this.turn > 0 && car.speed < 2)) return false;
     const { route, keys, turns } = this;
     if (this.located) route.follow(car.position.x, car.position.z);
     else route.locate(car.position.x, car.position.z);
     this.located = true;
+    if (this.turn >= 0 && route.delta(this.end, route.s) > 0) return false;
 
     const next = turns[this.turn + 1];
     const ahead = next ? route.delta(route.s, next.at) : Infinity;
@@ -61,9 +62,9 @@ export class RoutePilot extends Pilot {
       this.turn++;
       this.hand = next.hand;
       this.go(1);
-    }
+    } else if (ahead > 0 && ahead < car.speed * 0.1) this.again(ahead / car.speed);
     if (this.turn < 0) {
-      this.pace(car, this.entry);
+      keys.throttle = 1;
       const soon = radToDeg(this.bend(car, 14, 0) * Math.max(6, car.speed) - car.yawRate);
       keys.steer = Math.abs(soon) > 6 ? Math.sign(soon) : 0;
       return true;

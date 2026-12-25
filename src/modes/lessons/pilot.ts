@@ -79,6 +79,10 @@ export abstract class Pilot implements DemoDriver {
     return this.more;
   }
 
+  /** Adianta a próxima decisão, para agir no ponto certo e não na batida seguinte. */
+  protected again(seconds: number): void {
+    this.next = Math.min(this.next, this.last + Math.max(0.004, seconds));
+  }
   protected go(phase: number): void {
     this.phase = phase;
     this.inPhase = 0;

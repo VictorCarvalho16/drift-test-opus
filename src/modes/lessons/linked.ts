@@ -3,6 +3,7 @@ import { FRAME, type DriftMeter } from '../drift';
 import { inZone, linkedCorners, RouteLine, zonesOf, type Stretch, type Zone } from '../route';
 import { nf } from '../text';
 import type { Lesson, LessonCheck } from './lesson';
+import { RoutePilot, type Turn } from './route-pilot';
 
 const DRIFTED = 0.75;
 const ZONES = 0.6;
@@ -162,10 +163,56 @@ export class LinkedCheck implements LessonCheck {
   }
 }
 
+/**
+ * Como a demonstração faz as quatro curvas ligadas da Volta do Farol Velho: um balanço para a esquerda, freio de
+ * mão para a primeira e troca de lado antes de cada uma das outras. Valores achados por busca na simulação.
+ */
+const FAROL_ID = 'volta-do-farol-velho';
+const FAROL_TURNS: readonly Turn[] = [
+  {
+    side: 1,
+    at: 89.84,
+    hand: 0.04,
+    angle: 37.47,
+    gain: 6.33,
+    speed: 11.99,
+    drag: 5.83,
+    inner: 3.55,
+    look: 0.64,
+  },
+  {
+    side: -1,
+    at: 99.95,
+    hand: 0.51,
+    angle: 38.99,
+    gain: 3.8,
+    speed: 18.19,
+    drag: 5.99,
+    inner: 3.56,
+    look: 0.93,
+  },
+  { side: 1, at: 136.86, hand: 0.14, angle: 40, gain: 0.79, speed: 16.72, drag: 1.9, inner: 3.71, look: 1.4 },
+  {
+    side: -1,
+    at: 239.44,
+    hand: 0.15,
+    angle: 40.13,
+    gain: 5.67,
+    speed: 15.57,
+    drag: 6.2,
+    inner: 3.34,
+    look: 0.6,
+  },
+  { side: 1, at: 294.47, hand: 0, angle: 41.73, gain: 0, speed: 14.82, drag: 3.55, inner: -0.41, look: 1.48 },
+];
+
 /** Precisa de uma pista com eixo e curvas. */
 export function linkedLesson(track: TrackDef): Lesson {
   const stretch = linkedCorners(track);
   if (!stretch) throw new Error(`A lição 7 precisa de um circuito; ${track.id} não tem eixo.`);
   const route = new RouteLine(track.route!);
-  return { def: defFor(track, route, stretch), check: new LinkedCheck(track, route, stretch), demo: null };
+  const check = new LinkedCheck(track, route, stretch);
+  const demo =
+    track.id === FAROL_ID ? new RoutePilot(track, FAROL_TURNS, stretch.to + 10, () => check.done) : null;
+  return { def: defFor(track, route, stretch), check, demo };
 }
