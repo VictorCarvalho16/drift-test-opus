@@ -162,3 +162,6 @@ test-results/
 
 # Versão do jogo para artifact
 dist-artifact/
+
+# Worktrees das frentes da Fase 2
+.claude/worktrees/

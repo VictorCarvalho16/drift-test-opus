@@ -9,15 +9,18 @@ const allow = {
   sim: ['contracts'],
   input: ['contracts'],
   world: ['contracts'],
-  render: ['contracts', 'world'],
-  audio: ['contracts'],
+  render: ['contracts', 'world', 'files'],
+  audio: ['contracts', 'files'],
   ui: ['contracts'],
+  coach: ['contracts'],
+  modes: ['contracts', 'coach'],
+  files: [],
 };
-const modules = ['contracts', 'sim', 'input', 'world', 'render', 'audio', 'ui', 'app'];
-const pure = ['contracts', 'sim', 'input', 'ui', 'audio'];
+const modules = ['contracts', 'sim', 'input', 'world', 'render', 'audio', 'ui', 'coach', 'modes', 'files', 'app'];
+const pure = ['contracts', 'sim', 'input', 'ui', 'audio', 'coach', 'modes', 'files'];
 
 export default ts.config(
-  { ignores: ['dist', 'dist-artifact', 'spikes', 'node_modules', 'playwright-report', 'test-results'] },
+  { ignores: ['.claude', 'dist', 'dist-artifact', 'spikes', 'node_modules', 'playwright-report', 'test-results'] },
   js.configs.recommended,
   ...ts.configs.strict,
   prettier,

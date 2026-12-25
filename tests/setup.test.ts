@@ -24,10 +24,11 @@ test.each([
 });
 
 test('ajuste salvo na Fase 1 (versão 1) abre com os parâmetros novos de fábrica', () => {
-  const old: Record<string, unknown> = { ...BASE_SETUP, powerCv: 350 };
-  for (const id of ['toeFrontDeg', 'toeRearDeg', 'pressureFront', 'pressureRear', 'rideHeightMm'])
-    delete old[id];
-  for (let i = 1; i <= 5; i++) delete old[`gear${i}`];
+  const added = /^(toe|pressure|rideHeight|gear\d)/;
+  const old = Object.fromEntries(
+    Object.entries({ ...BASE_SETUP, powerCv: 350 }).filter(([id]) => !added.test(id)),
+  );
+  expect(Object.keys(old)).toHaveLength(20);
   const r = parseSetup({ schema: 1, name: 'Antigo', params: old });
   expect(r?.schema).toBe(2);
   expect(r?.params).toEqual({ ...BASE_SETUP, powerCv: 350 });
