@@ -47,6 +47,8 @@ Formato: decisão, motivo, alternativas. Mudança de contrato também entra aqui
 | 041 | "Mal ajustado" com molas 110/35 e barras 800/0, em vez de só barras 700/0 | Medido: com 700/0 o carro mal piorava (1,2× o subesterço); assim dobra (2,05×) e o piloto falha 6 de 6 | Manter o documento | Em vigor |
 | 042 | Atrito no molhado por composto: 0,62 / 0,57 / 0,48 | Tabela do discovery; valores são hipótese. Substitui o 0,80 / 0,74 da especificação | Manter a especificação | Em vigor; calibrar em E4 |
 | 043 | Cáster, toe, camber traseiro até −2° e pressão de 23 a 32 psi: a interface diz que o efeito é pequeno | Os testes medem a direção, mas o jogador dificilmente sente | Exagerar o efeito | Em vigor |
+| 044 | Escola (A4) integrada antes de Mundo, Áudio e Laboratório | Só acrescenta arquivos, e o Laboratório usa os dados dela. O que depende do circuito é testado de novo depois da A2 | Esperar a ordem original | Em vigor |
+| 045 | Lição 8: 30 s no círculo, com 15 s ou mais de drift bom e 50% acima do carro mal ajustado | Medido: com o Mal ajustado o piloto mal completa voltas, e a variação do ângulo não separava os carros | "3 voltas e desvio do ângulo", do discovery | Em vigor; validar no playtest |
 
 ## Suposições em vigor
 Chrome no Windows; dono iniciante em drift; física realista com assistências ligadas; orçamento zero para assets.

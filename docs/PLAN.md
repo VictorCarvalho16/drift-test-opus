@@ -43,10 +43,10 @@ Fora desta fase, de propósito: telemetria gravada, explicações, comparação 
 | A1 Física | `src/sim/` | Todos os parâmetros, molhado, testes causais | **Integrada em 2026-12-25** |
 | A2 Mundo | `src/render/`, `src/world/` | Circuito, climas, reflexos, presets | Gate 2 |
 | A3 Laboratório | `src/ui/` | Setup, telemetria, A/B, menus | Gate 2, A1 para faixas finais |
-| A4 Escola | `src/coach/`, `src/modes/` | Lições, regras, pontuação, replay | Gate 2, A2 para as áreas |
+| A4 Escola | `src/coach/`, `src/modes/` | Lições, regras, pontuação, replay | **Integrada em 2026-12-25**; falta provar a lição 7 e o Desafio no circuito real |
 | A5 Áudio e assets | `src/audio/`, `public/assets/` | Motor, pneu, manifesto | Gate 2 |
 
-Ordem de integração: A1, A2, A5, A3, A4. Todos os testes rodam após cada merge. A revisão final é de um agente que não implementou nada.
+Ordem de integração: A1, A4, A2, A5, A3 (decisão 044; antes era A1, A2, A5, A3, A4). Todos os testes rodam após cada merge. A revisão final é de um agente que não implementou nada.
 
 ## Falta validar (TODO)
 ### No computador do dono
