@@ -249,7 +249,8 @@ export function ModesTab({ s, a }: Props) {
           </div>
           {place.weather === 'molhado' && (
             <p class="note">
-              Na chuva, o ajuste “Piso molhado” ajuda. Ele está em Ajustes, na parte “Prontos e salvos”.
+              Com a pista molhada, o ajuste “Piso molhado” ajuda. Ele está em Ajustes, na parte “Prontos e
+              salvos”.
             </p>
           )}
         </>

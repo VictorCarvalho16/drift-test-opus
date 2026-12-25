@@ -60,6 +60,11 @@ const menuRoot = document.getElementById('menu')!;
 const touch = isTouch();
 const saved = load(touch, matchMedia('(prefers-reduced-motion: reduce)').matches);
 document.body.classList.toggle('touch', touch);
+/** Janela pequena usa o painel do celular, mesmo com teclado. */
+const compact = (): void =>
+  void document.body.classList.toggle('compact', touch || innerWidth < 860 || innerHeight < 480);
+compact();
+window.addEventListener('resize', compact);
 menuRoot.textContent = '';
 
 const lessons = listLessons(PATIO, FAROL);

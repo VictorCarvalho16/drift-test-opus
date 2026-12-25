@@ -1841,28 +1841,28 @@ summary::before {
 [data-hold='throttle'] {
   grid-area: t;
 }
-.touch #hud {
+.compact #hud {
   /* Cabe entre o topo e os botões de virar */
   font-size: max(9px, min(12px * var(--hud, 1), (100vh - 132px) / 18));
   font-size: max(9px, min(12px * var(--hud, 1), (100dvh - 132px) / 18));
 }
-.touch .hud-keys,
-.touch .hud-setup,
-.touch .hud-input h3,
-.touch .hud-input .legend,
-.touch #hud .hud-tires h3,
-.touch #hud .hud-tires p {
+.compact .hud-keys,
+.compact .hud-setup,
+.compact .hud-input h3,
+.compact .hud-input .legend,
+.compact #hud .hud-tires h3,
+.compact #hud .hud-tires p {
   display: none;
 }
-.touch .hud-angle {
+.compact .hud-angle {
   top: 8px;
   width: 15.8em;
   margin-left: -7.9em;
 }
-.touch #hud .panel {
+.compact #hud .panel {
   padding: 0.5em 0.65em;
 }
-.touch #hud .hud-speed {
+.compact #hud .hud-speed {
   top: 8px;
   bottom: auto;
   left: 8px;
@@ -1870,68 +1870,68 @@ summary::before {
   width: 14.4em;
   column-gap: 0.6em;
 }
-.touch .hud-speed b {
+.compact .hud-speed b {
   font-size: 2.3em;
 }
-.touch #hud .hud-tires {
+.compact #hud .hud-tires {
   top: calc(8px + 6.3em);
   bottom: auto;
   left: 8px;
   width: 14.4em;
   padding: 0.4em;
 }
-.touch .tires-row {
+.compact .tires-row {
   margin: 0;
   gap: 0.35em;
 }
-.touch .tires {
+.compact .tires {
   gap: 0.25em;
 }
-.touch .tire {
+.compact .tire {
   min-height: 1.9em;
   padding: 0.1em 0.3em;
   column-gap: 0.15em;
 }
-.touch .tire span {
+.compact .tire span {
   display: none;
 }
-.touch .tire b {
+.compact .tire b {
   letter-spacing: -0.03em;
 }
-.touch .weight {
+.compact .weight {
   width: 2.5em;
 }
-.touch #hud .hud-input {
+.compact #hud .hud-input {
   inset: calc(8px + 11.6em) auto auto 8px;
   width: 14.4em;
 }
-.touch .hud-input .control {
+.compact .hud-input .control {
   display: grid;
   grid-template-columns: 1fr 5.4em;
   align-items: center;
   line-height: 1.25;
 }
-.touch .hud-input .bar,
-.touch .hud-input .steer {
+.compact .hud-input .bar,
+.compact .hud-input .steer {
   margin: 0.1em 0;
 }
-.touch .assist {
+.compact .assist {
   position: absolute;
   left: calc(100% + 5px);
   top: 0;
   width: 9.6em;
   font-size: 1em;
 }
-.touch .assist b {
+.compact .assist b {
   display: block;
 }
-.touch #hud .hud-left {
+.compact #hud .hud-left {
   top: 60px;
   left: auto;
   right: 8px;
   width: min(252px, 34vw);
 }
-.touch .hud-toast {
+.compact .hud-toast {
   font-size: 15px;
   width: max-content;
   max-width: min(90vw, 25em);
@@ -1945,7 +1945,7 @@ summary::before {
   display: none;
 }
 @media (orientation: portrait) {
-  .touch #hud {
+  .compact #hud {
     font-size: min(12px * var(--hud, 1), 3.08vw);
   }
   .touch-top {
@@ -1954,36 +1954,36 @@ summary::before {
   #touch .touch-top button {
     flex: 1;
   }
-  .touch .hud-angle {
+  .compact .hud-angle {
     top: 60px;
     left: auto;
     right: 8px;
     margin: 0;
   }
-  .touch #hud .hud-speed {
+  .compact #hud .hud-speed {
     top: 60px;
   }
-  .touch #hud .hud-tires {
+  .compact #hud .hud-tires {
     top: calc(60px + 6.3em);
   }
-  .touch #hud .hud-input {
+  .compact #hud .hud-input {
     inset: calc(60px + 8.1em) 8px auto auto;
     width: 15.8em;
   }
-  .touch .assist {
+  .compact .assist {
     left: 0;
     top: calc(100% + 5px);
     width: 100%;
   }
-  .touch .assist b {
+  .compact .assist b {
     display: inline;
   }
-  .touch #hud .hud-left {
+  .compact #hud .hud-left {
     top: calc(60px + 16.2em);
     left: 8px;
     width: auto;
   }
-  .touch .hud-toast {
+  .compact .hud-toast {
     top: 46%;
   }
 }
