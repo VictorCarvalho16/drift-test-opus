@@ -9,6 +9,8 @@ export interface LessonCheck {
   feedback: string;
   done: boolean;
   step(frame: TelemetryFrame, drift: DriftMeter): void;
+  /** O carro voltou à largada: esquece a tentativa em curso e mantém os acertos. */
+  restart(): void;
 }
 
 export interface Lesson {
@@ -32,6 +34,3 @@ export class Tries {
     return n;
   }
 }
-
-/** Número em português, com casas fixas. */
-export const nf = (x: number, digits = 0): string => x.toFixed(digits).replace('.', ',');

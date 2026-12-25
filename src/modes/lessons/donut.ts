@@ -1,6 +1,7 @@
 import { radToDeg, type CarSnapshot, type LessonDef, type TelemetryFrame } from '../../contracts';
 import { FRAME, type DriftMeter } from '../drift';
-import { nf, type Lesson, type LessonCheck } from './lesson';
+import { nf } from '../text';
+import { type Lesson, type LessonCheck } from './lesson';
 import { Pilot } from './pilot';
 
 const TURNS = 2;
@@ -95,7 +96,8 @@ export class DonutCheck implements LessonCheck {
     else this.feedback = 'Uma volta completa. Falta mais uma no mesmo lugar.';
   }
 
-  private restart(feedback: string): void {
+  restart(feedback = START): void {
+    if (this.done) return;
     this.side = this.turned = this.laps = this.sumX = this.sumZ = this.progress = 0;
     this.feedback = feedback;
   }

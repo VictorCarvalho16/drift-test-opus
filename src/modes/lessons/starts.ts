@@ -1,7 +1,8 @@
 import { msToKmh, radToDeg, type CarSnapshot, type LessonDef, type TelemetryFrame } from '../../contracts';
 import { FRAME, type DriftMeter } from '../drift';
 import { ENTRY, EntryWatch, type Technique } from './entry';
-import { nf, Tries, type Lesson, type LessonCheck } from './lesson';
+import { nf } from '../text';
+import { Tries, type Lesson, type LessonCheck } from './lesson';
 import { Pilot } from './pilot';
 
 type Asked = Exclude<Technique, 'freio-de-mao'>;
@@ -71,7 +72,7 @@ export class StartsCheck implements LessonCheck {
   progress = 0;
   feedback = ASK['power-over'];
   done = false;
-  private readonly watch = new EntryWatch();
+  private watch = new EntryWatch();
   private readonly tries: Record<Asked, Tries> = {
     'power-over': new Tries(),
     feint: new Tries(),
@@ -120,6 +121,12 @@ export class StartsCheck implements LessonCheck {
         `A entrada foi certa, mas o drift acabou ${nf(radToDeg(this.turned))}° depois. Continue acelerando.`,
       );
     else if (radToDeg(this.turned) >= HOLD && drift.drifting) this.result(true, this.praise());
+  }
+
+  restart(): void {
+    this.watch = new EntryWatch();
+    this.holding = false;
+    this.trying = 0;
   }
 
   private judgeStart(): void {

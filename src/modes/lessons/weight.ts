@@ -1,6 +1,7 @@
 import type { CarSnapshot, LessonDef, TelemetryFrame } from '../../contracts';
 import { FRAME } from '../drift';
-import { nf, type Lesson, type LessonCheck } from './lesson';
+import { nf } from '../text';
+import { type Lesson, type LessonCheck } from './lesson';
 import { Pilot } from './pilot';
 
 const FRONT = 0.62;
@@ -93,6 +94,12 @@ export class WeightCheck implements LessonCheck {
     }
   }
 
+  restart(): void {
+    this.left = LIMIT;
+    this.kept = 0;
+    this.fresh = false;
+  }
+
   private next(said: string): void {
     this.progress = (this.hits[0] + this.hits[1] + this.hits[2]) / (3 * EACH);
     if (this.hits.every((h) => h >= EACH)) {
@@ -106,9 +113,7 @@ export class WeightCheck implements LessonCheck {
       kind = (this.seed >>> 16) % 3;
     } while (this.hits[kind] >= EACH);
     this.ask = kind === 0 ? 'frear' : kind === 1 ? 'acelerar' : this.turns++ % 2 ? 'direita' : 'esquerda';
-    this.left = LIMIT;
-    this.kept = 0;
-    this.fresh = false;
+    this.restart();
     this.feedback = said + ASKS[this.ask];
   }
 }

@@ -1,6 +1,7 @@
 import { msToKmh, type CarSnapshot, type LessonDef, type TelemetryFrame } from '../../contracts';
 import { FRAME, type DriftMeter } from '../drift';
-import { nf, Tries, type Lesson, type LessonCheck } from './lesson';
+import { nf } from '../text';
+import { Tries, type Lesson, type LessonCheck } from './lesson';
 import { Pilot } from './pilot';
 
 const SPEED = [40, 55] as const;
@@ -92,6 +93,10 @@ export class HandbrakeCheck implements LessonCheck {
     if (this.since >= AFTER && this.peak >= ANGLE && drift.drifting) {
       this.finish(true, `Entrada certa: ${nf(this.entry)} km/h, ${nf(this.pulled, 1)} s de freio de mão.`);
     }
+  }
+
+  restart(): void {
+    this.phase = 'livre';
   }
 
   private judgePull(car: CarSnapshot): void {

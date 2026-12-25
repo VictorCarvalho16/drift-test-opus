@@ -1,6 +1,7 @@
 import { type CarSnapshot, type LessonDef, type TelemetryFrame } from '../../contracts';
 import { DRIFT, FRAME, wrap, type DriftMeter } from '../drift';
-import { nf, type Lesson, type LessonCheck } from './lesson';
+import { nf } from '../text';
+import { type Lesson, type LessonCheck } from './lesson';
 import { Pilot, type Orbit } from './pilot';
 
 /** Os dois cones do oito no pátio. Um teste confere que são os mesmos do mundo. */
@@ -43,9 +44,11 @@ const def: LessonDef = {
   spawn: { x: -41.4, z: -72, heading: 0 },
 };
 
+const START = 'Comece o drift em volta do primeiro cone.';
+
 export class EightCheck implements LessonCheck {
   progress = 0;
-  feedback = 'Comece o drift em volta do primeiro cone.';
+  feedback = START;
   done = false;
   private side = 0;
   /** Tempo desde a última vez com 15° ou mais deste lado, e parte dele com o carro reto (s). */
@@ -118,7 +121,8 @@ export class EightCheck implements LessonCheck {
     this.away = this.flat = this.around[0] = this.around[1] = 0;
     this.feedback = feedback;
   }
-  private restart(feedback: string): void {
+  restart(feedback = START): void {
+    if (this.done) return;
     this.side = 0;
     this.before = -1;
     this.count(0);

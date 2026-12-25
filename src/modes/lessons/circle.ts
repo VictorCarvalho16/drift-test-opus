@@ -1,6 +1,7 @@
 import { type CarSnapshot, type LessonDef, type TelemetryFrame } from '../../contracts';
 import { FRAME, wrap, type DriftMeter } from '../drift';
-import { nf, type Lesson, type LessonCheck } from './lesson';
+import { nf } from '../text';
+import { type Lesson, type LessonCheck } from './lesson';
 import { Pilot, type Orbit } from './pilot';
 
 /** Faixa pintada no pátio: `PATIO.circles[0]`. Um teste confere que são iguais. */
@@ -36,9 +37,11 @@ const def: LessonDef = {
   spawn: { x: 40, z: -62, heading: 0 },
 };
 
+const START = 'Leve o carro até o círculo e comece o drift encostado na faixa.';
+
 export class CircleCheck implements LessonCheck {
   progress = 0;
-  feedback = 'Leve o carro até o círculo e comece o drift encostado na faixa.';
+  feedback = START;
   done = false;
   /** Última volta em 36 fatias de 10°: quadros, soma do ângulo, soma dos quadrados e quadros na faixa. */
   private readonly count = new Float64Array(BINS);
@@ -126,7 +129,8 @@ export class CircleCheck implements LessonCheck {
     ][what];
   }
 
-  private restart(feedback: string): void {
+  restart(feedback = START): void {
+    if (this.done) return;
     this.side = this.swept = this.bin = this.progress = 0;
     this.count.fill(0);
     this.sum.fill(0);
@@ -139,12 +143,16 @@ export class CircleCheck implements LessonCheck {
 
 /** Valores achados por varredura na simulação, no meio de uma região ampla que funciona. */
 const ORBIT: Orbit = { radius: 16, look: 0.8, angle: 36.5, least: 20, gain: 2, speed: 12.6, ease: 0.2 };
-class CircleDemo extends Pilot {
-  constructor(private readonly check: CircleCheck) {
+/** Dá voltas no círculo até `check.done` ou o prazo. Também serve para medir ajustes. */
+export class CircleDemo extends Pilot {
+  constructor(
+    private readonly check: { done: boolean },
+    private readonly limit = 60,
+  ) {
     super();
   }
   protected decide(car: CarSnapshot): boolean {
-    if (this.check.done || this.clock > 60) return false;
+    if (this.check.done || this.clock > this.limit) return false;
     if (this.phase === 0) {
       this.pace(car, 14);
       this.aimAt(car, RING.x - ORBIT.radius, RING.z);
