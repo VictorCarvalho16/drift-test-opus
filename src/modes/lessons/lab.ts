@@ -75,7 +75,7 @@ export const QUESTIONS: readonly Question[] = [
   },
   {
     change: { diff: 'open' },
-    text: 'Diferencial aberto no lugar do LSD. O que as rodas traseiras fazem em curva fechada?',
+    text: 'Diferencial aberto no lugar do LSD. O que as rodas traseiras fazem ao acelerar forte em curva fechada?',
     options: ['Giram sempre juntas', 'Travam', 'A roda de dentro gira sozinha'],
     right: 2,
     why: 'O diferencial aberto manda a força para a roda mais leve, e ela patina sozinha.',

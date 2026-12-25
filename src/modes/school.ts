@@ -15,7 +15,7 @@ export const DEMO_ASSISTS: AssistConfig = ASSIST_PRESETS.iniciante;
 
 /** Uma lição da Escola: demonstração, prática e conclusão. */
 export class SchoolMode implements GameMode {
-  readonly view: ModeView;
+  readonly view: Extract<ModeView, { mode: 'escola' }>;
   private readonly shown: LessonView;
   private readonly drift = new DriftMeter();
   private lesson: Lesson;
