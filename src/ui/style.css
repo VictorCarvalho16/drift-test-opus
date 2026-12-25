@@ -875,7 +875,10 @@ button.danger {
   font-size: 1.4rem;
 }
 input[type='range'] {
-  height: 34px;
+  height: 44px;
+}
+select {
+  min-height: 44px;
 }
 input[type='text'],
 textarea {
