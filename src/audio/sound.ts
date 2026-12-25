@@ -19,7 +19,7 @@ interface Layer {
 }
 
 export const SOUND_CREDITS =
-  'Motor: "Import car revs on Chassis Dyno with Turbo", de editboy23 (CC0), e "Toyota Altezza Lexus IS200 1G-FE", de qopsinonstudios (CC BY 4.0), cortadas, filtradas e com ruído reduzido. Pneu: audible-edge e goose278 (CC0). Batidas: squareal, RyanKingArt e SamsterBirdies (CC0). Todas de freesound.org. Turbo, vento e mar são sintetizados.';
+  'Motor: gravação 496171, de editboy23 (CC0), e gravação 768641, de qopsinonstudios (CC BY 4.0, creativecommons.org/licenses/by/4.0), cortadas, filtradas e com ruído reduzido. Pneu: audible-edge e goose278 (CC0). Batidas: squareal, RyanKingArt e SamsterBirdies (CC0). Todas de freesound.org. Turbo, vento e mar são sintetizados.';
 
 /** Quanto uma roda escorrega de forma audível, de 0 a 1,3. */
 const slide = (w: WheelState): number =>

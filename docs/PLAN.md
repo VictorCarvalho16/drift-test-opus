@@ -42,7 +42,7 @@ Fora desta fase, de propósito: telemetria gravada, explicações, comparação 
 |---|---|---|---|
 | A1 Física | `src/sim/` | Todos os parâmetros, molhado, testes causais | **Integrada em 2026-12-25** |
 | A2 Mundo | `src/render/`, `src/world/` | Circuito, climas, reflexos, presets | **Integrada em 2026-12-25** |
-| A3 Laboratório | `src/ui/`, e nesta fase `src/app/`, `src/input/` e `e2e/` | Setup, telemetria, A/B, menus e ligação no jogo | Em andamento |
+| A3 Laboratório | `src/ui/`, e nesta fase `src/app/`, `src/input/` e `e2e/` | Setup, telemetria, A/B, menus e ligação no jogo | **Integrada em 2026-12-25** |
 | A4 Escola | `src/coach/`, `src/modes/` | Lições, regras, pontuação, replay | **Integrada em 2026-12-25**; falta provar a lição 7 e o Desafio no circuito real |
 | A5 Áudio e assets | `src/audio/`, `public/assets/` | Motor, pneu, manifesto | **Integrada em 2026-12-25** |
 
