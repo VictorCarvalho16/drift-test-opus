@@ -108,7 +108,8 @@ export const keyLabel = (code: string): string =>
 
 /** Teclas que o navegador ou o sistema usam: não podem dirigir. Esc sempre pausa. */
 export const allowedKey = (code: string): boolean =>
-  code !== '' && !/^(Control|Alt|Meta|Shift|OS|F\d+$|Tab|CapsLock|Escape|Fn|ContextMenu|Unidentified)/.test(code);
+  code !== '' &&
+  !/^(Control|Alt|Meta|Shift|OS|F\d+$|Tab|CapsLock|Escape|Fn|ContextMenu|Unidentified)/.test(code);
 
 /** Quem já usa esta tecla, fora a própria ação. */
 export const ownerOf = (b: Bindings, code: string, except: Action): Action | null =>

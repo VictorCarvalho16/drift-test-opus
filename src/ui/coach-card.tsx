@@ -14,7 +14,9 @@ export function CoachCard({ m, a, open }: { m: CoachMessage; a: MenuActions; ope
       <h3>{m.title}</h3>
       <p>{m.text}</p>
       {none && (
-        <p class="simplified">O treinador só explica quando os números mostram a causa. Ele não dá palpite.</p>
+        <p class="simplified">
+          O treinador só explica quando os números mostram a causa. Ele não dá palpite.
+        </p>
       )}
       {open ? (
         <>

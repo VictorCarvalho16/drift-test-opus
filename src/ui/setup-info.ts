@@ -48,7 +48,11 @@ export interface ParamInfo {
 }
 
 const compounds = (rear: boolean): Choice[] => [
-  { value: 1, name: '1 · Rua', note: rear ? 'Solta cedo no seco. É o melhor na chuva.' : 'O melhor na chuva.' },
+  {
+    value: 1,
+    name: '1 · Rua',
+    note: rear ? 'Solta cedo no seco. É o melhor na chuva.' : 'O melhor na chuva.',
+  },
   { value: 2, name: '2 · Esportivo', note: 'Meio-termo, bom para tudo.' },
   { value: 3, name: '3 · Semi-slick', note: 'Gruda mais no seco e é o pior na chuva.' },
 ];
@@ -64,7 +68,8 @@ const gear = (n: 1 | 2 | 3 | 4 | 5, feel: string): ParamInfo => {
     phrase: `Escolhe em que giro o motor trabalha na ${n}ª.`,
     feel,
     cost: 'Mais curta, o motor chega antes ao limite. Mais longa, ele perde força.',
-    show: (p) => `${nf((p[id] - 1) * 100) === '0' ? '±0' : `${p[id] > 1 ? '+' : ''}${nf((p[id] - 1) * 100)}`}%`,
+    show: (p) =>
+      `${nf((p[id] - 1) * 100) === '0' ? '±0' : `${p[id] > 1 ? '+' : ''}${nf((p[id] - 1) * 100)}`}%`,
     step: 0.01,
     good: [0.97, 1.03],
     goodText: 'De −3% a +3%. Para começar, não mexa.',

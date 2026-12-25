@@ -126,12 +126,7 @@ export function Garage({ s, a }: { s: MenuState; a: MenuActions }) {
       <div class="transfer">
         <label>
           Importar: cole o texto aqui
-          <textarea
-            id="import-text"
-            rows={3}
-            value={text}
-            onInput={(e) => setText(e.currentTarget.value)}
-          />
+          <textarea id="import-text" rows={3} value={text} onInput={(e) => setText(e.currentTarget.value)} />
         </label>
         <div class="actions">
           <button disabled={!text.trim()} onClick={() => a.importText(text)}>

@@ -129,7 +129,11 @@ function Control({ i, s, a }: Props & { i: ParamInfo }) {
   return (
     <div class="slider">
       <div class="slide-row">
-        <button aria-label={`Diminuir ${i.title}`} disabled={draft[id] <= lo} onClick={() => set(draft[id] - step)}>
+        <button
+          aria-label={`Diminuir ${i.title}`}
+          disabled={draft[id] <= lo}
+          onClick={() => set(draft[id] - step)}
+        >
           −
         </button>
         <div>
@@ -148,7 +152,11 @@ function Control({ i, s, a }: Props & { i: ParamInfo }) {
             <i style={{ left: `${at(g0)}%`, width: `${at(g1) - at(g0)}%` }} />
           </div>
         </div>
-        <button aria-label={`Aumentar ${i.title}`} disabled={draft[id] >= hi} onClick={() => set(draft[id] + step)}>
+        <button
+          aria-label={`Aumentar ${i.title}`}
+          disabled={draft[id] >= hi}
+          onClick={() => set(draft[id] + step)}
+        >
           +
         </button>
       </div>
@@ -181,7 +189,9 @@ function Param({ i, s, a, open, toggle }: Props & { i: ParamInfo; open: boolean;
           <div class="param-body">
             <p class="phrase">{i.phrase}</p>
             <Control i={i} s={s} a={a} />
-            {outside && <p class="warn">Fora da faixa recomendada. Pode usar, mas o carro fica mais difícil.</p>}
+            {outside && (
+              <p class="warn">Fora da faixa recomendada. Pode usar, mas o carro fica mais difícil.</p>
+            )}
             {i.small && (
               <p class="small-effect">
                 <b>Efeito pequeno.</b> {i.small}

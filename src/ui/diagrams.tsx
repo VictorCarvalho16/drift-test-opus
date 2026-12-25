@@ -25,7 +25,17 @@ const Arrow = ({ x, y, dx, dy, kind }: { x: number; y: number; dx: number; dy: n
     </g>
   );
 };
-const Text = ({ x, y, children, end }: { x: number; y: number; children: ComponentChildren; end?: boolean }) => (
+const Text = ({
+  x,
+  y,
+  children,
+  end,
+}: {
+  x: number;
+  y: number;
+  children: ComponentChildren;
+  end?: boolean;
+}) => (
   <text x={x} y={y} text-anchor={end ? 'end' : 'middle'}>
     {children}
   </text>
@@ -34,24 +44,34 @@ const Text = ({ x, y, children, end }: { x: number; y: number; children: Compone
 /** Carro de lado, com o nariz para a direita. */
 const Side = ({ dy = 0 }: { dy?: number }) => (
   <g transform={`translate(0 ${dy})`}>
-    <path
-      d="M 38 82 L 40 64 L 74 60 L 96 42 L 138 42 L 164 60 L 200 66 L 204 82 Z"
-      class="d-body"
-    />
+    <path d="M 38 82 L 40 64 L 74 60 L 96 42 L 138 42 L 164 60 L 200 66 L 204 82 Z" class="d-body" />
     <path d="M 82 60 L 100 47 L 134 47 L 152 60 Z" class="d-glass" />
   </g>
 );
 const Spinner = ({ x, y, r, seconds }: { x: number; y: number; r: number; seconds: number }) => (
   <g transform={`translate(${x} ${y})`}>
     <circle r={r} class="d-tire" />
-    <g class="d-spin" style={{ animationDuration: `${seconds}s`, animationPlayState: seconds > 0 ? 'running' : 'paused' }}>
+    <g
+      class="d-spin"
+      style={{ animationDuration: `${seconds}s`, animationPlayState: seconds > 0 ? 'running' : 'paused' }}
+    >
       <path d={`M 0 ${-r * 0.62} V ${r * 0.62} M ${-r * 0.62} 0 H ${r * 0.62}`} class="d-spoke" />
     </g>
   </g>
 );
 
 /** Duas rodas vistas de cima, com o carro apontado para cima. */
-const TopWheels = ({ y, left, right, cls = '' }: { y: number; left: number; right: number; cls?: string }) => (
+const TopWheels = ({
+  y,
+  left,
+  right,
+  cls = '',
+}: {
+  y: number;
+  left: number;
+  right: number;
+  cls?: string;
+}) => (
   <g>
     <path d={`M 78 ${y} H 162`} class="d-axle" />
     {[
@@ -71,7 +91,10 @@ function power(p: SetupParams): Drawing {
   const k = frac(p.powerCv, 150, 600);
   return {
     alt: 'Carro de lado com a força do motor comparada ao limite do pneu traseiro',
-    note: p.powerCv > 300 ? 'A força do motor passa fácil do limite do pneu.' : 'A força fica perto do limite do pneu.',
+    note:
+      p.powerCv > 300
+        ? 'A força do motor passa fácil do limite do pneu.'
+        : 'A força fica perto do limite do pneu.',
     art: (
       <>
         <Ground />
@@ -80,7 +103,9 @@ function power(p: SetupParams): Drawing {
         <Spinner x={172} y={86} r={18} seconds={2.4} />
         <Arrow x={70} y={112} dx={40 + 120 * k} dy={0} kind="hot" />
         <path d="M 128 105 V 119" class="d-limit" />
-        <Text x={132} y={16}>limite do pneu: traço claro</Text>
+        <Text x={132} y={16}>
+          limite do pneu: traço claro
+        </Text>
       </>
     ),
   };
@@ -91,7 +116,7 @@ function gears(p: SetupParams, id: ParamId): Drawing {
   const top = (i: number, g = p[`gear${(i + 1) as 1}`], f = p.finalDrive): number =>
     (7200 * Math.PI * 0.34 * 3.6) / (30 * base[i] * g * f);
   const x = (kmh: number): number => 20 + Math.min(210, kmh * 0.75);
-  const line = (i: number, v: number): string => `M 20 104 L ${x(v)} 22`;
+  const line = (v: number): string => `M 20 104 L ${x(v)} 22`;
   return {
     alt: 'Giro do motor conforme a velocidade, uma linha por marcha',
     note: n
@@ -102,7 +127,7 @@ function gears(p: SetupParams, id: ParamId): Drawing {
         <path d="M 20 104 H 232 M 20 104 V 14" class="d-ground" />
         <path d="M 20 22 H 232" class="d-limit" />
         {base.map((_, i) => (
-          <path key={i} d={line(i, top(i))} class={`d-line ${n === i + 1 || !n ? 'hot' : ''}`} />
+          <path key={i} d={line(top(i))} class={`d-line ${n === i + 1 || !n ? 'hot' : ''}`} />
         ))}
         {base.map((_, i) => (
           <Text key={i} x={x(top(i)) - 3} y={34 + (i % 2) * 12} end>{`${i + 1}ª`}</Text>
@@ -110,7 +135,9 @@ function gears(p: SetupParams, id: ParamId): Drawing {
         <Text x={226} y={118} end>
           velocidade
         </Text>
-        <Text x={60} y={12}>limite de giro</Text>
+        <Text x={60} y={12}>
+          limite de giro
+        </Text>
       </>
     ),
   };
@@ -126,13 +153,20 @@ function diff(p: SetupParams): Drawing {
         <path
           d="M 62 60 H 178"
           class="d-axle"
-          style={{ strokeDasharray: p.diff === 'open' ? '4 9' : p.diff === 'lsd' ? '14 5' : 'none', strokeWidth: 7 }}
+          style={{
+            strokeDasharray: p.diff === 'open' ? '4 9' : p.diff === 'lsd' ? '14 5' : 'none',
+            strokeWidth: 7,
+          }}
         />
         <circle cx={120} cy={60} r={14} class="d-body" />
         <Spinner x={50} y={60} r={34} seconds={0.8} />
         <Spinner x={190} y={60} r={34} seconds={slow} />
-        <Text x={50} y={112}>de dentro</Text>
-        <Text x={190} y={112}>de fora</Text>
+        <Text x={50} y={112}>
+          de dentro
+        </Text>
+        <Text x={190} y={112}>
+          de fora
+        </Text>
       </>
     ),
   };
@@ -157,9 +191,13 @@ function compound(p: SetupParams, rear: boolean): Drawing {
             />
           );
         })}
-        <Text x={128} y={42}>seco</Text>
+        <Text x={128} y={42}>
+          seco
+        </Text>
         <Arrow x={150} y={38} dx={[42, 50, 72][c - 1]} dy={0} kind="hot" />
-        <Text x={128} y={78}>chuva</Text>
+        <Text x={128} y={78}>
+          chuva
+        </Text>
         <Arrow x={150} y={74} dx={[36, 31, 25][c - 1]} dy={0} kind="cool" />
       </>
     ),
@@ -188,7 +226,9 @@ function pressure(p: SetupParams, rear: boolean): Drawing {
         />
         <path d="M 88 40 H 152" class="d-axle" />
         <rect x={120 - width / 2} y={108} width={width} height={5} rx={2} class="d-hot" />
-        <Text x={200} y={114}>contato</Text>
+        <Text x={200} y={114}>
+          contato
+        </Text>
         <Text x={120} y={30}>{`${nf(v)} psi`}</Text>
       </>
     ),
@@ -201,7 +241,10 @@ function lock(p: SetupParams): Drawing {
     note: `As rodas viram até ${nf(a)}° para cada lado.`,
     art: (
       <>
-        <path d={`M 120 88 L ${120 - Math.sin(rad(a)) * 76} ${88 - Math.cos(rad(a)) * 76} A 76 76 0 0 1 ${120 + Math.sin(rad(a)) * 76} ${88 - Math.cos(rad(a)) * 76} Z`} class="d-fan" />
+        <path
+          d={`M 120 88 L ${120 - Math.sin(rad(a)) * 76} ${88 - Math.cos(rad(a)) * 76} A 76 76 0 0 1 ${120 + Math.sin(rad(a)) * 76} ${88 - Math.cos(rad(a)) * 76} Z`}
+          class="d-fan"
+        />
         <g style={{ '--sway': `${a}deg` }}>
           <TopWheels y={78} left={0} right={0} cls="d-sway" />
         </g>
@@ -218,8 +261,12 @@ function ackermann(p: SetupParams): Drawing {
     art: (
       <>
         <TopWheels y={64} left={-24 - d * 3} right={-24} />
-        <Text x={78} y={112}>de dentro</Text>
-        <Text x={162} y={112}>de fora</Text>
+        <Text x={78} y={112}>
+          de dentro
+        </Text>
+        <Text x={162} y={112}>
+          de fora
+        </Text>
       </>
     ),
   };
@@ -265,7 +312,9 @@ function caster(p: SetupParams): Drawing {
         <path d={`M ${120 - Math.tan(rad(a * 2)) * 52} 18 L ${120 + reach * 0.7} 104`} class="d-line hot" />
         <path d={`M 120 108 H ${120 + reach * 0.7}`} class="d-limit" />
         <Arrow x={196} y={52} dx={24} dy={0} kind="cool" />
-        <Text x={206} y={42}>frente</Text>
+        <Text x={206} y={42}>
+          frente
+        </Text>
       </>
     ),
   };
@@ -279,7 +328,9 @@ function toe(p: SetupParams, rear: boolean): Drawing {
       <>
         <TopWheels y={62} left={t * 40} right={-t * 40} />
         <Arrow x={120} y={52} dx={0} dy={-34} kind="cool" />
-        <Text x={120} y={112}>{rear ? 'rodas de trás' : 'rodas da frente'}</Text>
+        <Text x={120} y={112}>
+          {rear ? 'rodas de trás' : 'rodas da frente'}
+        </Text>
       </>
     ),
   };
@@ -318,7 +369,9 @@ function roll(p: SetupParams, id: ParamId): Drawing {
           ))}
         <rect x={62} y={108} width={16} height={4 + 6 * (1 - shift)} class="d-cool" />
         <rect x={162} y={108} width={16} height={4 + 10 * shift} class="d-hot" />
-        <Text x={206} y={58}>{front ? 'na frente' : 'atrás'}</Text>
+        <Text x={206} y={58}>
+          {front ? 'na frente' : 'atrás'}
+        </Text>
       </>
     ),
   };
@@ -335,7 +388,8 @@ function damper(p: SetupParams, id: ParamId): Drawing {
   }
   return {
     alt: 'Como o peso chega ao valor final ao longo do tempo',
-    note: zeta < 0.45 ? 'Mole: chega antes e balança.' : 'Duro: chega depois e balança menos. O final é igual.',
+    note:
+      zeta < 0.45 ? 'Mole: chega antes e balança.' : 'Duro: chega depois e balança menos. O final é igual.',
     art: (
       <>
         <path d="M 20 104 H 232 M 20 104 V 12" class="d-ground" />
@@ -344,7 +398,9 @@ function damper(p: SetupParams, id: ParamId): Drawing {
         <Text x={226} y={118} end>
           tempo
         </Text>
-        <Text x={190} y={36}>peso final</Text>
+        <Text x={190} y={36}>
+          peso final
+        </Text>
       </>
     ),
   };
@@ -393,7 +449,10 @@ const HANDBRAKE = [
 ];
 function handbrake(p: SetupParams): Drawing {
   const t = p.handbrakeTorque;
-  const i = Math.max(1, HANDBRAKE.findIndex(([x]) => x >= t));
+  const i = Math.max(
+    1,
+    HANDBRAKE.findIndex(([x]) => x >= t),
+  );
   const [[x0, a0], [x1, a1]] = [HANDBRAKE[i - 1], HANDBRAKE[i]];
   const angle = a0 + ((a1 - a0) * (t - x0)) / (x1 - x0);
   return {

@@ -62,7 +62,12 @@ export function Plot({ label, unit, lines, range, band, cursor, span, onPoint, a
         ))}
       </header>
       <div class="plot-area" onPointerDown={point} onPointerMove={point}>
-        <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={`${label} ao longo ${axis}`}>
+        <svg
+          viewBox={`0 0 ${W} ${H}`}
+          preserveAspectRatio="none"
+          role="img"
+          aria-label={`${label} ao longo ${axis}`}
+        >
           {band && <rect x="0" width={W} y={y(band[1])} height={y(band[0]) - y(band[1])} class="plot-band" />}
           {lo < 0 && hi > 0 && <path d={`M 0 ${y(0)} H ${W}`} class="plot-zero" />}
           {lines.map((l, i) => (
