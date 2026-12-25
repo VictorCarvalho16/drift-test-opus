@@ -15,9 +15,30 @@ export type AssistId = keyof AssistConfig;
 export type AssistPreset = 'iniciante' | 'intermediario' | 'simulacao';
 
 export const ASSIST_PRESETS: Record<AssistPreset, AssistConfig> = {
-  iniciante: { driftSteer: true, spinControl: true, angleLimit: true, smoothing: true, abs: true, autoGear: true },
-  intermediario: { driftSteer: true, spinControl: false, angleLimit: false, smoothing: true, abs: true, autoGear: true },
-  simulacao: { driftSteer: false, spinControl: false, angleLimit: false, smoothing: false, abs: false, autoGear: false },
+  iniciante: {
+    driftSteer: true,
+    spinControl: true,
+    angleLimit: true,
+    smoothing: true,
+    abs: true,
+    autoGear: true,
+  },
+  intermediario: {
+    driftSteer: true,
+    spinControl: false,
+    angleLimit: false,
+    smoothing: true,
+    abs: true,
+    autoGear: true,
+  },
+  simulacao: {
+    driftSteer: false,
+    spinControl: false,
+    angleLimit: false,
+    smoothing: false,
+    abs: false,
+    autoGear: false,
+  },
 };
 
 /** Quanto a ajuda está interferindo agora. Alimenta o ícone do HUD e o aviso do Laboratório. */

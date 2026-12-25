@@ -63,7 +63,14 @@ export interface TireForce {
  * Força no plano de contato. `sx` e `sy` são os deslizamentos (positivos geram força positiva).
  * Até o pico a direção segue a elipse; escorregando, a força se opõe ao movimento real da borracha.
  */
-export function tireForce(t: TireSpec, sx: number, sy: number, limitX: number, limitY: number, out: TireForce): void {
+export function tireForce(
+  t: TireSpec,
+  sx: number,
+  sy: number,
+  limitX: number,
+  limitY: number,
+  out: TireForce,
+): void {
   const kx = sx / t.long.peakSlip;
   const ky = sy / t.lat.peakSlip;
   const rho = Math.hypot(kx, ky);

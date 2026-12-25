@@ -13,7 +13,15 @@ import {
   type SetupParams,
 } from '../contracts';
 import { CAR, DT, SUBSTEPS } from './spec';
-import { camberLatFactor, camberLongFactor, COMPOUNDS, loadFactor, tireForce, type TireForce, type TireSpec } from './tire';
+import {
+  camberLatFactor,
+  camberLongFactor,
+  COMPOUNDS,
+  loadFactor,
+  tireForce,
+  type TireForce,
+  type TireSpec,
+} from './tire';
 
 type R = typeof RAPIER;
 /** Grupos de colisão: chão e muros (bit 0), carro (bit 1), objetos soltos (bit 2). O raio da roda só vê o bit 0. */
@@ -21,7 +29,6 @@ export const GROUP_WORLD = 0x0001ffff;
 export const GROUP_CAR = 0x0002ffff;
 export const GROUP_PROP = 0x0004ffff;
 const RAY_GROUPS = 0x00020001;
-
 
 interface Corner {
   x: number;
@@ -380,11 +387,10 @@ export class Car {
       rl.omega += (h * drive) / 2 / il;
       rr.omega += (h * drive) / 2 / ir;
       // Diferencial: mesma ideia entre as duas rodas traseiras
-      let lock = 0;
+      let lock = 8;
       if (s.diff === 'welded') lock = Infinity;
       else if (s.diff === 'lsd')
         lock = CAR.lsdPreload + 0.5 * (drive * rl.omega >= 0 ? CAR.lsdAccel : CAR.lsdDecel) * Math.abs(drive);
-      else lock = 8;
       const tl = clamp((rl.omega - rr.omega) / (h * (1 / il + 1 / ir)), -lock, lock);
       rl.omega -= (h * tl) / il;
       rr.omega += (h * tl) / ir;
@@ -393,7 +399,9 @@ export class Car {
         const i = c.front ? inertia(c, h) : c === rl ? il : ir;
         if (c.front) c.omega += (h * freeTorque(c)) / i;
         const bias = c.front ? s.brakeBias : 1 - s.brakeBias;
-        const brake = (input.brake * CAR.brakeTorque * bias) / 2 + (c.front ? 0 : (input.handbrake * s.handbrakeTorque) / 2);
+        const brake =
+          (input.brake * CAR.brakeTorque * bias) / 2 +
+          (c.front ? 0 : (input.handbrake * s.handbrakeTorque) / 2);
         const dw = (h * (brake + CAR.rollingResistance * c.load * r)) / i;
         c.omega = Math.abs(c.omega) <= dw ? 0 : c.omega - Math.sign(c.omega) * dw;
         c.spin += c.omega * h;
@@ -461,7 +469,7 @@ export class Car {
     out.yawRate = this.av.y;
     out.speed = Math.hypot(v.x, v.z);
     out.forwardSpeed = forward;
-    out.driftAngle = out.speed > 1.5 ? -Math.atan2(left, forward) : 0;
+    out.driftAngle = out.speed > 1.5 && this.gear > 0 ? -Math.atan2(left, forward) : 0;
     out.rpm = radsToRpm(this.engine);
     out.gear = this.gear;
     out.limiter = this.limiter;
@@ -519,4 +527,3 @@ function inertia(c: Corner, h: number): number {
 function freeTorque(c: Corner): number {
   return -c.fx * CAR.wheelRadius;
 }
-

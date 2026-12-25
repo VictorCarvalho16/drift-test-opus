@@ -70,7 +70,17 @@ export function keyboardPilot(o: PilotOptions = {}): PilotResult {
   let speedSum = 0;
   let phase = 0;
   let mark = 0;
-  const r: PilotResult = { startedIn: null, spun: false, holdSeconds: 0, mean: 0, min: 0, max: 0, inBand: 0, recoveredIn: null, speed: 0 };
+  const r: PilotResult = {
+    startedIn: null,
+    spun: false,
+    holdSeconds: 0,
+    mean: 0,
+    min: 0,
+    max: 0,
+    inBand: 0,
+    recoveredIn: null,
+    speed: 0,
+  };
   sim.read(s);
   for (let i = 0; i < 240 * 40; i++) {
     const t = i * DT;
@@ -105,7 +115,8 @@ export function keyboardPilot(o: PilotOptions = {}): PilotResult {
           mark = t;
         }
       } else {
-        if (r.recoveredIn === null && Math.abs(now.a) < 5 && Math.abs(now.yaw) < 0.15) r.recoveredIn = t - mark;
+        if (r.recoveredIn === null && Math.abs(now.a) < 5 && Math.abs(now.yaw) < 0.15)
+          r.recoveredIn = t - mark;
         if (t - mark > 4) break;
       }
     }
@@ -120,7 +131,21 @@ export function keyboardPilot(o: PilotOptions = {}): PilotResult {
     sim.step(help.update(keys, s, setup, cfg, DT));
     sim.read(s);
     if (o.trace && i % 60 === 0)
-      console.log(t.toFixed(2), phase, a.toFixed(0), 'v', s.speed.toFixed(1), 'st', (help.out.steer * 50).toFixed(0), 'th', help.out.throttle.toFixed(2), 'g', s.gear, s.rpm | 0, s.wheels.map((w) => w.slipSpeed.toFixed(1)).join(' '));
+      console.log(
+        t.toFixed(2),
+        phase,
+        a.toFixed(0),
+        'v',
+        s.speed.toFixed(1),
+        'st',
+        (help.out.steer * 50).toFixed(0),
+        'th',
+        help.out.throttle.toFixed(2),
+        'g',
+        s.gear,
+        s.rpm | 0,
+        s.wheels.map((w) => w.slipSpeed.toFixed(1)).join(' '),
+      );
   }
   sim.dispose();
   if (hold.length) {

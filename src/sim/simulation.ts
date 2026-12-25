@@ -42,7 +42,10 @@ export class Simulation {
     world.timestep = DT;
     this.world = world;
     world.createCollider(
-      R.ColliderDesc.cuboid(600, 5, 600).setTranslation(0, -5, 0).setFriction(0.6).setCollisionGroups(GROUP_WORLD),
+      R.ColliderDesc.cuboid(600, 5, 600)
+        .setTranslation(0, -5, 0)
+        .setFriction(0.6)
+        .setCollisionGroups(GROUP_WORLD),
     );
     for (const b of this.track.solids) {
       world.createCollider(

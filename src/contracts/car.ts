@@ -108,8 +108,22 @@ const wheel = (): WheelState => ({
   point: vec(),
 });
 
-export const neutralInput = (): DriverInput => ({ throttle: 0, brake: 0, handbrake: 0, clutch: 0, steer: 0, gear: 1 });
-export const neutralControls = (): RawControls => ({ throttle: 0, brake: 0, steer: 0, handbrake: 0, clutch: 0, shift: 0 });
+export const neutralInput = (): DriverInput => ({
+  throttle: 0,
+  brake: 0,
+  handbrake: 0,
+  clutch: 0,
+  steer: 0,
+  gear: 1,
+});
+export const neutralControls = (): RawControls => ({
+  throttle: 0,
+  brake: 0,
+  steer: 0,
+  handbrake: 0,
+  clutch: 0,
+  shift: 0,
+});
 
 export const createSnapshot = (): CarSnapshot => ({
   time: 0,

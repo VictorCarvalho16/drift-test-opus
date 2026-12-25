@@ -16,10 +16,18 @@ import { CAR } from './spec';
 const TUNE = {
   /** Variação do ângulo de drift pedida por uma tecla (rad/s). */
   askRate: degToRad(18),
+  /**
+   * Tecla contrária ao drift: um toque corrige com o valor normal; segurar por `backFull` segundos
+   * chega a este valor, para a troca de lado ser rápida (rad/s).
+   */
+  askRateBack: degToRad(60),
   rateGain: 0.2,
   /** Desvio da direção em relação ao alinhamento livre que segura um drift (rad). */
   holdOffset: degToRad(4.5),
   maxOffset: degToRad(10),
+  maxOffsetBack: degToRad(22),
+  backStart: 0.15,
+  backFull: 0.5,
   /** Desvio máximo quando o jogador esterça sem a ajuda (rad). */
   freeOffset: degToRad(14),
   /** A ajuda entra por completo a partir deste ângulo (rad). */
@@ -48,9 +56,17 @@ export class DriverAssist {
   private lastAngle = 0;
   private gear = 1;
   private shiftHold = 0;
+  private backHeld = 0;
 
   reset(gear = 1): void {
-    this.steer = this.throttle = this.brake = this.absCut = this.angleRate = this.lastAngle = this.shiftHold = 0;
+    this.steer =
+      this.throttle =
+      this.brake =
+      this.absCut =
+      this.angleRate =
+      this.lastAngle =
+      this.shiftHold =
+        0;
     this.cap = 1;
     this.gear = gear;
   }
@@ -116,7 +132,13 @@ export class DriverAssist {
    * Volante. Sem mãos, o cáster leva as rodas para a direção em que a frente se move (simplificação).
    * Com a ajuda, a tecla pede uma variação do ângulo de drift; sem ela, desvia as rodas diretamente.
    */
-  private steering(raw: RawControls, car: CarSnapshot, setup: SetupParams, cfg: AssistConfig, dt: number): number {
+  private steering(
+    raw: RawControls,
+    car: CarSnapshot,
+    setup: SetupParams,
+    cfg: AssistConfig,
+    dt: number,
+  ): number {
     const dir = clamp(raw.steer, -1, 1);
     const lock = degToRad(setup.steerLockDeg);
     const a = car.driftAngle;
@@ -129,11 +151,11 @@ export class DriverAssist {
     if (cfg.driftSteer) {
       const drift = vx > 2 ? clamp(Math.abs(a) / TUNE.driftOn, 0, 1) : 0;
       const hold = Math.sign(a) * TUNE.holdOffset * drift;
-      const held = clamp(
-        hold + TUNE.rateGain * (dir * TUNE.askRate - this.angleRate),
-        -TUNE.maxOffset,
-        TUNE.maxOffset,
-      );
+      this.backHeld = dir * a < 0 ? this.backHeld + dt : 0;
+      const back = clamp((this.backHeld - TUNE.backStart) / (TUNE.backFull - TUNE.backStart), 0, 1);
+      const ask = dir * (TUNE.askRate + (TUNE.askRateBack - TUNE.askRate) * back);
+      const max = TUNE.maxOffset + (TUNE.maxOffsetBack - TUNE.maxOffset) * back;
+      const held = clamp(hold + TUNE.rateGain * (ask - this.angleRate), -max, max);
       // Com aderência: esterço suficiente para usar o pneu, sem passar muito do pico
       const useful = (2.6 * CAR.wheelbase * 9) / (car.speed * car.speed + 1);
       const grip = dir * Math.min(free, clamp(useful, degToRad(6), free));
@@ -150,7 +172,8 @@ export class DriverAssist {
     if (this.shiftHold > 0) return;
     const drifting = Math.abs(car.driftAngle) > degToRad(10);
     const rpmIn = (g: number): number =>
-      ((Math.max(0, car.forwardSpeed) / CAR.wheelRadius) * CAR.gears[g - 1] * setup.finalDrive * 30) / Math.PI;
+      ((Math.max(0, car.forwardSpeed) / CAR.wheelRadius) * CAR.gears[g - 1] * setup.finalDrive * 30) /
+      Math.PI;
     const g = this.gear;
     const up = drifting ? g === 1 && car.limiter : rpmIn(g) > 6500;
     if (g < CAR.gears.length && up) this.setGear(g + 1);
