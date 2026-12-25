@@ -44,6 +44,7 @@ As teclas podem ser trocadas em Opções. Também funciona por toque no celular 
 | `npm run dev`, depois `/dev/world.html` | Página para fotografar as áreas |
 
 - [docs/PLAN.md](docs/PLAN.md): situação, próximos passos e o que falta validar
+- [docs/SESSION_REPORT.md](docs/SESSION_REPORT.md): tokens, tempo de trabalho e loops gastos até aqui
 - [docs/PHYSICS_SPEC.md](docs/PHYSICS_SPEC.md): física, com o que é fato, hipótese e simplificação
 - [ASSETS_LICENSES.md](ASSETS_LICENSES.md): origem de cada arquivo
 - [spikes/](spikes/README.md): protótipos descartáveis da Fase 0
