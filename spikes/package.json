@@ -1,0 +1,24 @@
+{
+  "name": "drift-spikes",
+  "private": true,
+  "type": "module",
+  "version": "0.0.0",
+  "dependencies": {
+    "@dimforge/rapier3d-compat": "0.21.0",
+    "@gltf-transform/core": "4.5.1",
+    "@gltf-transform/extensions": "4.5.1",
+    "@gltf-transform/functions": "4.5.1",
+    "@types/three": "0.188.0",
+    "meshoptimizer": "1.3.0",
+    "sharp": "0.35.6",
+    "three": "0.188.0",
+    "typescript": "7.1.2",
+    "vite": "8.4.6"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "test:physics": "node 01-physics/verify.mjs a && node 01-physics/verify.mjs b && node 01-physics/verify.mjs c",
+    "typecheck": "tsc --noEmit --strict --target esnext --module esnext --moduleResolution bundler --allowImportingTsExtensions --skipLibCheck 01-physics/main.ts 02-render/main.ts"
+  }
+}
