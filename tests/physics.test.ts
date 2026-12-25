@@ -6,9 +6,11 @@ import {
   neutralControls,
   neutralInput,
   radToDeg,
+  RANGES,
   type DriverInput,
+  type Weather,
 } from '../src/contracts';
-import { DriverAssist, DT, Simulation } from '../src/sim';
+import { cgHeight, DriverAssist, DT, Simulation } from '../src/sim';
 import { Car, GROUP_WORLD } from '../src/sim/car';
 import { flat, initPhysics, makeSim, RAPIER, setupWith } from './helpers/drive';
 
@@ -55,36 +57,111 @@ test('3. mesma entrada, mesmo hash; 30, 60 e 144 FPS dão o mesmo resultado', ()
   expect(run(144)).toBe(base);
 });
 
-test('2 e 4. 10 min de entradas aleatórias: sem NaN, sem atravessar o chão, força sempre no limite', () => {
-  const rnd = random(77);
-  const s = createSnapshot();
-  const sim = makeSim({}, 0, 1);
-  const raw = neutralControls();
-  const help = new DriverAssist();
-  const presets = Object.values(ASSIST_PRESETS);
-  let cfg = presets[0];
-  sim.read(s);
-  let bad = 0;
-  for (let i = 0; i < 240 * 600; i++) {
-    if (i % 60 === 0) {
-      raw.throttle = rnd() < 0.7 ? 1 : 0;
-      raw.brake = rnd() < 0.15 ? 1 : 0;
-      raw.handbrake = rnd() < 0.1 ? 1 : 0;
-      raw.clutch = rnd() < 0.08 ? 1 : 0;
-      raw.steer = Math.floor(rnd() * 3) - 1;
-      raw.shift = rnd() < 0.05 ? (rnd() < 0.5 ? 1 : -1) : 0;
-      if (i % 9600 === 0) cfg = presets[Math.floor(rnd() * presets.length)];
-      // Longe demais do centro: recomeça ali mesmo, sem apagar o histórico de solavancos
-      if (Math.hypot(s.position.x, s.position.z) > 450) sim.reset(setupWith(), flat.spawn, 0, 1);
-    } else raw.shift = 0;
-    sim.step(help.update(raw, s, setupWith(), cfg, DT));
+test('3. no molhado também: mesma entrada, mesmo hash; e diferente do seco', () => {
+  const run = (weather: Weather): string => {
+    const sim = makeSim({}, 14, 2, flat, weather);
+    for (let i = 0; i < 240 * 4; i++)
+      sim.step(input({ gear: 2, throttle: 0.7, steer: Math.sin(i / 200) * 0.4 }));
+    return sim.hash();
+  };
+  expect(run('molhado')).toBe(run('molhado'));
+  expect(run('molhado')).not.toBe(run('seco'));
+});
+
+test.each(['seco', 'molhado'] as const)(
+  '2 e 4. 10 min de entradas aleatórias (%s): sem NaN, sem atravessar o chão, força sempre no limite',
+  (weather) => {
+    const rnd = random(77);
+    const s = createSnapshot();
+    const sim = makeSim({}, 0, 1, flat, weather);
+    const raw = neutralControls();
+    const help = new DriverAssist();
+    const presets = Object.values(ASSIST_PRESETS);
+    let cfg = presets[0];
     sim.read(s);
-    const sum = s.position.x + s.position.y + s.position.z + s.rpm + s.yawRate + total(s);
-    if (!Number.isFinite(sum) || s.position.y < 0.2 || s.position.y > 2 || s.speed > 90) bad++;
-    for (const w of s.wheels)
-      if (w.gripUse > 1 + 1e-9 || Math.abs(w.fx) + Math.abs(w.fy) > 4 * w.load + 1) bad++;
+    let bad = 0;
+    for (let i = 0; i < 240 * 600; i++) {
+      if (i % 60 === 0) {
+        raw.throttle = rnd() < 0.7 ? 1 : 0;
+        raw.brake = rnd() < 0.15 ? 1 : 0;
+        raw.handbrake = rnd() < 0.1 ? 1 : 0;
+        raw.clutch = rnd() < 0.08 ? 1 : 0;
+        raw.steer = Math.floor(rnd() * 3) - 1;
+        raw.shift = rnd() < 0.05 ? (rnd() < 0.5 ? 1 : -1) : 0;
+        if (i % 9600 === 0) cfg = presets[Math.floor(rnd() * presets.length)];
+        // Longe demais do centro: recomeça ali mesmo, sem apagar o histórico de solavancos
+        if (Math.hypot(s.position.x, s.position.z) > 450) sim.reset(setupWith(), flat.spawn, 0, 1, weather);
+      } else raw.shift = 0;
+      sim.step(help.update(raw, s, setupWith(), cfg, DT));
+      sim.read(s);
+      const sum = s.position.x + s.position.y + s.position.z + s.rpm + s.yawRate + total(s);
+      if (!Number.isFinite(sum) || s.position.y < 0.2 || s.position.y > 2 || s.speed > 90) bad++;
+      for (const w of s.wheels)
+        if (w.gripUse > 1 + 1e-9 || Math.abs(w.fx) + Math.abs(w.fy) > 4 * w.load + 1) bad++;
+    }
+    expect(bad).toBe(0);
+  },
+);
+
+test('qualquer ajuste dentro das faixas, seco ou molhado, roda sem NaN nem força acima do limite', () => {
+  const rnd = random(2026);
+  const s = createSnapshot();
+  let bad = 0;
+  for (let n = 0; n < 60; n++) {
+    const p: Record<string, unknown> = {};
+    // Metade dos sorteios vai para as pontas das faixas
+    for (const [id, [lo, hi]] of Object.entries(RANGES)) {
+      const x = rnd();
+      p[id] = n % 2 === 0 ? (x < 0.5 ? lo : hi) : lo + (hi - lo) * x;
+    }
+    p.diff = (['open', 'lsd', 'welded'] as const)[n % 3];
+    p.compoundFront = 1 + Math.floor(rnd() * 3);
+    p.compoundRear = 1 + Math.floor(rnd() * 3);
+    const setup = setupWith(p);
+    const sim = makeSim(setup, 15, 2, flat, n % 4 < 2 ? 'seco' : 'molhado');
+    const help = new DriverAssist();
+    const raw = neutralControls();
+    const cfg = Object.values(ASSIST_PRESETS)[n % 3];
+    sim.read(s);
+    help.reset(2);
+    for (let i = 0; i < 240 * 8; i++) {
+      if (i % 60 === 0) {
+        raw.throttle = rnd() < 0.7 ? 1 : 0;
+        raw.brake = rnd() < 0.15 ? 1 : 0;
+        raw.handbrake = rnd() < 0.15 ? 1 : 0;
+        raw.steer = Math.floor(rnd() * 3) - 1;
+      }
+      sim.step(help.update(raw, s, setup, cfg, DT));
+      sim.read(s);
+      const sum = s.position.x + s.position.y + s.position.z + s.rpm + s.yawRate + total(s);
+      if (!Number.isFinite(sum) || s.position.y < 0.2 || s.position.y > 2 || s.speed > 90) bad++;
+      for (const w of s.wheels) if (w.gripUse > 1 + 1e-9 || Math.abs(w.steer) > 1.5) bad++;
+    }
+    sim.dispose();
   }
   expect(bad).toBe(0);
+});
+
+test('altura livre muda a altura do CG, sem mudar o peso nem fazer o carro pular', () => {
+  const s = createSnapshot();
+  for (const rideHeightMm of [90, 120, 150]) {
+    const sim = makeSim({ rideHeightMm });
+    for (let i = 0; i < 240 * 2; i++) sim.step(input({}));
+    sim.read(s);
+    expect(s.position.y).toBeCloseTo(cgHeight(setupWith({ rideHeightMm })), 3);
+    expect(Math.abs(total(s) / (1280 * GRAVITY) - 1)).toBeLessThan(0.02);
+    for (const w of s.wheels) expect(Math.abs(w.travel)).toBeLessThan(0.002);
+    sim.dispose();
+  }
+});
+
+test('convergência: positivo aponta as duas rodas do eixo para dentro', () => {
+  const s = createSnapshot();
+  const sim = makeSim({ toeFrontDeg: 0.4, toeRearDeg: 0.3 });
+  sim.step(input({}));
+  sim.read(s);
+  // Rodas da esquerda viram para a direita (negativo) e vice-versa
+  expect(s.wheels.map((w) => +radToDeg(w.steer).toFixed(3))).toEqual([-0.4, 0.4, -0.3, 0.3]);
 });
 
 describe('6. suspensão', () => {
