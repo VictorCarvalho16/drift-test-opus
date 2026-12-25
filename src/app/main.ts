@@ -51,7 +51,7 @@ const MAX_FRAME = 0.1;
 /** Menos que isto não é uma tentativa: o treinador e o replay ficam com a anterior (quadros). */
 const SHORT_ATTEMPT = 120;
 const TRACKS: Record<string, TrackDef> = { [PATIO.id]: PATIO, [FAROL.id]: FAROL };
-const CAMERAS = { perseguicao: 'atrás do carro', capo: 'no capô', aerea: 'do alto' } as const;
+const CAMERAS = { perseguicao: 'atrás', capo: 'no capô', aerea: 'do alto' } as const;
 
 const query = new URLSearchParams(location.search);
 const benchStep = query.has('bench') ? Number(query.get('bench')) : null;

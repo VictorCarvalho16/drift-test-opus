@@ -263,11 +263,12 @@ export function OptionsTab({ s, a }: Props) {
           <input
             type="range"
             min={80}
-            max={200}
+            max={s.touch ? 140 : 200}
             step={10}
             value={o.hudScale}
             onInput={(e) => a.option({ hudScale: Number(e.currentTarget.value) })}
           />
+          <small>Ele para de crescer antes de um bloco cobrir o outro.</small>
         </label>
       </div>
       <h3>Conforto</h3>

@@ -88,7 +88,7 @@ function Basic({ c, s, a }: Props & { c: BasicControl }) {
           {c.touches.map((id, i) => (
             <span key={id}>
               {i > 0 && ' · '}
-              {paramInfo(id).title.toLowerCase()} <b>{describeValue(id, s.draft)}</b>
+              {paramInfo(id).title} <b>{describeValue(id, s.draft)}</b>
               {moved.includes(id) && <> (antes {describeValue(id, s.applied)})</>}
             </span>
           ))}
@@ -292,8 +292,8 @@ export function LabTab({ s, a }: Props) {
         </p>
       )}
       <p class="note">
-        Com o ajuste atual: maior ângulo {Math.round(run.maxAngle)}°, {nf(run.bandSeconds, 1)} s entre 20° e
-        45°.
+        Com o ajuste atual: maior ângulo {Math.round(run.maxAngle)}°, {`${nf(run.bandSeconds, 1)}\u00a0s`}{' '}
+        entre 20° e 45°.
       </p>
       {helping && (
         <p class="note warn-box">

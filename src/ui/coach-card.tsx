@@ -13,7 +13,7 @@ export function CoachCard({ m, a, open }: { m: CoachMessage; a: MenuActions; ope
       </p>
       <h3>{m.title}</h3>
       <p>{m.text}</p>
-      {none && (
+      {none && open && (
         <p class="simplified">
           O treinador só explica quando os números mostram a causa. Ele não dá palpite.
         </p>
@@ -46,6 +46,6 @@ export function CoachCard({ m, a, open }: { m: CoachMessage; a: MenuActions; ope
 }
 const Suggest = ({ m, a }: { m: CoachMessage; a: MenuActions }) => (
   <button onClick={() => a.openParam(m.suggestion!.param)}>
-    Abrir o ajuste: {m.suggestion!.direction} {paramInfo(m.suggestion!.param).title.toLowerCase()}
+    Abrir o ajuste: {m.suggestion!.direction} “{paramInfo(m.suggestion!.param).title}”
   </button>
 );
