@@ -60,6 +60,8 @@ export class Series {
   readonly hits: Float32Array;
   /** 1 enquanto o carro ainda não se recuperou de uma rodada: o que acontece aqui é consequência dela. */
   readonly lost: Uint8Array;
+  /** Maior atrito medido em uma roda bem apoiada: força dividida pela carga. */
+  grip = 0;
   /** Falhas na gravação: buraco no tempo ou número inválido. */
   broken = false;
   readonly drifts: Drift[] = [];
@@ -114,6 +116,8 @@ export class Series {
       this.steer[i] = car.input.steer;
       this.cut[i] = assist.throttleCut;
       this.helped[i] = radToDeg(assist.steer);
+      for (const w of car.wheels)
+        if (w.contact && w.load > 2000) this.grip = Math.max(this.grip, Math.hypot(w.fx, w.fy) / w.load);
       this.front[i] = (a.peakUse + b.peakUse) / 2;
       this.rear[i] = (c.peakUse + d.peakUse) / 2;
       const fast = Math.max(Math.abs(c.omega), Math.abs(d.omega));

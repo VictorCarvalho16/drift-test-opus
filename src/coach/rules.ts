@@ -31,6 +31,8 @@ const LIMIT = {
   /** O documento pede 10° e 4 toques; neste carro, 4 toques em 2 s não passam de 9° de oscilação. */
   wobble: 7,
   presses: 3,
+  /** Atrito que só existe no seco: medido, o seco chega a 1,07 ou mais e o molhado não passa de 0,66. */
+  dry: 0.85,
   handTime: 0.9,
   handLoss: 12,
   swapTime: 1.8,
@@ -563,7 +565,8 @@ export class Rules {
           'Aderência demais atrás',
           'Os pneus de trás grudam mais do que o motor consegue soltar. Use o freio de mão ou um tranco para começar.',
           evidence,
-          this.setup.compoundRear > 1 ? 'compoundRear' : undefined,
+          // No molhado, o composto menor gruda mais: só sugere quando o atrito prova que o piso está seco
+          this.setup.compoundRear > 1 && s.grip > LIMIT.dry ? 'compoundRear' : undefined,
           'diminuir',
         );
     }
@@ -722,7 +725,7 @@ export class Rules {
       'R22',
       run.end,
       'Só uma roda traseira gira',
-      `Só uma roda traseira girou em falso por ${sec(run.length / RATE)}: o diferencial está aberto. O LSD divide a força entre as duas.`,
+      `Só uma roda traseira girou em falso por ${sec(run.length / RATE)}: o diferencial está aberto. A outra não recebe mais força do que ela. O LSD liga as duas.`,
       [
         { label: 'Tempo com uma roda só', value: sec(run.length / RATE) },
         { label: 'Diferença de giro', value: pct(s.mean(s.apart, run.end - run.length, run.end)) },

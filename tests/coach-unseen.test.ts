@@ -126,6 +126,30 @@ describe('R5, R9 e R14, cada uma com um caso parecido que não é ela', () => {
     expect(run(true).rule).not.toBe('R9');
   });
 
+  test('R8: no molhado não sugere trocar o composto, que ali aumentaria a aderência', () => {
+    // Carro pesado e fraco: dentro das faixas do Laboratório, é um caso em que a R8 fala no molhado
+    const run = (weather: 'seco' | 'molhado'): CoachMessage =>
+      first(
+        drive(
+          script(5, (t) => ({ steer: t > 0.4 && t < 3.2 ? 1 : 0, throttle: 1 })),
+          {
+            assist: intermediario,
+            setup: { powerCv: 150, massKg: 1600, frontWeight: 0.45, compoundFront: 1 },
+            speed: 8,
+            gear: 2,
+            weather,
+          },
+        ),
+      );
+    expect(run('seco')).toMatchObject({
+      rule: 'R8',
+      suggestion: { param: 'compoundRear', direction: 'diminuir' },
+    });
+    const wet = run('molhado');
+    expect(wet.rule).toBe('R8');
+    expect(wet.suggestion).toBeUndefined();
+  });
+
   test.each([
     [0.45, 0.35],
     [0.4, 0.4],
