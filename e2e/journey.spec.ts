@@ -1,0 +1,340 @@
+import { expect, test, type Page } from '@playwright/test';
+
+/** Percursos completos da Fase 2. A condução usa `avancar`: a mesma física e as mesmas regras do laço, sem esperar. */
+interface Car {
+  time: number;
+  speed: number;
+  heading: number;
+  driftAngle: number;
+  position: { x: number; z: number };
+  velocity: { x: number; z: number };
+}
+interface Raw {
+  throttle: number;
+  brake: number;
+  steer: number;
+  handbrake: number;
+}
+type Pilot = (car: Car, raw: Raw) => void;
+interface Game {
+  estado(): Car;
+  ajuste(): { powerCv: number };
+  lugar(): { mode: string; area: string; weather: string };
+  modo(): { mode: string; lesson: { phase: string; progress: number; feedback: string } };
+  comparacao(): {
+    step: string;
+    a: { count: number };
+    b: { count: number };
+    result: { ready: boolean } | null;
+  };
+  replay(): { time: number; ghost: boolean } | null;
+  memoria(): Record<string, number>;
+  avancar(seconds: number, pilot: Pilot): void;
+  erros: string[];
+  problemas: string[];
+}
+const game = <T>(page: Page, f: (g: Game) => T): Promise<T> =>
+  page.evaluate(`(${f.toString()})(globalThis.__jogo)`);
+
+async function open(page: Page): Promise<string[]> {
+  const problems: string[] = [];
+  page.on('console', (m) => m.type() === 'error' && problems.push(m.text()));
+  page.on('pageerror', (e) => problems.push(e.message));
+  await page.addInitScript(() => {
+    if (localStorage.getItem('porto-jacui.v1')) return;
+    const on = { driftSteer: true, spinControl: true, angleLimit: true, smoothing: true, abs: true };
+    localStorage.setItem(
+      'porto-jacui.v1',
+      JSON.stringify({
+        assists: { ...on, autoGear: true },
+        options: { quality: 'baixo', backend: 'webgl', volume: 0.6, calm: false, hudScale: 100 },
+      }),
+    );
+  });
+  await page.goto('/?w=320&h=180&sempausa');
+  await expect(page.getByRole('heading', { name: 'Antes de começar' })).toBeVisible({ timeout: 60_000 });
+  return problems;
+}
+const start = (page: Page): Promise<void> =>
+  page.getByRole('button', { name: 'Entendi, vamos dirigir' }).click();
+const tab = (page: Page, name: string): Promise<void> => page.getByRole('tab', { name }).click();
+const healthy = async (page: Page, problems: string[]): Promise<void> => {
+  expect(problems).toEqual([]);
+  expect(await game(page, (g) => [...g.erros, ...g.problemas])).toEqual([]);
+};
+
+/** Sai da largada, entra no círculo do pátio com freio de mão e gira em drift: toques de tecla 10 vezes por segundo. */
+const circle = (page: Page, seconds: number): Promise<void> =>
+  page.evaluate((time) => {
+    const g = (globalThis as unknown as { __jogo: Game }).__jogo;
+    const [x, z, radius] = [55, 12, 16];
+    const deg = 180 / Math.PI;
+    const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
+    const keys = { throttle: 0, brake: 0, steer: 0, handbrake: 0 };
+    let next = 0;
+    let pull = 0;
+    let angle = 0;
+    let rested = 9;
+    let drifting = false;
+    g.avancar(time, (car, raw) => {
+      if (car.time >= next) {
+        next = car.time + 0.1;
+        keys.throttle = keys.brake = keys.steer = keys.handbrake = 0;
+        const now = car.driftAngle * deg;
+        const guess = now + (now - angle) * 2.5;
+        angle = now;
+        const dx = car.position.x - x;
+        const dz = car.position.z - z;
+        const r = Math.hypot(dx, dz);
+        if (!drifting && pull === 0) {
+          const course = car.speed > 2 ? Math.atan2(car.velocity.x, car.velocity.z) : car.heading;
+          const left = wrap(Math.atan2(-dx - radius, -dz) - course) * deg;
+          keys.steer = Math.abs(left) > 3 ? Math.sign(left) : 0;
+          keys.throttle = car.speed < 14 ? 1 : 0;
+          if (dz > -6) pull = car.time;
+        }
+        if (drifting && now < 8 && car.speed > 11.5) [drifting, pull] = [false, car.time];
+        if (!drifting && pull > 0) {
+          keys.steer = 1;
+          keys.handbrake = car.time - pull < 0.45 ? 1 : 0;
+          keys.throttle = 1 - keys.handbrake;
+          drifting = now > 21;
+        } else if (drifting) {
+          const miss = r + ((car.velocity.x * dx + car.velocity.z * dz) / r) * 0.8 - radius;
+          const want = Math.max(20, Math.min(45, 36.5 + miss * 2));
+          const more = guess < want - 3 || now < want - 10;
+          const less = !more && guess > want + 6 && rested >= 2;
+          rested = less ? 0 : rested + 1;
+          keys.steer = more ? 1 : less ? -1 : 0;
+          keys.throttle = guess < want + 15 && !(car.speed > 12.6 - miss * 0.2 && now > 16) ? 1 : 0;
+        }
+      }
+      Object.assign(raw, keys);
+    });
+  }, seconds);
+
+/** Tenta de novo desde a largada, como um jogador, até o lado ter `want` passadas. */
+async function record(page: Page, side: 'a' | 'b', want: number, seconds: number): Promise<void> {
+  for (let i = 0; i < 8; i++) {
+    if ((await game(page, (g) => g.comparacao()))[side].count >= want) return;
+    await page.keyboard.press('r');
+    await page.waitForFunction(() => (globalThis as unknown as { __jogo: Game }).__jogo.estado().time < 2);
+    await circle(page, seconds);
+  }
+}
+
+/** Responde aos pedidos da lição 1 andando em volta do pátio. */
+const moveWeight = (page: Page): Promise<void> =>
+  page.evaluate(() => {
+    const g = (globalThis as unknown as { __jogo: Game }).__jogo;
+    const path = [
+      [28, 55],
+      [-28, 55],
+      [-28, -55],
+      [28, -55],
+    ];
+    let corner = 0;
+    let seen = '';
+    let since = 0;
+    let acting = false;
+    g.avancar(120, (car, raw) => {
+      raw.throttle = raw.brake = raw.steer = 0;
+      const { feedback, phase } = g.modo().lesson;
+      if (phase === 'concluida') return;
+      const held = car.time - since;
+      if (feedback !== seen || (acting && (held > 1.5 || car.speed < 5)))
+        [seen, since, acting] = [feedback, car.time, false];
+      const [x, z] = path[corner];
+      const dx = x - car.position.x;
+      const dz = z - car.position.z;
+      if (Math.hypot(dx, dz) < 14) corner = (corner + 1) % 4;
+      const a = Math.atan2(dx, dz) - Math.atan2(car.velocity.x, car.velocity.z);
+      const off = Math.atan2(Math.sin(a), Math.cos(a)) * (180 / Math.PI);
+      if (!acting && held > 0.6 && car.speed > 9 && Math.abs(off) < 15) [acting, since] = [true, car.time];
+      if (!acting) {
+        raw.steer = car.speed > 2 && Math.abs(off) > 3 ? Math.sign(off) : 0;
+        raw.throttle = car.speed < 11 ? 1 : 0;
+      } else if (/Freie\./.test(feedback)) raw.brake = 1;
+      else if (/para trás\./.test(feedback)) raw.throttle = car.time - since > 0.4 ? 1 : 0;
+      else raw.steer = /vire para a esquerda/.test(feedback) ? 1 : -1;
+    });
+  });
+
+test('lição 1: demonstração, pular, prática até concluir, e o progresso fica salvo', async ({ page }) => {
+  const problems = await open(page);
+  await page.getByRole('button', { name: /começar pela Escola/ }).click();
+  await expect(page.getByRole('heading', { name: /O peso do carro/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Ver a demonstração' }).click();
+  await expect(page.locator('[data-id=modetitle]')).toHaveText(/Demonstração: O peso do carro/);
+  await page.getByRole('button', { name: 'Pular demonstração' }).click();
+  await expect(page.locator('[data-id=modetitle]')).toHaveText('Lição 1: O peso do carro');
+  expect((await game(page, (g) => g.modo())).lesson.phase).toBe('pratica');
+  await moveWeight(page);
+  expect((await game(page, (g) => g.modo())).lesson).toMatchObject({ phase: 'concluida', progress: 1 });
+  await expect(page.getByText('✓ Lição concluída', { exact: true })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole('button', { name: /Próxima lição: Zerinho/ })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('button', { name: /continuar a Escola \(lição 2\)/ })).toBeVisible({
+    timeout: 60_000,
+  });
+  await healthy(page, problems);
+});
+
+test('compara dois ajustes de ponta a ponta e vê o fantasma no replay', async ({ page }) => {
+  test.setTimeout(150_000);
+  const problems = await open(page);
+  await start(page);
+  await page.keyboard.press('o');
+  await tab(page, 'Comparar');
+  await page.getByRole('button', { name: 'Começar pelo lado A' }).click();
+  await record(page, 'a', 3, 60);
+  await expect(page.locator('[data-id=abtext]')).toHaveText('Lado A pronto. Mude um ajuste.');
+  await page.keyboard.press('o');
+  await page.getByRole('button', { name: 'Avançado' }).click();
+  await page.getByRole('button', { name: /^Potência/ }).click();
+  await page.getByRole('slider', { name: 'Potência' }).fill('360');
+  await page.getByRole('button', { name: 'Aplicar e ir à largada' }).click();
+  await record(page, 'b', 1, 25);
+  await page.keyboard.press('o');
+  await tab(page, 'Comparar');
+  const early = await game(page, (g) => g.comparacao());
+  expect(early.b.count).toBeGreaterThan(0);
+  expect(early.b.count).toBeLessThan(3);
+  await expect(page.getByText(/de 3 passadas/).last()).toBeVisible();
+  await expect(page.getByRole('cell', { name: 'falta medir' }).first()).toBeVisible();
+  await page.getByRole('button', { name: 'Dirigir' }).click();
+  await record(page, 'b', 3, 60);
+  await page.keyboard.press('o');
+  await tab(page, 'Comparar');
+  expect(await game(page, (g) => g.comparacao())).toMatchObject({ step: 'pronto', result: { ready: true } });
+  await expect(page.getByText(/Potência \(270 cv → 360 cv\)/)).toBeVisible();
+  await expect(page.getByRole('cell', { name: /melhor|pior|igual/ }).first()).toBeVisible();
+  // A tabela inteira ocupa lugar na tela, e nada passa por cima dela
+  const gap = await page
+    .locator('.table-wrap')
+    .evaluate(
+      (e) =>
+        e.nextElementSibling!.getBoundingClientRect().top -
+        e.querySelector('table')!.getBoundingClientRect().bottom,
+    );
+  expect(gap).toBeGreaterThanOrEqual(0);
+  await page.getByRole('button', { name: 'Ver B com o fantasma de A' }).click();
+  expect(await game(page, (g) => g.replay())).toMatchObject({ ghost: true });
+  await page.getByRole('button', { name: 'Mesmo lugar da pista' }).click();
+  await page.getByRole('button', { name: 'Tocar' }).click();
+  await page.waitForFunction(() => {
+    const r = (globalThis as unknown as { __jogo: Game }).__jogo.replay();
+    return r !== null && r.time > 0.5;
+  });
+  await healthy(page, problems);
+});
+
+test('o treinador leva ao instante do replay e mostra os números', async ({ page }) => {
+  const problems = await open(page);
+  await start(page);
+  await circle(page, 25);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('region', { name: 'Treinador' })).toHaveCount(1);
+  await page.getByRole('button', { name: 'Ver o instante e os números' }).click();
+  await expect(page.getByRole('tab', { name: 'Replay' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('.coach .evidence dd').first()).toBeVisible();
+  const line = page.getByRole('slider', { name: 'Linha do tempo' });
+  const at = Number(await line.inputValue());
+  expect((await game(page, (g) => g.replay()))!.time).toBeCloseTo(at, 1);
+  await line.fill('3');
+  expect((await game(page, (g) => g.replay()))!.time).toBeCloseTo(3, 1);
+  // O gráfico anda junto com o cursor
+  await expect(page.locator('.plot-hair').first()).toBeVisible();
+  await page.getByRole('button', { name: 'Dirigir' }).click();
+  expect(await game(page, (g) => g.replay())).toBeNull();
+  await healthy(page, problems);
+});
+
+test('importa, recusa texto inválido, guarda e apaga ajustes', async ({ page }) => {
+  const problems = await open(page);
+  await start(page);
+  await page.keyboard.press('o');
+  await page.getByRole('button', { name: 'Prontos e salvos' }).click();
+  const box = page.getByLabel('Importar: cole o texto aqui');
+  await box.fill('{"schema":2,"name":"x"}');
+  await page.getByRole('button', { name: 'Importar texto' }).click();
+  await expect(page.getByText(/não é um ajuste válido.*Nada mudou/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Aplicar e ir à largada' })).toBeDisabled();
+  await page.getByRole('button', { name: /Muito ângulo/ }).click();
+  await page.getByLabel('Nome do ajuste').fill('Meu ângulo');
+  await page.getByRole('button', { name: 'Guardar o ajuste da tela' }).click();
+  await expect(page.getByText('“Meu ângulo” guardado.')).toBeVisible();
+  await page.getByRole('button', { name: 'Exportar Meu ângulo' }).click();
+  const text = await page.locator('#export-text').inputValue();
+  await page.reload();
+  await start(page);
+  await page.keyboard.press('o');
+  await page.getByRole('button', { name: 'Apagar Meu ângulo' }).click();
+  await page.getByRole('button', { name: 'Apagar mesmo' }).click();
+  await expect(page.getByText('Você ainda não guardou nenhum.')).toBeVisible();
+  await box.fill(text);
+  await page.getByRole('button', { name: 'Importar texto' }).click();
+  await expect(page.getByText(/“Meu ângulo” importado e guardado/)).toBeVisible();
+  await page.getByRole('button', { name: 'Aplicar e ir à largada' }).click();
+  expect(await game(page, (g) => g.ajuste().powerCv)).toBe(JSON.parse(text).params.powerCv);
+  await healthy(page, problems);
+});
+
+test('troca de área e clima várias vezes sem erro e sem a memória crescer', async ({ page }) => {
+  test.setTimeout(170_000);
+  const problems = await open(page);
+  await start(page);
+  await page.keyboard.press('o');
+  await tab(page, 'Modos');
+  const visit = async (name: RegExp, want: Partial<ReturnType<Game['lugar']>>): Promise<void> => {
+    await page.getByRole('radio', { name }).click();
+    await expect.poll(() => game(page, (g) => g.lugar()), { timeout: 60_000 }).toMatchObject(want);
+    await expect(page.getByRole('radio', { name })).toHaveAttribute('aria-checked', 'true', {
+      timeout: 60_000,
+    });
+  };
+  const sizes: Record<string, number>[] = [];
+  for (let i = 0; i < 2; i++) {
+    await visit(/Molhado/, { weather: 'molhado' });
+    await visit(/Volta do Farol/, { area: 'volta-do-farol-velho' });
+    await visit(/Seco/, { weather: 'seco' });
+    await visit(/Pátio/, { weather: 'seco' });
+    sizes.push(await game(page, (g) => g.memoria()));
+  }
+  expect(sizes[1]).toEqual(sizes[0]);
+  await page.getByRole('radio', { name: /Desafio/ }).click();
+  await expect.poll(() => game(page, (g) => g.modo().mode)).toBe('desafio');
+  await page.getByRole('button', { name: 'Dirigir' }).click();
+  await circle(page, 25);
+  await expect(page.locator('[data-id=total]')).not.toHaveText('0');
+  await healthy(page, problems);
+});
+
+test('troca uma tecla, avisa o conflito e volta ao padrão', async ({ page }) => {
+  const problems = await open(page);
+  await start(page);
+  await page.keyboard.press('o');
+  await tab(page, 'Opções');
+  await page.getByRole('button', { name: 'Trocar a tecla W de Acelerar' }).click();
+  await page.keyboard.press('i');
+  await expect(page.getByRole('button', { name: 'Trocar a tecla I de Acelerar' })).toBeVisible();
+  await page.getByRole('button', { name: 'Trocar a tecla C de Trocar câmera' }).click();
+  await page.keyboard.press('r');
+  await expect(page.getByText(/a tecla R já é de “Voltar à largada”/)).toBeVisible();
+  await page.getByRole('button', { name: 'Trocar', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Trocar a tecla C de Voltar à largada' })).toBeVisible();
+  await page.reload();
+  await start(page);
+  await page.keyboard.down('i');
+  await page.waitForFunction(
+    () => (globalThis as unknown as { __jogo: Game }).__jogo.estado().speed > 3,
+    null,
+    { timeout: 40_000 },
+  );
+  await page.keyboard.up('i');
+  await page.keyboard.press('o');
+  await tab(page, 'Opções');
+  await page.getByRole('button', { name: 'Voltar às teclas de fábrica' }).click();
+  await expect(page.getByRole('button', { name: 'Trocar a tecla W de Acelerar' })).toBeVisible();
+  await healthy(page, problems);
+});

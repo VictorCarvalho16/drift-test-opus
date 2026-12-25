@@ -1,13 +1,22 @@
 import { clamp, type RawControls } from '../contracts';
-import { DEFAULT_BINDINGS, PAD_TAPS, TAPS, type Action, type HoldAction, type TapAction } from './bindings';
+import {
+  allowedKey,
+  DEFAULT_BINDINGS,
+  PAD_TAPS,
+  TAPS,
+  type Action,
+  type Bindings,
+  type HoldAction,
+  type TapAction,
+} from './bindings';
 
 const HALF = 0.55;
-const STEER_DEADZONE = 0.12;
+export const STEER_DEADZONE = 0.12;
 const TRIGGER_DEADZONE = 0.04;
 
 /** Curva do analógico: zona morta reescalada, sem salto, e resposta mais suave no centro. */
-export function stickCurve(x: number): number {
-  const m = clamp((Math.abs(x) - STEER_DEADZONE) / (0.98 - STEER_DEADZONE), 0, 1);
+export function stickCurve(x: number, deadzone = STEER_DEADZONE): number {
+  const m = clamp((Math.abs(x) - deadzone) / (0.98 - deadzone), 0, 1);
   return Math.sign(x) * Math.pow(m, 1.4);
 }
 export const triggerCurve = (x: number): number =>
@@ -18,12 +27,18 @@ export class Input {
   /** Enquanto falso, as teclas de dirigir são ignoradas e não bloqueiam a página. */
   driving = false;
   source: 'teclado' | 'gamepad' | 'toque' = 'teclado';
+  /** Zona morta do analógico, de 0 a 0,3. */
+  deadzone = STEER_DEADZONE;
+  /** Nome do controle em uso; vazio sem controle. */
+  padName = '';
   /** Botões da tela segurados agora. */
   private touch: ReadonlySet<HoldAction> = new Set();
   look = 0;
   lookBack = false;
   private readonly down = new Set<string>();
   private readonly codes = new Map<string, Action>();
+  private bindings: Bindings = DEFAULT_BINDINGS;
+  private listener: ((code: string | null) => void) | null = null;
   private padDown: boolean[] = [];
   private shift = 0;
 
@@ -31,12 +46,23 @@ export class Input {
     private readonly onTap: (a: TapAction) => void,
     target: Window = window,
   ) {
-    for (const [action, codes] of Object.entries(DEFAULT_BINDINGS))
-      for (const c of codes) this.codes.set(c, action as Action);
+    this.setBindings(DEFAULT_BINDINGS);
     target.addEventListener('keydown', (e) => this.key(e, true));
     target.addEventListener('keyup', (e) => this.key(e, false));
     // Sem isto, uma tecla fica presa ao trocar de janela
     target.addEventListener('blur', () => this.release());
+  }
+
+  setBindings(b: Bindings): void {
+    this.bindings = b;
+    this.codes.clear();
+    for (const [action, codes] of Object.entries(b))
+      for (const c of codes) this.codes.set(c, action as Action);
+    this.release();
+  }
+  /** Entrega a próxima tecla apertada: vazio se ela não pode ser usada, nulo se a pessoa desistiu (Esc). */
+  capture(done: ((code: string | null) => void) | null): void {
+    this.listener = done;
   }
 
   release(): void {
@@ -50,6 +76,17 @@ export class Input {
   }
 
   private key(e: KeyboardEvent, pressed: boolean): void {
+    if (this.listener) {
+      if (!pressed || e.repeat) return;
+      e.preventDefault();
+      const done = this.listener;
+      this.listener = null;
+      done(e.code === 'Escape' ? null : allowedKey(e.code) ? e.code : '');
+      return;
+    }
+    // Digitando o nome de um ajuste
+    if (!this.driving && e.target instanceof Element && e.target.closest('input:not([type=range]), textarea'))
+      return;
     const action = this.codes.get(e.code);
     if (!pressed) this.down.delete(e.code);
     if (!action || e.ctrlKey || e.altKey || e.metaKey) return;
@@ -70,7 +107,7 @@ export class Input {
 
   private held(a: HoldAction): boolean {
     if (this.driving && this.touch.has(a)) return true;
-    for (const c of DEFAULT_BINDINGS[a]) if (this.down.has(c)) return true;
+    for (const c of this.bindings[a]) if (this.down.has(c)) return true;
     return false;
   }
 
@@ -95,7 +132,11 @@ export class Input {
   private gamepad(out: RawControls): void {
     let pad: Gamepad | null = null;
     for (const p of navigator.getGamepads()) if (p?.connected && p.mapping === 'standard') pad ??= p;
-    if (!pad) return;
+    if (!pad) {
+      this.padName = '';
+      return;
+    }
+    this.padName = pad.id;
     pad.buttons.forEach((b, i) => {
       if (b.pressed && !this.padDown[i]) {
         this.source = 'gamepad';
@@ -104,9 +145,8 @@ export class Input {
       }
       this.padDown[i] = b.pressed;
     });
-    const steer = -stickCurve(pad.axes[0]);
+    const steer = -stickCurve(pad.axes[0], this.deadzone);
     if (steer !== 0) this.source = 'gamepad';
-    if (!this.driving) return;
     if (steer !== 0) out.steer = steer;
     out.throttle = Math.max(out.throttle, triggerCurve(pad.buttons[7].value));
     out.brake = Math.max(out.brake, triggerCurve(pad.buttons[6].value));
