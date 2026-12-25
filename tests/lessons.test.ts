@@ -1,0 +1,235 @@
+import { beforeAll, describe, expect, test } from 'vitest';
+import { ASSIST_PRESETS, BASE_SETUP, type DemoDriver, type SetupParams } from '../src/contracts';
+import { createMode, listLessons, RouteLine, type SchoolMode } from '../src/modes';
+import { CircleDemo, RING } from '../src/modes/lessons/circle';
+import { EIGHT } from '../src/modes/lessons/eight';
+import { BAD_SETUP, QUESTIONS } from '../src/modes/lessons/lab';
+import { SETUP_PRESETS } from '../src/sim';
+import { PATIO } from '../src/world/patio';
+import { Ghost, LOOP, type GhostPlan } from './helpers/circuit';
+import { initPhysics } from './helpers/drive';
+import { inGear, throttleToSlide } from './helpers/maneuvers';
+import { drive, Rig, script } from './helpers/record';
+import { attend } from './helpers/school';
+
+beforeAll(initPhysics);
+const context = () => ({
+  setup: { ...BASE_SETUP },
+  assists: ASSIST_PRESETS.iniciante,
+  weather: 'seco' as const,
+});
+
+describe('conteúdo', () => {
+  const defs = listLessons(PATIO, LOOP);
+  test('são oito, com passos para teclado e para toque', () => {
+    expect(defs.map((d) => d.number)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+    for (const d of defs) {
+      expect(d.steps.length).toBeGreaterThanOrEqual(2);
+      expect(d.goal && d.criterion).toBeTruthy();
+      for (const s of d.steps) {
+        expect(s.keys && s.touch).toBeTruthy();
+        // No toque não há botão de embreagem nem teclas
+        expect(s.touch).not.toMatch(/na embreagem|[Cc]lutch|\b[Tt]ecla|\([A-Z]\)|\b[WSDC]\b/);
+      }
+      expect(d.trackId).toBe(d.number === 7 ? LOOP.id : PATIO.id);
+    }
+    expect(listLessons(PATIO, null).map((d) => d.number)).toEqual([1, 2, 3, 4, 5, 6, 8]);
+    expect(() => createMode('escola', { track: PATIO, context, lesson: 7 })).toThrow(/circuito/);
+    expect(() => createMode('escola', { track: PATIO, context, lesson: 9 })).toThrow(RangeError);
+  });
+  test('as medidas repetidas aqui são as do pátio de verdade', () => {
+    expect(PATIO.circles).toContainEqual(expect.objectContaining(RING));
+    // Cada centro do oito é um grupo de cones em volta do ponto
+    for (const c of EIGHT) {
+      const group = PATIO.cones.filter((k) => Math.hypot(k.x - c.x, k.z - c.z) < 2);
+      expect(group.length).toBeGreaterThan(2);
+      expect(group.reduce((sum, k) => sum + k.x, 0) / group.length).toBeCloseTo(c.x);
+      expect(group.reduce((sum, k) => sum + k.z, 0) / group.length).toBeCloseTo(c.z);
+    }
+  });
+  test('a lição 8 usa o preset Mal ajustado', () => {
+    const bad = SETUP_PRESETS.find((p) => p.id === 'mal-ajustado')!;
+    expect({ ...BASE_SETUP, ...BAD_SETUP }).toEqual(bad.params);
+    expect(defs[7].setup).toBe(BAD_SETUP);
+  });
+});
+
+describe('a demonstração cumpre o próprio critério na física real', () => {
+  test.each([
+    [1, false, 40],
+    [2, false, 40],
+    [3, false, 60],
+    [4, false, 60],
+    [5, false, 90],
+    [6, false, 150],
+    [6, true, 150],
+  ])('lição %i (toque: %s)', (lesson, touch, limit) => {
+    const { mode, seconds } = attend(lesson, limit, { touch });
+    const { progress, feedback, phase } = mode.view.lesson;
+    console.log(`lição ${lesson}${touch ? ' no toque' : ''}: ${seconds.toFixed(1)} s. ${feedback}`);
+    expect(progress).toBe(1);
+    // Ver a demonstração não conclui a lição: a vez agora é do jogador
+    expect(phase).toBe('demonstracao');
+    mode.practice();
+    expect(mode.demo).toBeNull();
+    expect(mode.view.lesson).toMatchObject({ phase: 'pratica', progress: 0 });
+  });
+  test('a da lição 6 no toque não usa embreagem', () => {
+    const mode = createMode('escola', { track: PATIO, context, lesson: 6, touch: true });
+    const rig = new Rig({ track: PATIO, spawn: mode.view.lesson.def.spawn });
+    for (let i = 0; i < 60 * 40; i++) {
+      rig.tick(mode.demo!);
+      mode.step(rig.frame);
+      expect(rig.raw.clutch).toBe(0);
+    }
+    rig.dispose();
+  });
+  test('o mesmo critério conclui a lição quando é o jogador que dirige', () => {
+    // Joga a lição 3 com o piloto no lugar do jogador
+    const { mode } = attend(3, 60, { driver: new CircleDemo({ done: false }, 60) });
+    expect(mode.view.lesson).toMatchObject({ phase: 'concluida', progress: 1 });
+  });
+});
+
+describe('não conclui sem fazer o que a lição pede', () => {
+  const still = (): DemoDriver => script(60, () => ({}));
+  const straight = (): DemoDriver =>
+    script(60, (_, car) => ({ throttle: car.speed < 12 && car.position.z < 40 ? 0.5 : 0, brake: 0 }));
+  const spinning = (): DemoDriver => script(60, () => ({ steer: 1, throttle: 1 }));
+  const { iniciante, simulacao } = ASSIST_PRESETS;
+  test.each([1, 2, 3, 4, 5, 6])('lição %i: parado e em linha reta', (lesson) => {
+    for (const driver of [still(), straight()]) {
+      const { mode } = attend(lesson, 25, { driver });
+      expect(mode.view.lesson.phase).toBe('pratica');
+      expect(mode.view.lesson.progress).toBeLessThan(0.5);
+    }
+  });
+  // A lição 2 pede justamente zerinhos
+  test.each([1, 3, 4, 5, 6])('lição %i: girando no lugar', (lesson) => {
+    for (const assist of [iniciante, simulacao]) {
+      const { mode } = attend(lesson, 25, { driver: spinning(), assist });
+      expect(mode.view.lesson.phase).toBe('pratica');
+      expect(mode.view.lesson.progress).toBeLessThan(0.7);
+    }
+  });
+});
+
+describe('lição 7, em um circuito sintético', () => {
+  const line = new RouteLine(LOOP.route!);
+  const corners = LOOP.corners!.slice(1, 4);
+  const sideAt = (s: number): number => {
+    const c = corners.find((x) => s < x.to + 8) ?? corners[2];
+    return c.side === 'esquerda' ? 1 : -1;
+  };
+  function run(plan: GhostPlan, from?: number): SchoolMode {
+    const mode = createMode('escola', { track: LOOP, context, lesson: 7 });
+    const { spawn } = mode.view.lesson.def;
+    line.locate(spawn.x, spawn.z);
+    const ghost = new Ghost(line, from ?? line.s);
+    mode.reset();
+    for (let i = 0; i < 60 * 25; i++) mode.step(ghost.step(plan));
+    return mode;
+  }
+  const linked: GhostPlan = { speed: 13, angle: (s) => 30 * sideAt(s), offset: (s) => 3 * sideAt(s) };
+
+  test('usa as curvas alternadas e larga 70 m antes', () => {
+    const { def, phase } = createMode('escola', { track: LOOP, context, lesson: 7 }).view.lesson;
+    expect(phase).toBe('pratica');
+    expect(def.goal).toMatch(/3 curvas/);
+    line.locate(def.spawn.x, def.spawn.z);
+    expect(line.s).toBeCloseTo(110, 0);
+  });
+  test('ligar as curvas pela faixa de dentro conclui', () => {
+    expect(run(linked).view.lesson).toMatchObject({ phase: 'concluida', progress: 1 });
+  });
+  test.each<[string, GhostPlan, RegExp]>([
+    ['parado', { speed: 0 }, /Embale/],
+    ['reto', { speed: 13 }, /0% das curvas em drift/],
+    ['fora da faixa de dentro', { ...linked, offset: () => 0 }, /0 de 3 faixas/],
+    ['drift só nas duas primeiras', { ...linked, angle: (s) => (s < 270 ? 30 * sideAt(s) : 0) }, /Curva 4/],
+    ['uma rodada', { ...linked, angle: (s) => (s > 215 && s < 222 ? 130 : 30 * sideAt(s)) }, /rodou/],
+    ['de ré', { ...linked, speed: -13 }, /Embale|saiu do trecho/],
+  ])('%s não conclui', (_name, plan, feedback) => {
+    const { lesson } = run(plan).view;
+    expect(lesson.phase).toBe('pratica');
+    expect(lesson.feedback).toMatch(feedback);
+  });
+});
+
+describe('lição 8', () => {
+  test('cada pergunta descreve o que a simulação faz', () => {
+    const [grip, power, diff, bar, final] = QUESTIONS;
+    expect(throttleToSlide({ p: grip.change })).toBeGreaterThan(throttleToSlide());
+    expect(throttleToSlide({ p: power.change })).toBeLessThan(throttleToSlide() - 0.1);
+    expect(throttleToSlide({ p: bar.change })).toBeLessThan(throttleToSlide() - 0.03);
+    const inside = (setup: Partial<SetupParams>): number => {
+      let apart = 0;
+      drive(
+        script(2, () => ({ steer: 1, throttle: 1 })),
+        { setup, assist: ASSIST_PRESETS.simulacao, speed: 5 },
+        // Curva à esquerda: a roda de dentro é a traseira esquerda (2)
+        ({ car }) => (apart = Math.max(apart, car.wheels[2].omega - car.wheels[3].omega)),
+      );
+      return apart;
+    };
+    expect(inside(diff.change)).toBeGreaterThan(10 + inside({}));
+    expect(inGear({ p: final.change }, 2, 45).force).toBeGreaterThan(inGear({}, 2, 45).force * 1.1);
+    expect(QUESTIONS.map((q) => q.right)).toEqual([0, 1, 2, 1, 0]);
+  });
+
+  function lab() {
+    const now = { ...context(), setup: { ...BASE_SETUP, ...BAD_SETUP } };
+    const mode = createMode('escola', { track: PATIO, context: () => now, lesson: 8 });
+    /** Uma medida de 30 s com o piloto do círculo, na física real. */
+    const measure = (change: Partial<SetupParams>): string => {
+      now.setup = { ...BASE_SETUP, ...BAD_SETUP, ...change };
+      mode.reset();
+      drive(
+        new CircleDemo({ done: false }, 60),
+        { track: PATIO, setup: now.setup, spawn: mode.view.lesson.def.spawn },
+        (rig) => {
+          mode.step(rig.frame);
+          return (
+            !/^(Medido|Foi|Consertado|Já|Este)/.test(mode.view.lesson.feedback) ||
+            rig.recorder.length < 60 * 25
+          );
+        },
+      );
+      return mode.view.lesson.feedback;
+    };
+    return { mode, measure };
+  }
+  const pass = (mode: SchoolMode): void => QUESTIONS.forEach((q) => mode.answer(q.right));
+
+  test('errar duas previsões recomeça as perguntas', () => {
+    const { mode } = lab();
+    expect(mode.quiz).toMatchObject({ index: 0, total: 5 });
+    QUESTIONS.forEach((q, i) => expect(mode.answer(i < 2 ? (q.right + 1) % 3 : q.right)).toBe(i >= 2));
+    expect(mode.quiz).toMatchObject({ index: 0, right: 0 });
+    expect(mode.view.lesson.feedback).toMatch(/3 de 5/);
+    pass(mode);
+    expect(mode.quiz!.question).toBeNull();
+  });
+  test.each<[string, Partial<SetupParams>]>([
+    ['barras 0/800', { arbFront: 0, arbRear: 800 }],
+    ['só a barra traseira', { arbRear: 800 }],
+    ['molas invertidas', { springFront: 35, springRear: 110 }],
+  ])('conserto com %s', (_name, fix) => {
+    const { mode, measure } = lab();
+    pass(mode);
+    expect(measure({})).toMatch(/^Medido/);
+    const said = measure(fix);
+    console.log(said);
+    expect(mode.view.lesson.phase).toBe('concluida');
+    expect(said).toMatch(/^Consertado/);
+    if (Object.keys(fix).length > 1) expect(said).toMatch(/mais de um de uma vez/);
+  });
+  test('mudança que não resolve e medida repetida não concluem', () => {
+    const { mode, measure } = lab();
+    pass(mode);
+    measure({});
+    expect(measure({})).toMatch(/mesmo carro/);
+    expect(measure({ powerCv: 200 })).toMatch(/ainda falta/);
+    expect(mode.view.lesson.phase).toBe('pratica');
+  });
+});

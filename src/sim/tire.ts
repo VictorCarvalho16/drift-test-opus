@@ -1,3 +1,5 @@
+import type { Weather } from '../contracts';
+
 /**
  * Pneu: Magic Formula normalizada (pico 1 em ρ = 1), derivada de quatro grandezas legíveis.
  * docs/PHYSICS_SPEC.md, seção 3. Valores de atrito dos compostos 1 e 3 são hipóteses.
@@ -34,6 +36,30 @@ export const COMPOUNDS: Record<1 | 2 | 3, TireSpec> = {
   2: { long: makeCurve(1.15, 0.15, 22, 0.75), lat: makeCurve(1.05, 0.186, 17.5, 0.83) },
   3: { long: makeCurve(1.3, 0.13, 27, 0.75), lat: makeCurve(1.2, 0.16, 22, 0.82) },
 };
+
+/** Atrito lateral de docs/discovery/setup-and-teaching.md, 1.1, item 13: na água, o pneu mais macio perde mais. */
+const WET: Record<1 | 2 | 3, TireSpec> = {
+  1: { long: makeCurve(0.65, 0.12, 18, 0.72), lat: makeCurve(0.62, 0.155, 14.5, 0.8) },
+  2: { long: makeCurve(0.62, 0.12, 20, 0.7), lat: makeCurve(0.57, 0.15, 16, 0.78) },
+  3: { long: makeCurve(0.52, 0.11, 24, 0.68), lat: makeCurve(0.48, 0.135, 20, 0.76) },
+};
+
+/** Simplificação: parábola com máximo em 28 psi a frio, sem depender da carga. */
+export const PRESSURE_OPTIMUM = 28;
+const PRESSURE_GRIP = 0.00025;
+const PRESSURE_STIFFNESS = 0.003;
+export const pressureGrip = (psi: number): number => 1 - PRESSURE_GRIP * (psi - PRESSURE_OPTIMUM) ** 2;
+/** Pneu mais cheio dobra menos: o pico chega com menos deslizamento. */
+export const pressureStiffness = (psi: number): number => 1 + PRESSURE_STIFFNESS * (psi - PRESSURE_OPTIMUM);
+
+/** Pneu pronto para uma roda: composto, piso e pressão. */
+export function buildTire(compound: 1 | 2 | 3, weather: Weather, psi: number): TireSpec {
+  const t = (weather === 'molhado' ? WET : COMPOUNDS)[compound];
+  const grip = pressureGrip(psi);
+  const stiff = pressureStiffness(psi);
+  const adjust = (a: AxisCurve): AxisCurve => ({ ...a, mu: a.mu * grip, peakSlip: a.peakSlip / stiff });
+  return { long: adjust(t.long), lat: adjust(t.lat) };
+}
 
 const NOMINAL_LOAD = 3900;
 const LOAD_SENSITIVITY = 0.17;

@@ -40,13 +40,13 @@ Fora desta fase, de propósito: telemetria gravada, explicações, comparação 
 ## Fase 2: frentes paralelas
 | Agente | Pasta | Entrega | Depende de |
 |---|---|---|---|
-| A1 Física | `src/sim/` | Todos os parâmetros, molhado, testes causais | Gate 2 |
+| A1 Física | `src/sim/` | Todos os parâmetros, molhado, testes causais | **Integrada em 2026-12-25** |
 | A2 Mundo | `src/render/`, `src/world/` | Circuito, climas, reflexos, presets | Gate 2 |
 | A3 Laboratório | `src/ui/` | Setup, telemetria, A/B, menus | Gate 2, A1 para faixas finais |
-| A4 Escola | `src/coach/`, `src/modes/` | Lições, regras, pontuação, replay | Gate 2, A2 para as áreas |
+| A4 Escola | `src/coach/`, `src/modes/` | Lições, regras, pontuação, replay | **Integrada em 2026-12-25**; falta provar a lição 7 e o Desafio no circuito real |
 | A5 Áudio e assets | `src/audio/`, `public/assets/` | Motor, pneu, manifesto | Gate 2 |
 
-Ordem de integração: A1, A2, A5, A3, A4. Todos os testes rodam após cada merge. A revisão final é de um agente que não implementou nada.
+Ordem de integração: A1, A4, A2, A5, A3 (decisão 044; antes era A1, A2, A5, A3, A4). Todos os testes rodam após cada merge. A revisão final é de um agente que não implementou nada.
 
 ## Falta validar (TODO)
 ### No computador do dono
@@ -73,7 +73,7 @@ Ordem de integração: A1, A2, A5, A3, A4. Todos os testes rodam após cada merg
 - [x] TODO-E6: carro ajustado à física: bitola de 1,62 m e entre-eixos de 2,66 m.
 - [ ] TODO-E7: nomes no INPI, só se for publicar.
 - [ ] TODO-E8: rever assets NC, só se for publicar.
-- [ ] TODO-E9: ligar a força de autoalinhamento ao cáster (hoje é fixa).
+- [x] TODO-E9: autoalinhamento ligado ao cáster (Fase 2, A1).
 - [ ] TODO-E10: tela para remapear teclas (as teclas já ficam em um só arquivo, `src/input/bindings.ts`).
 - [ ] TODO-E11: texturas reais. Exige liberar `acg-download.struffelproductions.com` na rede do ambiente.
 - [ ] TODO-V8: testar com um gamepad real.

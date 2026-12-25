@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, test } from 'vitest';
 import {
   ASSIST_PRESETS,
+  BASE_SETUP,
   createSnapshot,
   neutralControls,
   radToDeg,
@@ -8,7 +9,9 @@ import {
   type RawControls,
 } from '../src/contracts';
 import { DriverAssist, DT } from '../src/sim';
+import { alignGain } from '../src/sim/spec';
 import { initPhysics, keyboardPilot, makeSim, setupWith } from './helpers/drive';
+import { driftCircle } from './helpers/maneuvers';
 
 beforeAll(initPhysics);
 
@@ -50,6 +53,58 @@ describe('8. piloto de teclado mantém o drift por 10 s entre 20° e 45°', () =
     const bad = keyboardPilot({ setup: { diff: 'open', powerCv: 150, compoundRear: 3, camberFrontDeg: 0 } });
     expect(bad.inBand).toBeLessThan(0.2);
   });
+});
+
+test('ajuste base conduz como na Fase 1, que o dono aprovou (diferença de até 5%)', () => {
+  // Medido no commit 3fcc125 com este mesmo piloto: ângulo (°), velocidade (m/s), acelerador, potência (cv), raio (m)
+  const phase1 = [
+    { lag: 0.1, mean: 29.09, speed: 18.27, throttle: 0.7542, powerCv: 164.7, radius: 37.71 },
+    { lag: 0.15, mean: 29.56, speed: 19.27, throttle: 0.7627, powerCv: 176.3, radius: 41.72 },
+    { lag: 0.25, mean: 30.51, speed: 20.02, throttle: 0.7779, powerCv: 186.5, radius: 44.78 },
+  ];
+  for (const { lag, ...before } of phase1) {
+    const now = keyboardPilot({ lag });
+    for (const [id, x] of Object.entries(before))
+      expect(Math.abs(now[id as keyof typeof before] / x - 1), `${id}, reação ${lag} s`).toBeLessThan(0.05);
+  }
+});
+
+describe('piso molhado', () => {
+  test.each([
+    [0.1, 1],
+    [0.15, 1],
+    [0.15, -1],
+  ] as const)('Iniciante segura o drift: reação de %f s, lado %i', (lag, side) => {
+    const dry = keyboardPilot({ lag, side });
+    const wet = keyboardPilot({ lag, side, weather: 'molhado' });
+    console.log(
+      `seco ${dry.speed.toFixed(1)} m/s ${dry.powerCv.toFixed(0)} cv, molhado ${wet.speed.toFixed(1)} m/s ${wet.powerCv.toFixed(0)} cv ${wet.mean.toFixed(1)}°`,
+    );
+    expect(wet.spun).toBe(false);
+    expect(wet.holdSeconds).toBeGreaterThan(10);
+    expect(wet.inBand).toBeGreaterThan(0.95);
+    expect(wet.recoveredIn).not.toBeNull();
+    expect(wet.speed).toBeLessThan(0.9 * dry.speed);
+    expect(wet.powerCv).toBeLessThan(0.6 * dry.powerCv);
+  });
+  test('reação lenta (0,25 s) não roda o carro', () => {
+    const r = keyboardPilot({ lag: 0.25, weather: 'molhado' });
+    expect(r.spun).toBe(false);
+    expect(r.inBand).toBeGreaterThan(0.85);
+  });
+  test('mesmo círculo e mesmo ângulo pedem menos velocidade e menos potência', () => {
+    const dry = driftCircle();
+    const wet = driftCircle({ weather: 'molhado' });
+    expect(wet.held && dry.held).toBe(true);
+    expect(wet.speed).toBeLessThan(0.85 * dry.speed);
+    expect(wet.powerCv).toBeLessThan(0.5 * dry.powerCv);
+  });
+});
+
+test('autoalinhamento segue o cáster e, com o ajuste base, é igual ao da Fase 1', () => {
+  expect(alignGain(BASE_SETUP.casterDeg)).toBe(1);
+  expect(alignGain(3)).toBeLessThan(0.75);
+  expect(alignGain(12)).toBeGreaterThan(1.4);
 });
 
 test('segurar a tecla contrária troca o drift de lado em menos de 3 s', () => {
