@@ -2,9 +2,10 @@ import * as T from 'three/webgpu';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { clamp, type CarAsset, type CarDims, type CarSnapshot } from '../contracts';
+import { fetchAsset } from '../files';
 
 export const CAR_ASSET: CarAsset = {
-  url: `assets/${import.meta.env.VITE_CAR_FILE}`,
+  url: 'car.glb',
   wheelNodes: ['WheelFrontL', 'WheelFrontR', 'WheelRearL', 'WheelRearR'],
   staticWheelParts: /Caliper/,
   wheelbase: 2.66,
@@ -14,15 +15,6 @@ export const CAR_ASSET: CarAsset = {
   credit:
     '"JDM style Drift Car", de SpatialNeglect (sketchfab.com/jeandiz), licença CC BY 4.0. Modificado: marcas removidas, geometria simplificada, cores alteradas. Sem endosso do autor.',
 };
-
-/** Baixa o modelo; em `.json`, ele vem como texto em base64. */
-async function fetchModel(url: string): Promise<ArrayBuffer> {
-  const r = await fetch(url);
-  if (!r.ok) throw new Error(`o modelo do carro não baixou (${r.status})`);
-  if (!url.endsWith('.json')) return r.arrayBuffer();
-  const [text] = (await r.json()) as [string];
-  return Uint8Array.from(atob(text), (c) => c.charCodeAt(0)).buffer;
-}
 
 interface Hub {
   steer: T.Group;
@@ -43,7 +35,7 @@ export class CarModel {
   static async load(asset: CarAsset, dims: CarDims, frontWeight: number): Promise<CarModel> {
     const gltf = await new GLTFLoader()
       .setMeshoptDecoder(MeshoptDecoder)
-      .parseAsync(await fetchModel(asset.url), '');
+      .parseAsync(await fetchAsset(asset.url), '');
     const model = new CarModel(dims);
     const car = gltf.scene;
     car.traverse((o) => {

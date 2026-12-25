@@ -67,6 +67,17 @@ export interface WheelState {
   point: Vec3;
 }
 
+/** Batida e raspão da carroceria. Só informa: a física não depende disto. */
+export interface BodyContact {
+  /** Número de batidas até agora; muda quando acontece uma nova. */
+  hits: number;
+  /** Tamanho da última batida (m/s): quanto a velocidade do carro mudou; em cone, a velocidade do carro. */
+  hitSpeed: number;
+  hitCone: boolean;
+  /** Velocidade com que a carroceria raspa em muro ou chão agora (m/s). */
+  scrape: number;
+}
+
 export interface CarSnapshot {
   time: number;
   step: number;
@@ -87,6 +98,7 @@ export interface CarSnapshot {
   /** Potência entregue às rodas traseiras (W). */
   wheelPower: number;
   input: DriverInput;
+  body: BodyContact;
   wheels: [WheelState, WheelState, WheelState, WheelState];
 }
 
@@ -144,5 +156,6 @@ export const createSnapshot = (): CarSnapshot => ({
   limiter: false,
   wheelPower: 0,
   input: neutralInput(),
+  body: { hits: 0, hitSpeed: 0, hitCone: false, scrape: 0 },
   wheels: [wheel(), wheel(), wheel(), wheel()],
 });

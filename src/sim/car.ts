@@ -78,6 +78,7 @@ interface Corner {
 /** Carro completo: Rapier integra o chassi; pneu, suspensão e transmissão são próprios. */
 export class Car {
   readonly body: RAPIER.RigidBody;
+  readonly shell: RAPIER.Collider;
   private readonly corners: Corner[] = [];
   private readonly ray: RAPIER.Ray;
   private p = { x: 0, y: 0, z: 0 };
@@ -112,7 +113,7 @@ export class Car {
       );
     this.body = world.createRigidBody(desc);
     const h = CAR.halfExtents;
-    world.createCollider(
+    this.shell = world.createCollider(
       rapier.ColliderDesc.cuboid(h.x, h.y, h.z)
         .setTranslation(0, 0.08, (0.5 - setup.frontWeight) * CAR.wheelbase)
         .setDensity(0)

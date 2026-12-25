@@ -10,6 +10,7 @@ import {
   type TrackDef,
 } from '../contracts';
 import { Car, GROUP_PROP, GROUP_WORLD } from './car';
+import { ContactReader } from './body-contact';
 import { DT } from './spec';
 
 /** Mundo físico completo: chão, obstáculos, cones e o carro. Mesma entrada, mesmo resultado. */
@@ -19,6 +20,7 @@ export class Simulation {
   private world!: RAPIER.World;
   private car!: Car;
   private cones: RAPIER.RigidBody[] = [];
+  private readonly contact = new ContactReader();
   private tp = { x: 0, y: 0, z: 0 };
   private tq = { x: 0, y: 0, z: 0, w: 1 };
 
@@ -78,17 +80,20 @@ export class Simulation {
     if (speed !== 0 || gear !== 1) this.car.place(pose, speed, gear);
     world.step(); // monta a estrutura de busca dos raios
     this.car.place(pose, speed, gear);
+    this.contact.attach(world, this.car);
     this.readProps();
   }
 
   step(input: DriverInput): void {
     this.car.step(input);
     this.world.step();
+    this.contact.read();
     this.readProps();
   }
 
   read(out: CarSnapshot): void {
     this.car.read(out);
+    Object.assign(out.body, this.contact.state);
   }
 
   private readProps(): void {

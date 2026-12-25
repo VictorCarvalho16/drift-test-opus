@@ -38,6 +38,9 @@ Formato: decisão, motivo, alternativas. Mudança de contrato também entra aqui
 | 032 | Botões de toque, layout de celular e câmera que abre em pé | O dono pediu para testar no iOS, e o jogo só aceitava teclado e gamepad. Não é app mobile: esse continua fora do escopo | Só o vídeo | Em vigor; sensação só o dono valida |
 | 033 | Teste no iOS por artifact privado, com `npm run build:artifact` | Só o dono abre. O GitHub Pages seria público | GitHub Pages | Em vigor |
 | 034 | No artifact, o carro vai como texto em JSON (3,6 MB em vez de 2,7 MB) | O visualizador recusa `.glb` (erro 415) | Embutir no JavaScript | Em vigor só nesse build |
+| 035 | Motor e batidas com gravações reais do Freesound (CC0 e CC BY 4.0). Revisa a 030 | O dono achou o motor sintetizado fino e artificial e pediu gravação real gratuita | Melhorar a síntese | Em vigor; timbre só o dono valida |
+| 036 | Contrato: `CarSnapshot.body` (`BodyContact`) com batidas e raspão, só leitura | O som precisa saber quando e com que força o carro bate. Não altera a física | Eventos do Rapier | Em vigor |
+| 037 | Testes do som passaram do Vitest para o navegador (`e2e/sound.spec.ts`) | Os trechos agora são um MP3, que só o navegador decodifica. As verificações são as mesmas, com uma nova sobre graves | Decodificar no Node com outra dependência | Em vigor |
 
 ## Suposições em vigor
 Chrome no Windows; dono iniciante em drift; física realista com assistências ligadas; orçamento zero para assets.

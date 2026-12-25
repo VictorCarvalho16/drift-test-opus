@@ -9,7 +9,7 @@ import {
   type CarSnapshot,
   type SetupParams,
 } from '../contracts';
-import { CarSound } from '../audio';
+import { CarSound, SOUND_CREDITS } from '../audio';
 import { Input, type TapAction } from '../input';
 import { CAR_ASSET, GameView } from '../render';
 import { CAR, DriverAssist, DT, Simulation } from '../sim';
@@ -40,7 +40,7 @@ const menu: MenuState = {
   assists: saved.assists,
   options: saved.options,
   run: { maxAngle: 0, bandSeconds: 0, throttleCut: null },
-  credit: CAR_ASSET.credit,
+  credit: `${CAR_ASSET.credit} ${SOUND_CREDITS}`,
   activeBackend: saved.options.backend,
   touch,
   canBenchmark: window.self === window.top,
@@ -96,7 +96,14 @@ async function boot(): Promise<void> {
   const driver = new DriverAssist();
   const raw = neutralControls();
   const sound = new CarSound();
-  sound.prepare();
+  // Sem som o jogo continua: só avisa
+  const soundReady = sound.prepare().then(
+    () => true,
+    (e: unknown) => {
+      console.warn('som', e);
+      return false;
+    },
+  );
   const hud = new Hud(document.getElementById('hud')!);
   let prev: CarSnapshot = createSnapshot();
   let cur: CarSnapshot = createSnapshot();
@@ -189,7 +196,11 @@ async function boot(): Promise<void> {
       sound.start();
       drive();
       hud.toast(
-        touch ? 'Segure Acelerar; ◀ e ▶ viram' : 'W acelera, A e D viram, Espaço é o freio de mão',
+        !hasSound
+          ? 'O som não carregou. O jogo segue mudo.'
+          : touch
+            ? 'Segure Acelerar; ◀ e ▶ viram'
+            : 'W acelera, A e D viram, Espaço é o freio de mão',
         6,
       );
     },
@@ -304,6 +315,7 @@ async function boot(): Promise<void> {
   applyOptions();
   hud.keys('O ajustes · C câmera · R largada · P pausa');
   await view.warmUp(cur, sim.props);
+  const hasSound = await soundReady;
   const leave = (): void => {
     if (running && !bench && !query.has('sempausa')) open(menu.tab);
   };
@@ -330,6 +342,7 @@ async function boot(): Promise<void> {
       problemas: view.problems,
       ajuste: () => menu.applied,
       estatisticas: () => view.stats,
+      som: () => sound.bank,
     },
   });
 }

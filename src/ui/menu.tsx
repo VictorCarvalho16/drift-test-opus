@@ -354,7 +354,9 @@ function OptionsTab({ s, a }: { s: MenuState; a: MenuActions }) {
             value={o.volume}
             onInput={(e) => a.option({ volume: Number(e.currentTarget.value) })}
           />
-          <small>Motor 6 em linha. O turbo existe só no som: a potência não tem atraso.</small>
+          <small>
+            Gravação de um 6 em linha turbo real. O turbo existe só no som: a potência não tem atraso.
+          </small>
         </label>
         <label>
           Tamanho do painel: {o.hudScale}%
@@ -393,7 +395,7 @@ function OptionsTab({ s, a }: { s: MenuState; a: MenuActions }) {
         </>
       )}
       <h3>Créditos</h3>
-      <p class="credit">{s.credit} Cenário, sons e texturas feitos por código para este jogo.</p>
+      <p class="credit">{s.credit} Cenário e texturas feitos por código para este jogo.</p>
     </>
   );
 }

@@ -113,11 +113,7 @@ export class GameView {
     renderer.shadowMap.type = T.PCFShadowMap;
     renderer.toneMapping = T.AgXToneMapping;
     renderer.toneMappingExposure = 1.3;
-    const car = await CarModel.load(
-      { ...CAR_ASSET, url: import.meta.env.BASE_URL + CAR_ASSET.url },
-      o.dims,
-      o.frontWeight,
-    );
+    const car = await CarModel.load(CAR_ASSET, o.dims, o.frontWeight);
     const view = new GameView(renderer, o, car);
     renderer.onDeviceLost = (info: { message?: string }): void => {
       view.problems.push(`Placa de vídeo parou de responder: ${info.message ?? 'sem detalhes'}`);

@@ -1,0 +1,187 @@
+{
+  "rate": 44100,
+  "loops": [
+    {
+      "on": true,
+      "rpm": 1249.882,
+      "start": 12348,
+      "length": 67744
+    },
+    {
+      "on": true,
+      "rpm": 1800.0,
+      "start": 87148,
+      "length": 64680
+    },
+    {
+      "on": true,
+      "rpm": 2299.87,
+      "start": 158884,
+      "length": 66729
+    },
+    {
+      "on": true,
+      "rpm": 2800.0,
+      "start": 232669,
+      "length": 66150
+    },
+    {
+      "on": true,
+      "rpm": 3299.252,
+      "start": 305875,
+      "length": 65764
+    },
+    {
+      "on": true,
+      "rpm": 3798.995,
+      "start": 378695,
+      "length": 66864
+    },
+    {
+      "on": true,
+      "rpm": 4298.944,
+      "start": 452615,
+      "length": 66474
+    },
+    {
+      "on": true,
+      "rpm": 4802.178,
+      "start": 526145,
+      "length": 66120
+    },
+    {
+      "on": true,
+      "rpm": 5302.605,
+      "start": 599321,
+      "length": 65868
+    },
+    {
+      "on": true,
+      "rpm": 5802.632,
+      "start": 672245,
+      "length": 65664
+    },
+    {
+      "on": true,
+      "rpm": 6300.0,
+      "start": 744965,
+      "length": 66360
+    },
+    {
+      "on": true,
+      "rpm": 6802.057,
+      "start": 818381,
+      "length": 66130
+    },
+    {
+      "on": true,
+      "rpm": 7299.31,
+      "start": 891567,
+      "length": 65975
+    },
+    {
+      "on": true,
+      "rpm": 7805.31,
+      "start": 964598,
+      "length": 66444
+    },
+    {
+      "on": true,
+      "rpm": 8294.671,
+      "start": 1038098,
+      "length": 66352
+    },
+    {
+      "on": false,
+      "rpm": 1200.0,
+      "start": 1111506,
+      "length": 66150
+    },
+    {
+      "on": false,
+      "rpm": 1800.0,
+      "start": 1184712,
+      "length": 64680
+    },
+    {
+      "on": false,
+      "rpm": 2700.0,
+      "start": 1256448,
+      "length": 66640
+    },
+    {
+      "on": false,
+      "rpm": 3401.028,
+      "start": 1330144,
+      "length": 65352
+    },
+    {
+      "on": false,
+      "rpm": 4099.148,
+      "start": 1402552,
+      "length": 65841
+    },
+    {
+      "on": false,
+      "rpm": 4802.178,
+      "start": 1475449,
+      "length": 66120
+    },
+    {
+      "on": false,
+      "rpm": 5501.04,
+      "start": 1548625,
+      "length": 66378
+    },
+    {
+      "on": false,
+      "rpm": 6196.721,
+      "start": 1622059,
+      "length": 66612
+    },
+    {
+      "on": false,
+      "rpm": 6899.609,
+      "start": 1695727,
+      "length": 65962
+    },
+    {
+      "on": false,
+      "rpm": 7603.448,
+      "start": 1768745,
+      "length": 66120
+    },
+    {
+      "on": false,
+      "rpm": 8294.671,
+      "start": 1841921,
+      "length": 66352
+    }
+  ],
+  "hits": {
+    "thump": {
+      "start": 1911801,
+      "length": 19845
+    },
+    "metalA": {
+      "start": 1935174,
+      "length": 24035
+    },
+    "metalB": {
+      "start": 1962737,
+      "length": 15656
+    },
+    "crash": {
+      "start": 1981921,
+      "length": 54243
+    },
+    "debris": {
+      "start": 2039692,
+      "length": 45423
+    },
+    "cone": {
+      "start": 2088643,
+      "length": 5292
+    }
+  }
+}

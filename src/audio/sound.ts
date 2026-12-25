@@ -1,32 +1,40 @@
 import { clamp, type CarSnapshot } from '../contracts';
-import { LOOP_RATE, LOOP_RPMS, renderEngineLoop, type EngineLoop } from './engine-loops';
+import { loadSoundBank, type EngineLoop, type HitName, type SoundBank } from './bank';
 
 interface Band {
   tone: BiquadFilterNode;
   gain: GainNode;
 }
 
+interface Layer {
+  loops: EngineLoop[];
+  gains: GainNode[];
+  weight: Float32Array;
+}
+
+export const SOUND_CREDITS =
+  'Motor: "Import car revs on Chassis Dyno with Turbo", de editboy23 (CC0), e "Toyota Altezza Lexus IS200 1G-FE", de qopsinonstudios (CC BY 4.0), cortadas, filtradas e com ruído reduzido. Batidas: squareal, RyanKingArt e SamsterBirdies (CC0). Todas de freesound.org. Pneu, turbo e vento são sintetizados.';
+
 /**
- * Som sintetizado, sem arquivos: motor 6 em linha com turbo, pneu e vento.
+ * Motor e batidas vêm de gravações reais; pneu, turbo e vento são sintetizados.
  * Só começa após um gesto do jogador. O turbo é enfeite sonoro: a física não simula o atraso dele.
  */
 export class CarSound {
-  private loops: { on: EngineLoop; off: EngineLoop }[] | null = null;
+  /** Trechos prontos; `null` até `prepare()` terminar. */
+  bank: SoundBank | null = null;
+  private clips = new Map<HitName, AudioBuffer>();
   private ctx: BaseAudioContext | null = null;
   private master!: GainNode;
   private rpm!: ConstantSourceNode;
-  private onGain: GainNode[] = [];
-  private offGain: GainNode[] = [];
-  private readonly weight = new Float32Array(LOOP_RPMS.length);
+  private layers: Layer[] = [];
   private onBus!: GainNode;
   private offBus!: GainNode;
   private engineBus!: GainNode;
-  private whistle!: OscillatorNode;
-  private whistleGain!: GainNode;
   private spool!: Band;
   private valve!: Band;
   private flutter!: GainNode;
   private crackle!: Band;
+  private scrape!: Band;
   private squeal!: Band;
   private roar!: Band;
   private wind!: Band;
@@ -37,10 +45,12 @@ export class CarSound {
   private lastVent = -1;
   private overrun = 0;
   private nextPop = 0;
+  private hits = 0;
+  private lastHit = -1;
 
-  /** Calcula os trechos do motor. Chamar durante o carregamento. */
-  prepare(): void {
-    this.loops ??= LOOP_RPMS.map((r) => ({ on: renderEngineLoop(r, 1), off: renderEngineLoop(r, 0) }));
+  /** Baixa e decodifica as gravações. Chamar durante o carregamento. */
+  async prepare(): Promise<void> {
+    this.bank ??= await loadSoundBank();
   }
 
   /** `offline` serve para gravar o som sem alto-falante. */
@@ -49,7 +59,8 @@ export class CarSound {
       if (this.ctx instanceof AudioContext) void this.ctx.resume();
       return;
     }
-    this.prepare();
+    if (!this.bank) return;
+    const bank = this.bank;
     // No iPhone, sem isto a chave de silêncio também cala o jogo
     const session = (navigator as { audioSession?: { type: string } }).audioSession;
     if (session && !offline) session.type = 'playback';
@@ -69,12 +80,15 @@ export class CarSound {
 
     // Uma única fonte comanda a rotação de todos os trechos, que assim ficam em fase
     this.rpm = ctx.createConstantSource();
-    this.rpm.offset.value = LOOP_RPMS[0];
+    this.rpm.offset.value = 1000;
+    const buffer = (samples: Float32Array): AudioBuffer => {
+      const b = ctx.createBuffer(1, samples.length, bank.rate);
+      b.getChannelData(0).set(samples);
+      return b;
+    };
     const play = (loop: EngineLoop, bus: GainNode): GainNode => {
-      const buffer = ctx.createBuffer(1, loop.samples.length, LOOP_RATE);
-      buffer.getChannelData(0).set(loop.samples);
       const source = ctx.createBufferSource();
-      source.buffer = buffer;
+      source.buffer = buffer(loop.samples);
       source.loop = true;
       source.playbackRate.value = 0;
       const ratio = ctx.createGain();
@@ -85,17 +99,23 @@ export class CarSound {
       source.start();
       return g;
     };
-    for (const { on, off } of this.loops!) {
-      this.onGain.push(play(on, this.onBus));
-      this.offGain.push(play(off, this.offBus));
-    }
+    for (const [loops, bus] of [
+      [bank.on, this.onBus],
+      [bank.off, this.offBus],
+    ] as const)
+      this.layers.push({
+        loops,
+        gains: loops.map((l) => play(l, bus)),
+        weight: new Float32Array(loops.length),
+      });
+    for (const [name, samples] of Object.entries(bank.hits)) this.clips.set(name as HitName, buffer(samples));
     this.rpm.start();
 
-    const buffer = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
-    const data = buffer.getChannelData(0);
+    const hiss = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+    const data = hiss.getChannelData(0);
     for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
     const noise = ctx.createBufferSource();
-    noise.buffer = buffer;
+    noise.buffer = hiss;
     noise.loop = true;
     noise.start();
     const band = (type: BiquadFilterType, freq: number, q: number, to: AudioNode = this.master): Band => {
@@ -110,17 +130,13 @@ export class CarSound {
     this.squeal = band('bandpass', 900, 7);
     this.roar = band('bandpass', 320, 0.8);
     this.wind = band('lowpass', 500, 0.5);
-    this.crackle = band('bandpass', 420, 0.7);
+    this.crackle = band('bandpass', 260, 0.7);
+    this.scrape = band('bandpass', 1400, 1.4);
 
-    this.whistleGain = gainNode(0, this.master);
-    this.whistle = ctx.createOscillator();
-    this.whistle.frequency.value = 2000;
-    this.whistle.connect(this.whistleGain);
-    this.whistle.start();
-    this.spool = band('bandpass', 2000, 9);
+    this.spool = band('bandpass', 2000, 5);
     // Ao soltar o acelerador, o ar volta pelo compressor em golpes
     this.flutter = gainNode(0.5, this.master);
-    this.valve = band('bandpass', 2400, 1.1, this.flutter);
+    this.valve = band('bandpass', 1700, 0.9, this.flutter);
   }
 
   setVolume(v: number): void {
@@ -138,30 +154,18 @@ export class CarSound {
     ease(this.master.gain, active ? this.volume * 0.8 : 0, 0.08);
 
     const throttle = s.limiter ? 0 : s.input.throttle;
-    const rev = clamp((s.rpm - LOOP_RPMS[0]) / 6300, 0, 1);
+    const rev = clamp((s.rpm - 900) / 6300, 0, 1);
     ease(this.rpm.offset, clamp(s.rpm, 700, 8200), 0.02);
-    for (let i = 0; i < LOOP_RPMS.length; i++) {
-      const below = i > 0 ? (s.rpm - LOOP_RPMS[i - 1]) / (LOOP_RPMS[i] - LOOP_RPMS[i - 1]) : 1;
-      const above =
-        i < LOOP_RPMS.length - 1 ? (LOOP_RPMS[i + 1] - s.rpm) / (LOOP_RPMS[i + 1] - LOOP_RPMS[i]) : 1;
-      const w = clamp(Math.min(below, above), 0, 1);
-      if (w === 0 && this.weight[i] === 0) continue;
-      this.weight[i] = w;
-      ease(this.onGain[i].gain, w, 0.02);
-      ease(this.offGain[i].gain, w, 0.02);
-    }
+    for (const l of this.layers) this.blend(l, s.rpm, t);
     ease(this.onBus.gain, throttle, 0.035);
-    ease(this.offBus.gain, (1 - throttle) * 0.62, 0.05);
-    ease(this.engineBus.gain, 0.55 + 0.6 * rev, 0.05);
+    ease(this.offBus.gain, (1 - throttle) * 0.5, 0.05);
+    ease(this.engineBus.gain, 0.36 + 0.34 * rev, 0.05);
 
     // Turbo: enche com carga e rotação, esvazia ao soltar
     const target = throttle * clamp((s.rpm - 1800) / 2600, 0, 1);
     this.boost += (target - this.boost) * (1 - Math.exp(-dt / (target > this.boost ? 0.45 : 0.22)));
-    const shaft = 2300 + 5200 * this.boost;
-    ease(this.whistle.frequency, shaft, 0.05);
-    ease(this.whistleGain.gain, 0.024 * this.boost ** 1.5, 0.05);
-    ease(this.spool.tone.frequency, shaft, 0.05);
-    ease(this.spool.gain.gain, 0.2 * this.boost ** 1.5, 0.05);
+    ease(this.spool.tone.frequency, 1500 + 2600 * this.boost, 0.05);
+    ease(this.spool.gain.gain, 0.06 * this.boost ** 1.5, 0.05);
 
     const lifted = this.lastThrottle > 0.6 && s.input.throttle < 0.25;
     if (s.input.throttle > 0.6 || lifted) this.lastThrottle = s.input.throttle;
@@ -179,10 +183,57 @@ export class CarSound {
         clamp((w.peakUse - 0.9) / 1.5, 0, 1) * clamp(w.slipSpeed / 7, 0, 1) * clamp(w.load / 4000, 0, 1.3);
       slip = Math.max(slip, over);
     }
-    ease(this.squeal.gain.gain, slip * 0.75, 0.05);
-    ease(this.squeal.tone.frequency, 720 + 420 * clamp(s.speed / 25, 0, 1) + 160 * slip, 0.08);
-    ease(this.roar.gain.gain, slip * 0.45 + clamp(s.speed / 60, 0, 0.35), 0.06);
+    ease(this.squeal.gain.gain, slip * 0.3, 0.05);
+    ease(this.squeal.tone.frequency, 600 + 300 * clamp(s.speed / 25, 0, 1) + 120 * slip, 0.08);
+    ease(this.roar.gain.gain, slip * 0.4 + clamp(s.speed / 60, 0, 0.35), 0.06);
     ease(this.wind.gain.gain, clamp((s.speed / 50) ** 2, 0, 1) * 0.4, 0.2);
+
+    // A lataria pula no muro: o raspão falha em vez de chiar contínuo
+    const drag = clamp(s.body.scrape / 14, 0, 1);
+    ease(this.scrape.gain.gain, drag > 0.05 ? drag * (0.5 + 0.9 * Math.random()) : 0, 0.025);
+    ease(this.scrape.tone.frequency, 900 + 1300 * drag, 0.05);
+    if (s.body.hits < this.hits) this.hits = 0;
+    if (s.body.hits > this.hits && active) this.crash(t, s.body.hitSpeed, s.body.hitCone);
+    this.hits = s.body.hits;
+  }
+
+  /** Mistura os dois trechos vizinhos da rotação atual. */
+  private blend({ loops, gains, weight }: Layer, rpm: number, t: number): void {
+    const last = loops.length - 1;
+    const at = clamp(rpm, loops[0].rpm, loops[last].rpm);
+    for (let i = 0; i <= last; i++) {
+      const below = i > 0 ? (at - loops[i - 1].rpm) / (loops[i].rpm - loops[i - 1].rpm) : 1;
+      const above = i < last ? (loops[i + 1].rpm - at) / (loops[i + 1].rpm - loops[i].rpm) : 1;
+      const w = clamp(Math.min(below, above), 0, 1) ** 0.75;
+      if (w === 0 && weight[i] === 0) continue;
+      weight[i] = w;
+      gains[i].gain.setTargetAtTime(w, t, 0.02);
+    }
+  }
+
+  /** `speed` em m/s. Batida fraca é só lataria; a forte soma peso e estilhaço. */
+  private crash(t: number, speed: number, cone: boolean): void {
+    if (t - this.lastHit < 0.06) return;
+    this.lastHit = t;
+    if (cone) {
+      this.shot('cone', t, 0.35 + 0.5 * clamp(speed / 20, 0, 1));
+      return;
+    }
+    const force = clamp(speed / 14, 0, 1);
+    this.shot('thump', t, 0.35 + 1.1 * force);
+    this.shot(Math.random() < 0.5 ? 'metalA' : 'metalB', t, 0.25 + 0.75 * force);
+    if (force > 0.25) this.shot('crash', t, 1.1 * force);
+    if (force > 0.5) this.shot('debris', t + 0.09, 0.45 * force);
+  }
+
+  private shot(name: HitName, at: number, level: number): void {
+    const source = this.ctx!.createBufferSource();
+    source.buffer = this.clips.get(name)!;
+    source.playbackRate.value = 0.9 + 0.2 * Math.random();
+    const g = this.ctx!.createGain();
+    g.gain.value = level;
+    source.connect(g).connect(this.master);
+    source.start(at);
   }
 
   /** "Stututu": golpes de ar cada vez mais lentos e fracos. */
@@ -199,10 +250,10 @@ export class CarSound {
     const g = this.valve.gain.gain;
     g.cancelScheduledValues(t);
     g.setValueAtTime(0, t);
-    g.linearRampToValueAtTime(0.75 * boost, t + 0.02);
+    g.linearRampToValueAtTime(0.4 * boost, t + 0.02);
     g.setTargetAtTime(0, t + 0.12, 0.12);
-    this.valve.tone.frequency.setValueAtTime(3100, t);
-    this.valve.tone.frequency.setTargetAtTime(1500, t, 0.18);
+    this.valve.tone.frequency.setValueAtTime(2200, t);
+    this.valve.tone.frequency.setTargetAtTime(1100, t, 0.18);
   }
 
   /** Estalo no escape logo depois de soltar o acelerador em giro alto. */

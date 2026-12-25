@@ -3,15 +3,15 @@
 Atualizado em 2026-12-25. Leia isto primeiro ao retomar o trabalho em outra sessão.
 
 ## Situação
-**Fase 1 pronta. Parado no GATE 2, à espera de o dono jogar e escrever "APROVADO".** Gate 1 aprovado em 2026-12-25, com os nomes e a paleta de `ART_DIRECTION.md`.
+**Fase 2 em andamento.** Gate 1 e Gate 2 aprovados em 2026-12-25. O Gate 2 veio com duas correções, já feitas: motor mais encorpado e som de batida.
 
 | Fase | Estado |
 |---|---|
 | 0. Discovery e spikes | Concluída |
 | GATE 1 | Aprovado em 2026-12-25 |
-| 1. Fatia vertical | Concluída, com sensação e FPS por validar |
-| **GATE 2: dono joga** | **Aguardando** |
-| 2. Frentes paralelas | Não iniciada |
+| 1. Fatia vertical | Concluída; no iPhone do dono abriu, rodou bem e o drift saiu com ajudas |
+| GATE 2: dono joga | Aprovado em 2026-12-25, com ajustes de som |
+| 2. Frentes paralelas | **Em andamento** |
 | GATE 3: playtest completo | n/a |
 | 3. Acabamento | Não iniciada |
 
@@ -55,16 +55,16 @@ Ordem de integração: A1, A2, A5, A3, A4. Todos os testes rodam após cada merg
 - [ ] TODO-V3: dirigir no Pátio da Salina e dizer o que achou. Sensação só vale por playtest.
 - [ ] TODO-V4: testar o teclado: seta + espaço + W ao mesmo tempo.
 - [ ] TODO-V5: `Ctrl+W` em tela cheia fecha a aba?
-- [ ] TODO-V6: ouvir o motor e os pneus sintetizados. **Ninguém ouviu ainda**: o container não tem áudio.
+- [x] TODO-V6: motor sintetizado ouvido pelo dono e reprovado; trocado por gravação. O pneu segue sintetizado.
 - [ ] TODO-V7: enjoo e leitura do ângulo com câmera em 40, 60 e 80%.
 
-- [ ] TODO-V9: ouvir o motor novo e dizer se lembra um 6 em linha japonês com turbo.
+- [ ] TODO-V9: ouvir o motor gravado e as batidas e dizer se agora parece potente. O sintetizado foi reprovado em 2026-12-25 (fino e artificial).
 
 ### Pela equipe
 - [x] TODO-E12: carro JDM conferido, limpo de marcas e no jogo.
-- [ ] TODO-V10: testar no iPhone: abre, tem som, dá para fazer drift com os botões, em pé e deitado, e se roda liso. Só foi testado em iPhone emulado, sem placa de vídeo.
+- [x] TODO-V10: iPhone testado pelo dono em 2026-12-25: abriu, rodou bem, drift com ajudas. Era para conferir: abre, tem som, dá para fazer drift com os botões, em pé e deitado, e se roda liso. Só foi testado em iPhone emulado, sem placa de vídeo.
 - [ ] TODO-E13: **trocar por uma versão melhor do carro**, com o glTF de 309 MB baixado no PC do dono. Colocar o arquivo na pasta do projeto, fora do Git, e adaptar `tools/car-jdm/`.
-- [ ] TODO-E14: trocar ou reforçar o motor sintetizado com gravação CC0 ou CC-BY de 6 em linha, se aparecer uma. Candidato: pacote CC0 da muted.io, se o dono baixar e houver um 6 em linha nele.
+- [x] TODO-E14: motor trocado por gravação CC0 de um 6 em linha turbo (`ASSETS_LICENSES.md`, som-01).
 - [ ] TODO-E1: licenças. ambientCG e Kenney já conferidos na origem; Poly Haven com autor, data e tamanho conferidos. Faltam a página de licença do Poly Haven, os sons (Freesound, OpenGameArt) e tudo do Sketchfab. Ver `discovery/assets.md`, seção 12.
 - [x] TODO-E2: entardecer seco feito no pátio. Falta a avaliação do dono.
 - [ ] TODO-E3: abrir as fontes técnicas de setup e de equilíbrio de drift. A rede bloqueou a maioria.
