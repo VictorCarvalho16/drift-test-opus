@@ -11,6 +11,7 @@ import numpy as np
 
 SR = 44100
 LOOP_SECONDS = 1.5
+LOW_SECONDS = 2.6  # em giro baixo cabem poucos ciclos por segundo: trecho maior para não soar repetido
 MARGIN = 0.08  # sobra em volta de cada trecho, para o corte tolerar o atraso do decodificador
 rng = np.random.default_rng(6)
 
@@ -117,14 +118,17 @@ def shape(x, rpm, on):
     return np.fft.irfft(np.fft.rfft(x) * gain, n)
 
 
-def make(name, x, tr, rpm, half, on, noise, grain):
+def make(name, x, tr, rpm, half, on, noise, grain, span=None):
     idx, phase = tr
     speed = np.gradient(phase) * SR * 20  # rpm = explosões/s * 60 / 3
     speed = np.convolve(np.pad(speed, 1000, mode="edge"), np.ones(2001) / 2001, "valid")
     mid = idx[np.argmin(np.abs(speed - rpm))]
-    count = round(LOOP_SECONDS * rpm / 120)
+    count = round((LOW_SECONDS if rpm < 2000 else LOOP_SECONDS) * rpm / 120)
     size = round(SR * 120 / rpm)
-    c = cycles(x, idx, phase, mid - half * SR, mid + half * SR, size)
+    if span:  # trecho de rotação quase fixa: aproveita todos os ciclos dele
+        c = cycles(x, idx, phase, span[0] * SR, span[1] * SR, size)
+    else:
+        c = cycles(x, idx, phase, mid - half * SR, mid + half * SR, size)
     c = c / np.sqrt((c**2).mean(1, keepdims=True))
     y = shape(loop(clean(c, noise), count, grain), rpm, on)
     y /= np.sqrt((y**2).mean())
@@ -134,6 +138,43 @@ def make(name, x, tr, rpm, half, on, noise, grain):
     y -= y.mean()
     y /= np.sqrt((y**2).mean())
     return {"name": name, "on": on, "rpm": 120 * SR / size, "size": size, "x": y, "cycles": len(c)}
+
+
+GRID = 2 ** np.arange(np.log2(40), np.log2(9000), 1 / 12)
+
+
+def tone(x):
+    """Timbre em dB: energia por oitava, alisada para não depender de onde caem as notas do motor."""
+    p = np.abs(np.fft.rfft(x)) ** 2
+    f = np.fft.rfftfreq(len(x), 1 / SR)
+    keep = (f > 25) & (f < 14000)
+    p, o = p[keep] / p[keep].sum(), np.log2(f[keep])
+    return np.array([10 * np.log10((p * np.exp(-0.5 * ((o - np.log2(g)) / 0.4) ** 2)).sum() + 1e-9) for g in GRID])
+
+
+def match(low, model, dull):
+    """Dá aos trechos de giro baixo o timbre dos de giro médio, para a troca de gravação não ser ouvida.
+
+    Abaixo da nota mais grave dos modelos não há o que copiar: ali o timbre fica plano e cai no subgrave.
+    """
+    goal = np.mean([tone(l["x"]) for l in model], axis=0)
+    floor = min(l["rpm"] for l in model) / 20
+    flat = goal[np.argmin(np.abs(GRID - floor * 1.2))]
+    goal = np.where(GRID < floor * 1.2, flat - 12 * np.maximum(0, np.log2(85 / GRID)), goal)
+    for l in low:
+        # Quanto mais devagar, mais abafado: o motor real também clareia ao subir de giro
+        want = goal - dull * np.log2(model[0]["rpm"] / l["rpm"]) * np.maximum(0, np.log2(GRID / 300))
+        for _ in range(8):
+            gap = want - tone(l["x"])
+            gap = np.clip(gap - np.average(gap, weights=10 ** (want / 10)), -24, 24)
+            f = np.fft.rfftfreq(len(l["x"]), 1 / SR)
+            db = np.interp(np.log2(np.maximum(f, 1)), np.log2(GRID), gap)
+            l["x"] = np.fft.irfft(np.fft.rfft(l["x"]) * 10 ** (db / 20), len(l["x"]))
+            l["x"] /= np.sqrt((l["x"] ** 2).mean())
+            # Marcha lenta tem picos altos: sem contê-los, o volume do motor inteiro teria de baixar
+            l["x"] = np.tanh(l["x"] / 2) * 2
+            l["x"] -= l["x"].mean()
+            l["x"] /= np.sqrt((l["x"] ** 2).mean())
 
 
 def align(loops):
@@ -207,16 +248,22 @@ def main():
         [25.74, 26.1, 26.57, 27.28, 27.99, 28.46, 29.1], [418, 368, 320, 253, 187, 147, 107]))
     blip = track(supra, 2.15, 4.1, 107)
     idle = track(is200, 4.2, 8.0, 63, 60)
-    rise = track(is200, 1.45, 2.05, 60, 400)
-    fall = track(is200, 2.25, 3.4, 118, 400)
-    for n, t in (("pull", pull), ("lift", lift), ("blip", blip), ("idle", idle), ("rise", rise), ("fall", fall)):
+    for n, t in (("pull", pull), ("lift", lift), ("blip", blip), ("idle", idle)):
         r = np.gradient(t[1]) * SR * 20
         print(f"{n}: {np.median(r[:3000]):.0f} -> {np.median(r[-3000:]):.0f} rpm")
-    on = [make("rise", is200, rise, 1250, 0.22, True, 0.6, 4), make("rise", is200, rise, 1800, 0.16, True, 0.6, 4)]
-    on += [make("blip", supra, blip, r, 0.3, True, 0.7, 6) for r in (2300, 2800)]
-    on += [make("pull", supra, pull, r, 0.7, True, 0.7, 12) for r in range(3300, 8301, 500)]
-    off = [make("idle", is200, idle, 1200, 1.7, False, 0.7, 6), make("fall", is200, fall, 1800, 0.2, False, 0.6, 4)]
-    off += [make("lift", supra, lift, r, 0.22, False, 0.25, 7) for r in range(2700, 8301, 700)]
+    # O carro com turbo não foi gravado abaixo de 2.200 rpm: dali para baixo, a marcha lenta do outro 6 em linha
+    steady = (2.2, 3.35)
+    low_on = [make("idle", is200, idle, r, 0, True, 0.6, 7, (4.3, 7.9)) for r in (900, 1300)]
+    low_on += [make("blip", supra, blip, r, 0, True, 0.5, 7, steady) for r in (1800, 2300)]
+    low_on += [make("blip", supra, blip, 2800, 0.3, True, 0.5, 6)]
+    on = [make("pull", supra, pull, r, 0.7, True, 0.7, 12) for r in range(3300, 8301, 500)]
+    match(low_on, on[:4], 1.5)
+    on = low_on + on
+    low_off = [make("idle", is200, idle, r, 0, False, 0.6, 7, (4.3, 7.9)) for r in (900, 1300)]
+    low_off += [make("blip", supra, blip, 1900, 0, False, 0.3, 7, steady)]
+    off = [make("lift", supra, lift, r, 0.22, False, 0.25, 7) for r in range(2700, 8301, 700)]
+    match(low_off + off[:1], off[1:5], 0.5)
+    off = low_off + off
     align(on)
     align(off + [on[-1]])
     clip = np.zeros(int(0.2 * SR))

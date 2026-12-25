@@ -3,194 +3,206 @@
   "loops": [
     {
       "on": true,
-      "rpm": 1249.882,
+      "rpm": 900.0,
       "start": 12348,
-      "length": 67744
+      "length": 117600
+    },
+    {
+      "on": true,
+      "rpm": 1299.926,
+      "start": 137004,
+      "length": 113988
     },
     {
       "on": true,
       "rpm": 1800.0,
-      "start": 87148,
-      "length": 64680
+      "start": 258048,
+      "length": 114660
     },
     {
       "on": true,
       "rpm": 2299.87,
-      "start": 158884,
+      "start": 379764,
       "length": 66729
     },
     {
       "on": true,
       "rpm": 2800.0,
-      "start": 232669,
+      "start": 453549,
       "length": 66150
     },
     {
       "on": true,
       "rpm": 3299.252,
-      "start": 305875,
+      "start": 526755,
       "length": 65764
     },
     {
       "on": true,
       "rpm": 3798.995,
-      "start": 378695,
+      "start": 599575,
       "length": 66864
     },
     {
       "on": true,
       "rpm": 4298.944,
-      "start": 452615,
+      "start": 673495,
       "length": 66474
     },
     {
       "on": true,
       "rpm": 4802.178,
-      "start": 526145,
+      "start": 747025,
       "length": 66120
     },
     {
       "on": true,
       "rpm": 5302.605,
-      "start": 599321,
+      "start": 820201,
       "length": 65868
     },
     {
       "on": true,
       "rpm": 5802.632,
-      "start": 672245,
+      "start": 893125,
       "length": 65664
     },
     {
       "on": true,
       "rpm": 6300.0,
-      "start": 744965,
+      "start": 965845,
       "length": 66360
     },
     {
       "on": true,
       "rpm": 6802.057,
-      "start": 818381,
+      "start": 1039261,
       "length": 66130
     },
     {
       "on": true,
       "rpm": 7299.31,
-      "start": 891567,
+      "start": 1112447,
       "length": 65975
     },
     {
       "on": true,
       "rpm": 7805.31,
-      "start": 964598,
+      "start": 1185478,
       "length": 66444
     },
     {
       "on": true,
       "rpm": 8294.671,
-      "start": 1038098,
+      "start": 1258978,
       "length": 66352
     },
     {
       "on": false,
-      "rpm": 1200.0,
-      "start": 1111506,
-      "length": 66150
+      "rpm": 900.0,
+      "start": 1332386,
+      "length": 117600
     },
     {
       "on": false,
-      "rpm": 1800.0,
-      "start": 1184712,
-      "length": 64680
+      "rpm": 1299.926,
+      "start": 1457042,
+      "length": 113988
+    },
+    {
+      "on": false,
+      "rpm": 1900.18,
+      "start": 1578086,
+      "length": 114185
     },
     {
       "on": false,
       "rpm": 2700.0,
-      "start": 1256448,
+      "start": 1699327,
       "length": 66640
     },
     {
       "on": false,
       "rpm": 3401.028,
-      "start": 1330144,
+      "start": 1773023,
       "length": 65352
     },
     {
       "on": false,
       "rpm": 4099.148,
-      "start": 1402552,
+      "start": 1845431,
       "length": 65841
     },
     {
       "on": false,
       "rpm": 4802.178,
-      "start": 1475449,
+      "start": 1918328,
       "length": 66120
     },
     {
       "on": false,
       "rpm": 5501.04,
-      "start": 1548625,
+      "start": 1991504,
       "length": 66378
     },
     {
       "on": false,
       "rpm": 6196.721,
-      "start": 1622059,
+      "start": 2064938,
       "length": 66612
     },
     {
       "on": false,
       "rpm": 6899.609,
-      "start": 1695727,
+      "start": 2138606,
       "length": 65962
     },
     {
       "on": false,
       "rpm": 7603.448,
-      "start": 1768745,
+      "start": 2211624,
       "length": 66120
     },
     {
       "on": false,
       "rpm": 8294.671,
-      "start": 1841921,
+      "start": 2284800,
       "length": 66352
     }
   ],
   "hits": {
     "thump": {
-      "start": 1911801,
+      "start": 2354680,
       "length": 19845
     },
     "metalA": {
-      "start": 1935174,
+      "start": 2378053,
       "length": 24035
     },
     "metalB": {
-      "start": 1962737,
+      "start": 2405616,
       "length": 15656
     },
     "crash": {
-      "start": 1981921,
+      "start": 2424800,
       "length": 54243
     },
     "debris": {
-      "start": 2039692,
+      "start": 2482571,
       "length": 45423
     },
     "cone": {
-      "start": 2088643,
+      "start": 2531522,
       "length": 5292
     }
   },
   "surfaces": {
     "squeal": {
-      "start": 2100991,
+      "start": 2543870,
       "length": 264600
     },
     "water": {
-      "start": 2372647,
+      "start": 2815526,
       "length": 83790
     }
   }

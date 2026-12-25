@@ -191,7 +191,10 @@ export class CarSound {
 
     const throttle = s.limiter ? 0 : s.input.throttle;
     const rev = clamp((s.rpm - 900) / 6300, 0, 1);
-    ease(this.rpm.offset, clamp(s.rpm, 700, 8200), 0.02);
+    // Marcha lenta real nunca fica parada: oscila perto de 1%. É só som, o ponteiro e a física não mudam
+    const sway =
+      1 + 0.012 * clamp((1500 - s.rpm) / 500, 0, 1) * (Math.sin(t * 2.3) + 0.6 * Math.sin(t * 5.1));
+    ease(this.rpm.offset, clamp(s.rpm, 700, 8200) * sway, 0.02);
     for (const l of this.layers) this.blend(l, s.rpm, t);
     ease(this.onBus.gain, throttle, 0.035);
     ease(this.offBus.gain, (1 - throttle) * 0.5, 0.05);

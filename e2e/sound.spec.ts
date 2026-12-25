@@ -92,6 +92,38 @@ test('encorpado: em alto-falante de celular, o grosso do som com acelerador fica
   }
 });
 
+test('giro baixo: marcha lenta gravada, volume que não afunda na subida e ciclos variados', () => {
+  /** Nível em alto-falante pequeno, em dB: quase nada abaixo de 250 Hz. */
+  const level = (l: Loop): number => {
+    let power = 0;
+    for (let n = 1.5; (n * l.rpm) / 60 < 4000; n += 1.5)
+      power += order(l, n) ** 2 / (1 + (250 / ((n * l.rpm) / 60)) ** 6);
+    return 10 * Math.log10(power);
+  };
+  /** Quantos ciclos do motor diferem entre si: poucos soam como máquina batendo. */
+  const variety = (l: Loop): number => {
+    const size = Math.round((rate * 120) / l.rpm);
+    const kept: number[][] = [];
+    for (let at = 0; at + size <= l.samples.length; at += size) {
+      const c = l.samples.slice(at, at + size);
+      const norm = Math.hypot(...c);
+      const unit = c.map((x) => x / norm);
+      if (kept.every((k) => k.reduce((sum, x, i) => sum + x * unit[i], 0) < 0.995)) kept.push(unit);
+    }
+    return kept.length;
+  };
+  for (const on of [true, false]) {
+    const low = loops.filter((l) => l.on === on && l.rpm < 3500);
+    // A marcha lenta do jogo é 900 rpm: tocar um trecho mais rápido desacelerado engrossa e borra o som
+    expect(low[0].rpm).toBeLessThan(1000);
+    low.forEach((l, i) => {
+      const name = `${l.rpm} rpm, ${on ? 'com' : 'sem'} acelerador`;
+      expect(variety(l), name).toBeGreaterThanOrEqual(8);
+      if (i) expect(level(l), name).toBeGreaterThan(level(low[i - 1]) - 2);
+    });
+  }
+});
+
 test('batidas começam na hora, sem silêncio antes', () => {
   expect(Object.keys(hits).sort()).toEqual(['cone', 'crash', 'debris', 'metalA', 'metalB', 'thump']);
   for (const [name, x] of Object.entries(hits)) {
