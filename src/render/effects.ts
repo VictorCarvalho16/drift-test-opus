@@ -1,6 +1,7 @@
 import * as T from 'three/webgpu';
 import {
   attribute,
+  cameraPosition,
   color,
   instancedBufferAttribute,
   length,
@@ -50,6 +51,8 @@ export class Smoke {
     const height = place.y.add(uv().y.sub(0.5).mul(place.w));
     m.opacityNode = smoothstep(0.5, 0.05, length(uv().sub(0.5)))
       .mul(smoothstep(0, 0.55, height))
+      // e perto da câmera, para não esconder o carro que vem à frente dela
+      .mul(smoothstep(1.2, 5, cameraPosition.sub(place.xyz).length()))
       .mul(puff)
       .mul(look.x);
     this.mesh = new T.Mesh(new T.PlaneGeometry(1, 1), m);

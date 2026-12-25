@@ -160,6 +160,7 @@ const api = {
     return { ...view.memory, backend: view.backend };
   },
   draw,
+  /** `view().stats` só vale depois de um quadro de animação: o three zera a contagem ali. */
   view: () => view,
 };
 export type DevApi = typeof api;

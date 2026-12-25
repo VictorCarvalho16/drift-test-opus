@@ -1,5 +1,5 @@
 import * as T from 'three/webgpu';
-import { exp, float, max, positionWorld, texture, uniform, vec2, vec3 } from 'three/tsl';
+import { exp, max, positionWorld, texture, uniform, vec2 } from 'three/tsl';
 import type { Quality, Weather } from '../contracts';
 
 export type Float = T.Node<'float'>;
@@ -118,5 +118,3 @@ export function underCar(stage: Stage): Float {
   const inside = max(side, along).min(0);
   return out.add(inside).smoothstep(-0.35, 0.75).mul(0.8).add(0.2) as Float;
 }
-export const white = (): Vec3 => vec3(1, 1, 1);
-export const one = (): Float => float(1);

@@ -100,11 +100,13 @@ export class ChaseCamera {
       cam.lookAt(p.x, 0, p.z);
     } else if (this.mode === 'capo') {
       cam.up.set(0, 1, 0);
-      cam.position.copy(this.v.set(0, 0.62, 0.55).applyQuaternion(car.quaternion)).add(p);
+      // Em pé a tela mostra mais para baixo: avança e levanta o olhar, senão o motor cobre a pista
+      const tall = clamp((1 - cam.aspect) * 2, 0, 1);
+      cam.position.copy(this.v.set(0, 0.62, 0.55 + 0.45 * tall).applyQuaternion(car.quaternion)).add(p);
       const a = heading + this.offset * 0.65 + this.look + (back ? Math.PI : 0);
       this.target.set(
         cam.position.x + Math.sin(a) * 10,
-        cam.position.y - 0.6,
+        cam.position.y - 0.6 + 1.8 * tall,
         cam.position.z + Math.cos(a) * 10,
       );
       cam.lookAt(this.target);

@@ -24,7 +24,7 @@ const OUTLINE = /Livery|front_spoiler|Spoiler|Glass|bottom/;
 const BULBS = 2;
 const RED = new T.Color('#ff1c0c');
 const WHITE = new T.Color('#fff1dc');
-const HEADLIGHT = 110;
+const HEADLIGHT = 34;
 /** Brilho das lanternas: posição e freio. */
 const TAIL = 1.1;
 const BRAKE = 4;

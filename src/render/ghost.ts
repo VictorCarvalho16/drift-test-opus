@@ -20,6 +20,8 @@ export class Ghost {
     second.renderOrder = 7;
     // Transparentes vêm depois dos opacos: assim o fantasma não apaga o que está atrás dele
     depth.transparent = true;
+    // Sem isto o three desenha cada malha duas vezes, uma por face
+    depth.forceSinglePass = m.forceSinglePass = true;
     this.root.add(first, second);
     this.hide();
   }

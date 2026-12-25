@@ -261,8 +261,8 @@ export function createHills(stage: Stage, list: [number, number, number, number]
   // À noite sobram silhueta e casas acesas na encosta
   m.colorNode = stage.night ? forest.mul(0.22) : forest;
   if (stage.night) {
-    const grid = vec2(positionWorld.x.sub(positionWorld.z).mul(0.06), positionWorld.y.mul(0.11));
-    const spot = smoothstep(0.2, 0.06, length(fract(grid).sub(0.5)));
+    const grid = vec2(positionWorld.x.sub(positionWorld.z).mul(0.07), positionWorld.y.mul(0.1));
+    const spot = smoothstep(0.13, 0.03, length(fract(grid).sub(0.5)));
     const id = floor(grid);
     const on = step(0.8, hash(id.x.mul(31).add(id.y.mul(17)).add(9000)));
     const low = smoothstep(75, 15, positionWorld.y);
