@@ -20,5 +20,6 @@ Céu, piso, mar, prédios, galpões, contêineres, palmeiras, guindastes, farol,
 
 ## Avaliados e fora do jogo por enquanto
 - **Gravações de 2JZ e RB26**: só achamos pacotes pagos e mods de GTA. Nada foi baixado.
+- **[Performance Cars](https://muted.io/performance-cars), muted.io**: 68 gravações, CC0 segundo a página, que não diz quais carros são nem quem gravou. O pacote é baixado pelo Ko-fi. Só analisamos o gráfico da prévia de 53 s; nada entrou no jogo.
 - **ambientCG** (CC0 conferida na origem): os arquivos ficam em `acg-download.struffelproductions.com`, bloqueado na rede desta sessão. Nada foi baixado.
 - **Poly Haven**: a página de licença não foi conferida. Nada foi baixado.
