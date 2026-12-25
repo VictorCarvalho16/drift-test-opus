@@ -139,7 +139,7 @@ const api = {
     const shot = createSnapshot();
     other.read(shot);
     other.dispose();
-    view.showGhost(shot);
+    view.showGhost(shot, BASE_SETUP.frontWeight);
     draw();
   },
   async change(area: keyof typeof areas, weather: Weather) {

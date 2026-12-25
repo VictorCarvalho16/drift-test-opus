@@ -12,7 +12,7 @@ import {
 import { CarSound, SOUND_CREDITS } from '../audio';
 import { Input, type TapAction } from '../input';
 import { CAR_ASSET, GameView } from '../render';
-import { CAR, DriverAssist, DT, Simulation } from '../sim';
+import { CAR, cgHeight, DriverAssist, DT, Simulation } from '../sim';
 import { describeSetup, Hud, isTouch, renderMenu, TouchPad, type MenuActions, type MenuState } from '../ui';
 import '../ui/style.css';
 import { PATIO } from '../world';
@@ -90,7 +90,7 @@ async function boot(): Promise<void> {
       wheelRadius: CAR.wheelRadius,
       cgHeight: CAR.cgHeight,
     },
-    frontWeight: setup().frontWeight,
+    frontWeight: BASE_SETUP.frontWeight,
     ...(w > 0 && h > 0 ? { size: [w, h] as [number, number] } : {}),
   });
   const driver = new DriverAssist();
@@ -126,6 +126,7 @@ async function boot(): Promise<void> {
     sim.read(prev);
     sim.read(cur);
     acc = flipped = 0;
+    view.fit(setup().frontWeight, cgHeight(setup()));
     view.teleported(cur.heading);
     if (newRun) {
       cutSum = cutTime = 0;

@@ -38,7 +38,10 @@ interface Hub {
 
 /** Carro visual. Interpola entre dois estados da física e nunca escreve neles. */
 export class CarModel {
+  /** Centro de gravidade da física. */
   readonly root = new T.Group();
+  /** Tudo o que se vê. Desliza quando a distribuição de peso muda o centro de gravidade de lugar. */
+  private readonly frame = new T.Group();
   private readonly hubs: Hub[] = [];
   private readonly q2 = new T.Quaternion();
   private readonly euler = new T.Euler(0, 0, 0, 'YZX');
@@ -58,7 +61,14 @@ export class CarModel {
   /** Silhueta em uma malha só: carroceria simples e quatro cilindros no lugar das rodas. */
   outline!: T.BufferGeometry;
 
-  private constructor(private readonly dims: CarDims) {
+  private cg: number;
+
+  private constructor(
+    private readonly dims: CarDims,
+    private readonly frontWeight: number,
+  ) {
+    this.cg = dims.cgHeight;
+    this.root.add(this.frame);
     for (const x of [0.62, -0.62]) {
       const spot = new T.SpotLight('#ffe9c9', 0, 70, degToRad(17), 0.95, 0.5);
       spot.position.set(x, 0.12, 1.95);
@@ -66,7 +76,7 @@ export class CarModel {
       spot.layers.enable(LAYER.reflection);
       this.night.add(spot, spot.target);
     }
-    this.root.add(this.night);
+    this.frame.add(this.night);
     this.night.visible = false;
   }
 
@@ -74,7 +84,7 @@ export class CarModel {
     const gltf = await new GLTFLoader()
       .setMeshoptDecoder(MeshoptDecoder)
       .parseAsync(await fetchAsset(asset.url), '');
-    const model = new CarModel(dims);
+    const model = new CarModel(dims, frontWeight);
     const car = gltf.scene;
     car.traverse((o) => {
       const mesh = o as T.Mesh;
@@ -119,7 +129,7 @@ export class CarModel {
         (asset.staticWheelParts.test(part.name) ? fixed : spin).attach(part);
       holder.remove(steer);
       steer.scale.setScalar(wheelScale);
-      model.root.add(steer);
+      model.frame.add(steer);
       node.removeFromParent();
       model.hubs.push({ steer, spin, x: 0, z: 0 });
     });
@@ -127,8 +137,8 @@ export class CarModel {
     car.scale.set((dims.track / asset.track) * 1.02, wheelScale, sz);
     const zf = dims.wheelbase * (1 - frontWeight);
     car.position.set(0, -dims.cgHeight, zf - frontZ * sz);
-    model.root.add(car);
-    model.setBalance(frontWeight);
+    model.frame.add(car);
+    model.placeHubs();
     model.addProxies(car);
     return model;
   }
@@ -166,7 +176,7 @@ export class CarModel {
     const shade = new T.Mesh(this.outline, new T.MeshBasicMaterial());
     shade.castShadow = true;
     shade.layers.set(LAYER.shadow);
-    this.root.add(shade);
+    this.frame.add(shade);
     const rubber = new T.MeshStandardMaterial({ color: '#0c0c0d', roughness: 0.8 });
     for (const h of this.hubs) {
       const proxy = new T.Mesh(wheel, rubber);
@@ -234,12 +244,22 @@ export class CarModel {
     }
   }
 
-  private setBalance(frontWeight: number): void {
-    const zf = this.dims.wheelbase * (1 - frontWeight);
+  private placeHubs(): void {
+    const zf = this.dims.wheelbase * (1 - this.frontWeight);
     this.hubs.forEach((h, i) => {
       h.x = i % 2 === 0 ? this.dims.track / 2 : -this.dims.track / 2;
       h.z = i < 2 ? zf : zf - this.dims.wheelbase;
     });
+  }
+
+  /** Quanto a carroceria anda para a frente do centro de gravidade com esta distribuição de peso (m). */
+  shiftFor(frontWeight: number): number {
+    return this.dims.wheelbase * (this.frontWeight - frontWeight);
+  }
+  /** Acompanha o ajuste da física: peso na frente e altura do centro de gravidade. */
+  fit(frontWeight: number, cgHeight: number): void {
+    this.frame.position.z = this.shiftFor(frontWeight);
+    this.cg = cgHeight;
   }
 
   update(a: CarSnapshot, b: CarSnapshot, k: number): void {
@@ -260,7 +280,7 @@ export class CarModel {
       const w0 = a.wheels[i];
       const w1 = b.wheels[i];
       const travel = clamp(w0.travel + (w1.travel - w0.travel) * k, -0.09, 0.09);
-      h.steer.position.set(h.x, this.dims.wheelRadius - this.dims.cgHeight + travel, h.z);
+      h.steer.position.set(h.x, this.dims.wheelRadius - this.cg + travel, h.z);
       const side = i % 2 === 0 ? 1 : -1;
       // Topo para a esquerda = giro negativo em Z
       this.euler.set(0, w0.steer + (w1.steer - w0.steer) * k, -w1.camber * side);

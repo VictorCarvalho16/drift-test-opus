@@ -85,6 +85,7 @@ describe('gravador', () => {
   });
 });
 
+const median = (x: number[]): number => x.sort((a, b) => a - b)[x.length >> 1];
 test('um passo de modo, gravação e medição custa menos de 50 µs e não aloca por quadro', () => {
   // Telemetria real do piloto do círculo, repetida: é o caminho mais caro (drift, volta, pontos)
   const rig = drive(new CircleDemo({ done: false }, 30), {
@@ -113,11 +114,18 @@ test('um passo de modo, gravação e medição custa menos de 50 µs e não aloc
       }
     };
     for (let i = 0; i < 5; i++) play();
-    const heap = process.memoryUsage().heapUsed;
-    const start = performance.now();
-    for (let i = 0; i < 5; i++) play();
-    const micros = ((performance.now() - start) * 1000) / (5 * frames.length);
-    const bytes = (process.memoryUsage().heapUsed - heap) / (5 * frames.length);
+    // Mediana de 9 leituras: uma limpeza de memória do Node no meio estraga uma leitura, não a maioria
+    const times: number[] = [];
+    const sizes: number[] = [];
+    for (let i = 0; i < 9; i++) {
+      const heap = process.memoryUsage().heapUsed;
+      const start = performance.now();
+      play();
+      times.push(((performance.now() - start) * 1000) / frames.length);
+      sizes.push((process.memoryUsage().heapUsed - heap) / frames.length);
+    }
+    const micros = median(times);
+    const bytes = median(sizes);
     console.log(
       `${mode.view.mode} ${mode.view.mode === 'escola' ? mode.view.lesson.def.number : ''}: ${micros.toFixed(2)} µs, ${bytes.toFixed(0)} bytes por quadro`,
     );

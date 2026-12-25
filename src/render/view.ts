@@ -200,9 +200,14 @@ export class GameView {
     this.camera.snap(heading);
   }
 
+  /** Chamar sempre que o ajuste mudar: rodas no chão e carroceria no lugar. */
+  fit(frontWeight: number, cgHeight: number): void {
+    this.car.fit(frontWeight, cgHeight);
+  }
+
   /** Mostra um segundo carro translúcido neste estado, para a comparação A/B. */
-  showGhost(s: CarSnapshot): void {
-    this.ghost.show(s);
+  showGhost(s: CarSnapshot, frontWeight: number): void {
+    this.ghost.show(s, this.car.shiftFor(frontWeight));
   }
   hideGhost(): void {
     this.ghost.hide();

@@ -41,8 +41,8 @@ Fora desta fase, de propósito: telemetria gravada, explicações, comparação 
 | Agente | Pasta | Entrega | Depende de |
 |---|---|---|---|
 | A1 Física | `src/sim/` | Todos os parâmetros, molhado, testes causais | **Integrada em 2026-12-25** |
-| A2 Mundo | `src/render/`, `src/world/` | Circuito, climas, reflexos, presets | Gate 2 |
-| A3 Laboratório | `src/ui/` | Setup, telemetria, A/B, menus | Gate 2, A1 para faixas finais |
+| A2 Mundo | `src/render/`, `src/world/` | Circuito, climas, reflexos, presets | **Integrada em 2026-12-25** |
+| A3 Laboratório | `src/ui/`, e nesta fase `src/app/`, `src/input/` e `e2e/` | Setup, telemetria, A/B, menus e ligação no jogo | Em andamento |
 | A4 Escola | `src/coach/`, `src/modes/` | Lições, regras, pontuação, replay | **Integrada em 2026-12-25**; falta provar a lição 7 e o Desafio no circuito real |
 | A5 Áudio e assets | `src/audio/`, `public/assets/` | Motor, pneu, manifesto | Gate 2 |
 
