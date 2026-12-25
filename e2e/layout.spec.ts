@@ -50,3 +50,43 @@ test('janela de qualquer tamanho, sem toque: nenhum quadro do painel cobre outro
     await page.screenshot({ path: `test-results/painel-${width}.png` });
   }
 });
+
+test('menu: em nenhuma aba e nenhum tamanho algo sai pela lateral', async ({ page }) => {
+  await page.goto('/?w=160&h=90&sempausa');
+  await page.getByRole('button', { name: 'Entendi, vamos dirigir' }).click({ timeout: 60_000 });
+  await page.evaluate(() => {
+    const go = (_: unknown, raw: { throttle: number }): void => void (raw.throttle = 1);
+    (globalThis as unknown as { __jogo: { avancar(s: number, f: typeof go): void } }).__jogo.avancar(4, go);
+  });
+  await page.keyboard.press('Escape');
+  const small = [
+    [667, 330],
+    [750, 342],
+    [780, 340],
+    [844, 390],
+    [390, 844],
+    [320, 568],
+  ] as const;
+  for (const [width, height] of [...SIZES, ...small]) {
+    await page.setViewportSize({ width, height });
+    for (const name of ['Modos', 'Ajustes', 'Replay', 'Comparar', 'Ajudas', 'Opções']) {
+      await page.getByRole('tab', { name }).click();
+      const out = await page
+        .locator('.menu :is(button, h2, h3, p, input, select, table, svg):visible')
+        .evaluateAll((list) => {
+          const { left, right } = document.querySelector('.menu')!.getBoundingClientRect();
+          return list
+            .filter((e) => !e.closest('.scroll, .table'))
+            .map((e) => ({ r: e.getBoundingClientRect(), text: e.textContent.slice(0, 30) || e.tagName }))
+            .filter(({ r }) => r.width > 0 && (r.left < left - 1 || r.right > right + 1))
+            .map(({ text }) => text);
+        });
+      expect(out, `${width}×${height}, ${name}`).toEqual([]);
+      // Nome de aba não pode vazar do próprio botão
+      const wide = await page
+        .getByRole('tab')
+        .evaluateAll((list) => list.filter((e) => e.scrollWidth > e.clientWidth + 6).length);
+      expect(wide, `${width}×${height}, abas`).toBe(0);
+    }
+  }
+});

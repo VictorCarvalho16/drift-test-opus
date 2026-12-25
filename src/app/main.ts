@@ -240,6 +240,7 @@ async function boot(): Promise<void> {
     weather: session.place.weather,
     setup: setup(),
     assists: assists(),
+    lesson: session.place.mode === 'escola',
   });
 
   refresh = () => {
@@ -369,6 +370,8 @@ async function boot(): Promise<void> {
     hud.show(false);
     pad?.show(false);
     show(tab);
+    // Quem usa só o teclado continua da aba aberta
+    menuRoot.querySelector<HTMLElement>('[role=tab][aria-selected=true]')?.focus({ preventScroll: true });
   }
   function show(tab: Tab): void {
     if (tab !== menu.tab) {
@@ -490,6 +493,8 @@ async function boot(): Promise<void> {
     saved.assists = menu.assists;
     menu.preset = matchPreset();
     persist();
+    // O resumo e o corte medidos eram das ajudas antigas
+    session.clearSummary();
     // Pontos e recorde são por nível de ajuda
     if (session.challenge) {
       session.renewMode(bestOf(session.place));
@@ -826,6 +831,7 @@ async function boot(): Promise<void> {
   }
 
   let last = performance.now();
+  let idle = 0;
   let failed = false;
   function frame(now: number): void {
     if (failed) return;
@@ -851,8 +857,13 @@ async function boot(): Promise<void> {
       if (!replay.advance(dt)) paint();
       cursor.set(replay.time);
     }
+    // Com o menu aberto o carro está parado: dez quadros por segundo bastam e a placa descansa
+    idle = running || replay ? 0 : idle + real;
     if (bench?.wantsGpu) view.measureGpu(() => draw(dt), bench.gpuTime);
-    else draw(dt);
+    else if (idle === 0 || idle > 100) {
+      draw(dt);
+      idle = 0;
+    }
     if (running) {
       extra.abAt = ab.active && session.runs.event !== 'fora' ? (session.runs.section?.position ?? -1) : -1;
       hud.update(session.cur, session.active, session.driver.report, dt, session.mode.view, extra);

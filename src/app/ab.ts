@@ -12,6 +12,8 @@ export interface AbPlace {
   weather: Weather;
   setup: SetupParams;
   assists: AssistConfig;
+  /** Em uma lição, com o carro da lição: não entra na comparação. */
+  lesson?: boolean;
 }
 
 /** Comparação guiada: passadas com o ajuste A, uma mudança, passadas com o ajuste B. */
@@ -46,6 +48,8 @@ export class AbTest {
   blocked(now: AbPlace): string {
     const { home } = this;
     if (!home) return '';
+    if (now.lesson)
+      return 'Você está em uma lição, com o carro dela. Volte ao Treino Livre para continuar a comparação.';
     if (home.track.id !== now.track.id || home.weather !== now.weather)
       return `Esta comparação começou em outro lugar: ${this.where}. Volte para lá ou recomece do zero.`;
     if (!same(home.assists, now.assists))
@@ -62,7 +66,7 @@ export class AbTest {
 
   /** Guarda a passada do lado certo. Devolve o aviso para a tela; vazio quando não há comparação. */
   add(run: Run, now: AbPlace): string {
-    if (!this.home) return '';
+    if (!this.home || now.lesson) return '';
     const why = this.blocked(now);
     if (why) return `Passada fora da comparação. ${why}`;
     // Mudou o ajuste antes da primeira passada: este é o A
@@ -111,7 +115,7 @@ export class AbTest {
   }
   /** Linha curta para o painel durante a condução. */
   hint(now: AbPlace): string {
-    if (!this.home) return '';
+    if (!this.home || now.lesson) return '';
     if (this.blocked(now)) return 'Comparação A/B parada. Veja o motivo em Comparar.';
     const step = this.step(now.setup);
     if (step === 'a') return `Comparação: lado A, ${this.a.length} de ${MIN_RUNS} passadas`;

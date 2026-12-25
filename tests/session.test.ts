@@ -167,6 +167,13 @@ describe('comparação guiada e replay', () => {
     const early = ab.view(here()).result!;
     expect(early.ready).toBe(false);
     expect(early.missing).toBeTruthy();
+    // Uma volta com o carro de uma lição não mexe em nada
+    const lesson: AbPlace = { ...here(), setup: { ...BASE_SETUP, powerCv: 400 }, lesson: true };
+    expect(ab.add({ ...b[1], setup: lesson.setup }, lesson)).toBe('');
+    expect(ab.view(lesson)).toMatchObject({
+      b: { count: 1 },
+      blocked: expect.stringContaining('lição') as string,
+    });
     ab.add(b[1], here());
     ab.add(b[2], here());
     const view = ab.view(here());

@@ -62,6 +62,17 @@ const TABS: [Tab, string, string][] = [
   ],
 ];
 
+/** Setas passam de aba em aba, como em qualquer lista de abas. */
+function arrows(e: KeyboardEvent, a: MenuActions): void {
+  const by = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+  if (!by) return;
+  e.preventDefault();
+  const tabs = [...(e.currentTarget as HTMLElement).children] as HTMLElement[];
+  const next = (tabs.indexOf(document.activeElement as HTMLElement) + by + tabs.length) % tabs.length;
+  tabs[next].focus();
+  a.tab(TABS[next][0]);
+}
+
 function Menu(props: Props) {
   const { s, a } = props;
   if (s.screen === 'nenhuma') return null;
@@ -99,9 +110,15 @@ function Menu(props: Props) {
   return (
     <div class="sheet menu">
       <nav>
-        <div role="tablist" aria-label="Menu">
+        <div role="tablist" aria-label="Menu" onKeyDown={(e) => arrows(e, a)}>
           {TABS.map(([id, name, icon]) => (
-            <button key={id} role="tab" aria-selected={s.tab === id} onClick={() => a.tab(id)}>
+            <button
+              key={id}
+              role="tab"
+              aria-selected={s.tab === id}
+              tabIndex={s.tab === id ? 0 : -1}
+              onClick={() => a.tab(id)}
+            >
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d={icon} />
               </svg>

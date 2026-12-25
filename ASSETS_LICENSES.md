@@ -27,7 +27,7 @@ SHA-256 do `car.glb` do jogo: `16e989b64d92d82568d71117cfb9b8a2db11597e8337c29e4
 **Ressalvas do car-02:** a carroceria lembra um Toyota Supra, mesmo sem emblemas; o dono aceitou para uso local. Publicar exige rever isso. O arquivo não cita outro jogo como origem, mas a descrição da página no Sketchfab não foi conferida.
 
 ## Feito por código neste projeto
-Céu, piso, mar, prédios, galpões, contêineres, palmeiras, guindastes, farol, cones, fumaça, marcas de pneu e os sons de pneu, turbo, vento, raspão e cone. Nenhum arquivo de terceiros.
+Céu, piso, mar, prédios, galpões, contêineres, palmeiras, guindastes, farol, cones, fumaça, marcas de pneu e os sons de turbo, vento, mar, raspão e cone. Nenhum arquivo de terceiros.
 
 ## Avaliados e fora do jogo por enquanto
 - **Outras gravações de 2JZ e RB26**: pacotes pagos e mods de jogos. Nada foi baixado.

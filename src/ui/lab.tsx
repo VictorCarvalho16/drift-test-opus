@@ -59,6 +59,7 @@ const Facts = ({ feel, cost, range }: { feel: string; cost: string; range?: stri
 function Basic({ c, s, a }: Props & { c: BasicControl }) {
   const exact = basicStep(c, s.draft);
   const at = exact || nearestStep(c, s.draft);
+  const say = (s.place.weather === 'molhado' && c.wet) || c;
   const moved = c.touches.filter((id) => s.draft[id] !== s.applied[id]);
   return (
     <section class="param basic">
@@ -68,7 +69,7 @@ function Basic({ c, s, a }: Props & { c: BasicControl }) {
           <h3>{c.title}</h3>
           <output data-basic={c.id}>{exact ? `${exact} de 5` : 'Personalizado'}</output>
         </header>
-        <p class="phrase">{c.phrase}</p>
+        <p class="phrase">{say.phrase}</p>
         <input
           type="range"
           aria-label={c.title}
@@ -80,8 +81,8 @@ function Basic({ c, s, a }: Props & { c: BasicControl }) {
           onInput={(e) => a.draft(c.steps[Number(e.currentTarget.value) - 1])}
         />
         <div class="ends">
-          <span>{c.ends[0]}</span>
-          <span>{c.ends[1]}</span>
+          <span>{say.ends[0]}</span>
+          <span>{say.ends[1]}</span>
         </div>
         <p class="real">
           Muda no carro:{' '}
@@ -93,7 +94,7 @@ function Basic({ c, s, a }: Props & { c: BasicControl }) {
             </span>
           ))}
         </p>
-        <Facts feel={c.feel} cost={c.cost} />
+        <Facts feel={say.feel} cost={say.cost} />
         {moved.length > 0 && <Masks ids={c.masks} s={s} />}
       </div>
     </section>

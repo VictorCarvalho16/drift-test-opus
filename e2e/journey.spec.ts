@@ -250,6 +250,31 @@ test('o treinador leva ao instante do replay e mostra os números', async ({ pag
   await healthy(page, problems);
 });
 
+test('só com teclado: abre, anda pelas abas, muda ajuda, fecha; o corte medido some com a ajuda', async ({
+  page,
+}) => {
+  const problems = await open(page);
+  await start(page);
+  await circle(page, 15);
+  await page.keyboard.press('o');
+  const chosen = page.getByRole('tab', { selected: true });
+  await expect(chosen).toHaveText('Ajustes');
+  await expect(chosen).toBeFocused();
+  await expect(page.getByText(/cortaram em média/)).toBeVisible();
+  for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowRight');
+  await expect(chosen).toHaveText('Ajudas');
+  await expect(chosen).toBeFocused();
+  await page.getByRole('checkbox', { name: /ABS/ }).focus();
+  await page.keyboard.press('Space');
+  await page.getByRole('tab', { name: 'Ajustes' }).click();
+  await expect(page.getByText(/cortaram em média/)).toHaveCount(0);
+  await page.getByRole('tab', { name: 'Ajudas' }).click();
+  await page.getByRole('checkbox', { name: /ABS/ }).focus();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('tablist')).toHaveCount(0);
+  await healthy(page, problems);
+});
+
 test('importa, recusa texto inválido, guarda e apaga ajustes', async ({ page }) => {
   const problems = await open(page);
   await start(page);
@@ -275,6 +300,13 @@ test('importa, recusa texto inválido, guarda e apaga ajustes', async ({ page })
   await box.fill(text);
   await page.getByRole('button', { name: 'Importar texto' }).click();
   await expect(page.getByText(/“Meu ângulo” importado e guardado/)).toBeVisible();
+  // Nome longo sem espaço não alarga a tela
+  await page.setViewportSize({ width: 390, height: 640 });
+  await page.getByLabel('Nome do ajuste').fill('W'.repeat(60));
+  await page.getByRole('button', { name: 'Guardar o ajuste da tela' }).click();
+  await page.getByRole('button', { name: /Exportar WWW/ }).click();
+  const body = page.getByRole('tabpanel');
+  expect(await body.evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(1);
   await page.getByRole('button', { name: 'Aplicar e ir à largada' }).click();
   expect(await game(page, (g) => g.ajuste().powerCv)).toBe(JSON.parse(text).params.powerCv);
   await healthy(page, problems);

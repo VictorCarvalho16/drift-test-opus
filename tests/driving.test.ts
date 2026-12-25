@@ -10,8 +10,10 @@ import {
 } from '../src/contracts';
 import { DriverAssist, DT } from '../src/sim';
 import { alignGain } from '../src/sim/spec';
-import { initPhysics, keyboardPilot, makeSim, setupWith } from './helpers/drive';
+import { measureRun } from '../src/modes';
+import { flat, initPhysics, keyboardPilot, makeSim, setupWith } from './helpers/drive';
 import { driftCircle } from './helpers/maneuvers';
+import { drive, script } from './helpers/record';
 
 beforeAll(initPhysics);
 
@@ -156,6 +158,36 @@ test('ré: segurar o freio parado anda para trás, e acelerar volta a andar para
   );
   expect(fwd.s.forwardSpeed).toBeGreaterThan(5);
 });
+
+test.each([
+  ['iniciante', false],
+  ['intermediario', false],
+  ['simulacao', true],
+] as const)(
+  'freio apertado com o carro atravessado, no nível %s: não engata a ré andando',
+  (level, spins) => {
+    let real = 0;
+    let reverseAt = 0;
+    const keys = (t: number): Partial<RawControls> =>
+      t < 0.2 ? { throttle: 1 } : t < 1.3 ? { steer: 1, handbrake: 1 } : { steer: 1, brake: 1 };
+    // Câmbio automático em todos os níveis: era ele que engatava a ré e escondia a rodada
+    const rig = drive(
+      script(5, keys),
+      { assist: { ...ASSIST_PRESETS[level], autoGear: true }, speed: 14, gear: 2 },
+      ({ car }) => {
+        if (car.gear < 0) reverseAt ||= car.speed;
+        else if (car.speed > 2) {
+          // Ângulo entre a frente e a trajetória, sem usar o que o jogo informa
+          const d = car.heading - Math.atan2(car.velocity.x, car.velocity.z);
+          real = Math.max(real, Math.abs(radToDeg(Math.atan2(Math.sin(d), Math.cos(d)))));
+        }
+      },
+    );
+    expect(reverseAt).toBeLessThan(1.3);
+    expect(real > 100).toBe(spins);
+    expect(measureRun(rig.recorder.copy(), flat).spins).toBe(spins ? 1 : 0);
+  },
+);
 
 test('ABS evita travar as rodas; sem ele, elas travam', () => {
   const locked = (cfg: AssistConfig): boolean => {

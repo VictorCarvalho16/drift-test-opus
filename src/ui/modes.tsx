@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Weather } from '../contracts';
 import { nf } from './setup-info';
 import type { LessonState, MenuActions, MenuState } from './state';
@@ -19,9 +19,12 @@ const WEATHERS: { id: Weather; name: string; note: string }[] = [
 
 function Quiz({ l, a }: { l: LessonState; a: MenuActions }) {
   const q = l.quiz!;
+  const title = useRef<HTMLHeadingElement>(null);
+  // Os botões da pergunta respondida somem: o foco vai para a pergunta nova
+  useEffect(() => title.current?.focus({ preventScroll: true }), [q.index]);
   return (
     <section class="quiz">
-      <h3>
+      <h3 ref={title} tabIndex={-1}>
         Pergunta {q.index + 1} de {q.total}
       </h3>
       <p class="question">{q.text}</p>

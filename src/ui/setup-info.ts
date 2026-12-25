@@ -465,6 +465,8 @@ export interface BasicControl {
   cost: string;
   /** Nome de cada ponta. */
   ends: [string, string];
+  /** O que muda na descrição com a pista molhada. */
+  wet?: Pick<BasicControl, 'phrase' | 'feel' | 'cost' | 'ends'>;
   /** Desenho que o acompanha. */
   picture: ParamId;
   touches: readonly ParamId[];
@@ -498,6 +500,12 @@ export const BASICS: readonly BasicControl[] = [
     feel: 'Pouca aderência: a traseira solta fácil. Muita: precisa de mais motor para manter o drift.',
     cost: 'Pouca, o carro arranca pior. Muita, com pouca potência, o drift morre.',
     ends: ['Solta fácil', 'Gruda'],
+    wet: {
+      phrase: 'Na pista molhada, a ordem muda: o pneu que mais gruda no seco é o pior.',
+      feel: 'Posições 1 a 4: quase iguais. Posição 5, com pneu Semi-slick: a traseira solta com bem menos acelerador.',
+      cost: 'A posição 5 arranca pior e deixa menos margem no pedal.',
+      ends: ['Pneu de rua', 'Semi-slick'],
+    },
     picture: 'compoundRear',
     touches: ['compoundRear', 'pressureRear'],
     steps: [

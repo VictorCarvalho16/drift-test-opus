@@ -1,5 +1,13 @@
-import { describe, expect, test } from 'vitest';
-import { BASE_SETUP, RANGES, type ParamId, type SetupParams } from '../src/contracts';
+import { beforeAll, describe, expect, test } from 'vitest';
+import {
+  BASE_SETUP,
+  createSnapshot,
+  neutralInput,
+  RANGES,
+  type ParamId,
+  type SetupParams,
+  type Weather,
+} from '../src/contracts';
 import { SETUP_PRESETS } from '../src/sim';
 import {
   BASICS,
@@ -11,6 +19,9 @@ import {
   PARAMS,
   paramInfo,
 } from '../src/ui/setup-info';
+import { flat, initPhysics, makeSim } from './helpers/drive';
+
+beforeAll(initPhysics);
 
 const IDS = Object.keys(BASE_SETUP) as ParamId[];
 const at = (id: ParamId, v: number): SetupParams => ({ ...BASE_SETUP, [id]: v });
@@ -85,4 +96,31 @@ test('mudanças e resumo do ajuste', () => {
   for (const p of SETUP_PRESETS.filter((x) => x.id !== 'equilibrado'))
     expect(changesBetween(BASE_SETUP, p.params).length, p.name).toBeGreaterThan(0);
   expect(describeSetup({ ...BASE_SETUP, casterDeg: 5 })).toMatch(/mais 1 mudança$/);
+});
+
+describe('Aderência traseira no Básico: o texto segue o que a física faz', () => {
+  const grip = BASICS.find((c) => c.id === 'aderencia')!;
+  /** Acelerador (0 a 1), subindo devagar em curva, que faz as duas rodas de trás escorregarem. */
+  const slides = (p: Partial<SetupParams>, weather: Weather): number => {
+    const sim = makeSim(p, 9, 2, flat, weather);
+    const s = createSnapshot();
+    for (let i = 0; i < 960; i++) {
+      sim.step({ ...neutralInput(), gear: 2, throttle: i / 960, steer: 0.2 });
+      sim.read(s);
+      if (i > 60 && s.wheels[2].sliding && s.wheels[3].sliding) return i / 960;
+    }
+    return 1;
+  };
+  test('no seco, cada posição solta mais tarde que a anterior, ou igual', () => {
+    const at = grip.steps.map((p) => slides(p, 'seco'));
+    at.slice(1).forEach((x, i) => expect(x).toBeGreaterThanOrEqual(at[i] - 0.01));
+    expect(at[4]).toBeGreaterThan(at[0] + 0.05);
+  });
+  test('no molhado, a posição 5 solta antes de todas, e há um texto próprio', () => {
+    const at = grip.steps.map((p) => slides(p, 'molhado'));
+    const others = at.slice(0, 4);
+    expect(Math.max(...others) - Math.min(...others)).toBeLessThan(0.08);
+    expect(at[4]).toBeLessThan(Math.min(...others) - 0.08);
+    expect(grip.wet!.feel).toMatch(/Posição 5.*solta com bem menos acelerador/);
+  });
 });

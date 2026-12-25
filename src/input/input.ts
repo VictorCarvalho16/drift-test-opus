@@ -23,6 +23,9 @@ export const triggerCurve = (x: number): number =>
   clamp((x - TRIGGER_DEADZONE) / (0.98 - TRIGGER_DEADZONE), 0, 1);
 
 /** Lê teclado e gamepad e entrega o pedido do jogador. Não conhece a simulação. */
+/** Campos de texto. Caixas de seleção e controles deslizantes não prendem as teclas do menu. */
+const TYPING = 'textarea, input:not([type=range], [type=checkbox], [type=radio], [type=file])';
+
 export class Input {
   /** Enquanto falso, as teclas de dirigir são ignoradas e não bloqueiam a página. */
   driving = false;
@@ -85,8 +88,7 @@ export class Input {
       return;
     }
     // Digitando o nome de um ajuste
-    if (!this.driving && e.target instanceof Element && e.target.closest('input:not([type=range]), textarea'))
-      return;
+    if (!this.driving && e.target instanceof Element && e.target.closest(TYPING)) return;
     const action = this.codes.get(e.code);
     if (!pressed) this.down.delete(e.code);
     if (!action || e.ctrlKey || e.altKey || e.metaKey) return;

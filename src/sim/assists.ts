@@ -85,7 +85,9 @@ export class DriverAssist {
     let brake = clamp(raw.brake, 0, 1);
     this.shiftHold = Math.max(0, this.shiftHold - dt);
     if (cfg.autoGear) {
-      if (this.gear > 0 && brake > 0.1 && throttle < 0.1 && vx < 0.6) this.gear = -1;
+      // Pela velocidade total: atravessado ou de costas, o carro ainda anda, e a tecla de freio tem de frear
+      const stopped = car.speed < 1.2 && vx < 0.6;
+      if (this.gear > 0 && brake > 0.1 && throttle < 0.1 && stopped) this.gear = -1;
       else if (this.gear < 0 && throttle > 0.1 && brake < 0.1 && vx > -0.6) this.gear = 1;
       // Em ré, a tecla de freio acelera e a de acelerar freia
       if (this.gear < 0) [throttle, brake] = [brake, throttle];

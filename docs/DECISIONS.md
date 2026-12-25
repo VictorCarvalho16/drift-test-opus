@@ -55,6 +55,9 @@ Formato: decisão, motivo, alternativas. Mudança de contrato também entra aqui
 | 049 | Pneu com gravação real (canto no seco, água no molhado) no lugar do ruído sintético | Timbre real; volume calibrado para o motor seguir dominante no alto-falante do celular (34,9% da energia em 1–2 kHz no drift seco; com o pneu alto eram 49%) | Manter sintetizado | Em vigor; falta o dono ouvir |
 | 050 | Com o celular em pé, a câmera se afasta até 45% conforme o carro fica de lado | O carro saía da tela no drift | Reduzir o painel | Em vigor |
 | 051 | O crédito do som na tela usa o número da gravação e o autor, sem o título | O título cita marca real. A licença exige autor, licença e modificações; o título completo fica em `ASSETS_LICENSES.md` | Mostrar o título | Em vigor |
+| 052 | A ré do câmbio automático só entra abaixo de 1,2 m/s de velocidade total | Com o carro de costas, a velocidade para a frente é quase zero: a ré entrava a 38 km/h, a tecla de freio acelerava e a rodada não contava | Olhar só a velocidade para a frente | Em vigor |
+| 053 | No molhado, "Aderência traseira" do Básico tem texto próprio | O pneu que mais gruda no seco é o pior na água; medido em `tests/lab.test.ts` | Mudar as posições conforme o clima | Em vigor |
+| 054 | Com o menu aberto e sem replay, a cena é desenhada 10 vezes por segundo | O carro está parado e a placa trabalhava à toa | Parar de desenhar | Em vigor |
 
 ## Suposições em vigor
 Chrome no Windows; dono iniciante em drift; física realista com assistências ligadas; orçamento zero para assets.
