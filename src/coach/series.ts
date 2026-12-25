@@ -37,6 +37,7 @@ export class Series {
   readonly yaw: Float32Array;
   readonly course: Float32Array;
   readonly rpm: Float32Array;
+  readonly gear: Float32Array;
   /** O que o jogador pediu. */
   readonly gas: Float32Array;
   readonly key: Float32Array;
@@ -73,6 +74,7 @@ export class Series {
     this.yaw = col();
     this.course = col();
     this.rpm = col();
+    this.gear = col();
     this.gas = col();
     this.key = col();
     this.hand = col();
@@ -103,6 +105,7 @@ export class Series {
       this.yaw[i] = radToDeg(car.yawRate);
       this.course[i] = Math.atan2(car.velocity.x, car.velocity.z);
       this.rpm[i] = car.rpm;
+      this.gear[i] = f.car.gear;
       this.gas[i] = raw.throttle;
       this.key[i] = raw.steer;
       this.hand[i] = raw.handbrake;

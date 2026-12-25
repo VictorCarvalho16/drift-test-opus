@@ -476,6 +476,10 @@ export class Rules {
     return true;
   }
 
+  /** O drift acabou agora há pouco e a tecla continua apertada: é o resto dele, não uma entrada nova. */
+  private leftover(at: number): boolean {
+    return this.s.drifts.some((d) => d.to <= at && at - d.to < fr(2.5));
+  }
   /** R6 a R8: virou e acelerou, e a traseira não soltou. */
   private noStart(): void {
     const { s } = this;
@@ -500,6 +504,7 @@ export class Rules {
       if (a < 0 || i - a < fr(1.5)) continue;
       // Soltou logo depois: a tentativa deu certo
       if (s.drifts.some((d) => d.from >= a && d.from <= i + fr(1))) continue;
+      if (this.leftover(a)) continue;
       // Tentou o tranco ou o freio de mão agora há pouco: quem explica são R15, R16 e R19
       const other = (k: number): boolean => s.clutch[k] > 0.5 || s.hand[k] > 0.5;
       if (s.longest(a - fr(2), i + fr(0.1), other).length > 0) continue;
@@ -537,7 +542,8 @@ export class Rules {
       }
       const rpm = s.mean(s.rpm, full.end - fr(1), full.end);
       evidence.push({ label: 'Giro do motor', value: `${nf(rpm)} rpm` });
-      if (rpm < LIMIT.redRpm / 2)
+      // Em 2ª não há marcha menor que ajude a derrapar
+      if (rpm < LIMIT.redRpm / 2 && s.gear[a] > 2)
         this.add(
           1,
           'R7',
@@ -663,7 +669,7 @@ export class Rules {
       }
       const a = from;
       from = -1;
-      if (a < 0 || i - a < fr(0.4)) continue;
+      if (a < 0 || i - a < fr(0.4) || this.leftover(a)) continue;
       if (msToKmh(s.speed[a]) <= LIMIT.entry * 1.1) {
         // Só conta como tentativa de entrada: com acelerador e sem drift em seguida
         const tried = s.mean(s.gas, a, i) > 0.5 && !s.drifts.some((d) => d.from >= a && d.from < i + fr(1.5));
