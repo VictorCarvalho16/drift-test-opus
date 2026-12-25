@@ -8,6 +8,7 @@ import {
   type Pose,
   type SetupParams,
   type TrackDef,
+  type Weather,
 } from '../contracts';
 import { Car, GROUP_PROP, GROUP_WORLD } from './car';
 import { ContactReader } from './body-contact';
@@ -31,13 +32,20 @@ export class Simulation {
     pose: Pose = track.spawn,
     speed = 0,
     gear = 1,
+    weather: Weather = 'seco',
   ) {
     this.props = new Float32Array(track.cones.length * PROP_STRIDE);
-    this.reset(setup, pose, speed, gear);
+    this.reset(setup, pose, speed, gear, weather);
   }
 
   /** Recria o mundo do zero, para que nada do estado anterior influencie o próximo teste. */
-  reset(setup: SetupParams, pose: Pose = this.track.spawn, speed = 0, gear = 1): void {
+  reset(
+    setup: SetupParams,
+    pose: Pose = this.track.spawn,
+    speed = 0,
+    gear = 1,
+    weather: Weather = 'seco',
+  ): void {
     const R = this.rapier;
     if (this.world) this.world.free();
     const world = new R.World({ x: 0, y: -GRAVITY, z: 0 });
@@ -76,7 +84,7 @@ export class Simulation {
       );
       return body;
     });
-    this.car = new Car(R, world, setup, pose);
+    this.car = new Car(R, world, setup, pose, weather);
     if (speed !== 0 || gear !== 1) this.car.place(pose, speed, gear);
     world.step(); // monta a estrutura de busca dos raios
     this.car.place(pose, speed, gear);

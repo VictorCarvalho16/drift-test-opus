@@ -3,6 +3,7 @@ import {
   ASSIST_PRESETS,
   BASE_SETUP,
   createSnapshot,
+  CV_TO_W,
   neutralControls,
   radToDeg,
   type AssistConfig,
@@ -10,6 +11,7 @@ import {
   type RawControls,
   type SetupParams,
   type TrackDef,
+  type Weather,
 } from '../../src/contracts';
 import { DriverAssist, DT, Simulation } from '../../src/sim';
 
@@ -24,8 +26,13 @@ export const flat: TrackDef = {
 let ready: Promise<void> | undefined;
 export const initPhysics = (): Promise<void> => (ready ??= RAPIER.init());
 export const setupWith = (p: Partial<SetupParams> = {}): SetupParams => ({ ...BASE_SETUP, ...p });
-export const makeSim = (p: Partial<SetupParams> = {}, speed = 0, gear = 1, track = flat): Simulation =>
-  new Simulation(RAPIER, track, setupWith(p), track.spawn, speed, gear);
+export const makeSim = (
+  p: Partial<SetupParams> = {},
+  speed = 0,
+  gear = 1,
+  track = flat,
+  weather?: Weather,
+): Simulation => new Simulation(RAPIER, track, setupWith(p), track.spawn, speed, gear, weather);
 export { RAPIER };
 
 export interface PilotOptions {
@@ -36,6 +43,7 @@ export interface PilotOptions {
   target?: number;
   hold?: number;
   side?: 1 | -1;
+  weather?: Weather;
   trace?: boolean;
 }
 export interface PilotResult {
@@ -49,6 +57,10 @@ export interface PilotResult {
   inBand: number;
   recoveredIn: number | null;
   speed: number;
+  /** Médias enquanto segura o drift: acelerador (0 a 1), potência na roda (cv) e raio da trajetória (m). */
+  throttle: number;
+  powerCv: number;
+  radius: number;
 }
 
 /**
@@ -57,7 +69,7 @@ export interface PilotResult {
  */
 export function keyboardPilot(o: PilotOptions = {}): PilotResult {
   const setup = setupWith(o.setup);
-  const sim = new Simulation(RAPIER, flat, setup);
+  const sim = new Simulation(RAPIER, flat, setup, flat.spawn, 0, 1, o.weather);
   const help = new DriverAssist();
   const cfg = o.assist ?? ASSIST_PRESETS.iniciante;
   const side = o.side ?? 1;
@@ -68,6 +80,9 @@ export function keyboardPilot(o: PilotOptions = {}): PilotResult {
   const lag = Math.round((o.lag ?? 0.15) / DT);
   const hold: number[] = [];
   let speedSum = 0;
+  let throttleSum = 0;
+  let powerSum = 0;
+  let turnSum = 0;
   let phase = 0;
   let mark = 0;
   const r: PilotResult = {
@@ -80,6 +95,9 @@ export function keyboardPilot(o: PilotOptions = {}): PilotResult {
     inBand: 0,
     recoveredIn: null,
     speed: 0,
+    throttle: 0,
+    powerCv: 0,
+    radius: 0,
   };
   sim.read(s);
   for (let i = 0; i < 240 * 40; i++) {
@@ -123,6 +141,9 @@ export function keyboardPilot(o: PilotOptions = {}): PilotResult {
     if (phase === 2 && t - mark > 2) {
       hold.push(a);
       speedSum += s.speed;
+      throttleSum += s.input.throttle;
+      powerSum += s.wheelPower;
+      turnSum += s.yawRate * side;
     }
     if (phase >= 2 && Math.abs(a) > 95) {
       r.spun = true;
@@ -155,6 +176,9 @@ export function keyboardPilot(o: PilotOptions = {}): PilotResult {
     r.max = Math.max(...hold);
     r.inBand = hold.filter((x) => x >= 20 && x <= 45).length / hold.length;
     r.speed = speedSum / hold.length;
+    r.throttle = throttleSum / hold.length;
+    r.powerCv = powerSum / hold.length / CV_TO_W;
+    r.radius = speedSum / turnSum;
   }
   return r;
 }

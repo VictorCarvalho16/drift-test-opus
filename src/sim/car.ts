@@ -11,12 +11,13 @@ import {
   type DriverInput,
   type Pose,
   type SetupParams,
+  type Weather,
 } from '../contracts';
-import { CAR, DT, SUBSTEPS } from './spec';
+import { CAR, cgHeight, DT, gearRatio, rideOffset, SUBSTEPS } from './spec';
 import {
+  buildTire,
   camberLatFactor,
   camberLongFactor,
-  COMPOUNDS,
   loadFactor,
   tireForce,
   type TireForce,
@@ -41,6 +42,8 @@ interface Corner {
   arb: number;
   staticComp: number;
   rollCenter: number;
+  /** Quanto a convergência gira esta roda (rad, positivo para a esquerda). */
+  toe: number;
   tire: TireSpec;
   // estado
   omega: number;
@@ -94,6 +97,9 @@ export class Car {
   private wheelPower = 0;
   private stepCount = 0;
   private readonly peakTorque: number;
+  /** Altura do CG parado e curso até o batente, conforme a altura livre (m). */
+  private readonly cg: number;
+  private readonly bumpTravel: number;
   private readonly last: DriverInput = neutralInput();
 
   constructor(
@@ -101,8 +107,11 @@ export class Car {
     private readonly world: RAPIER.World,
     readonly setup: SetupParams,
     pose: Pose,
+    weather: Weather = 'seco',
   ) {
     const m = setup.massKg;
+    this.cg = cgHeight(setup);
+    this.bumpTravel = CAR.bumpTravel + rideOffset(setup);
     const desc = rapier.RigidBodyDesc.dynamic()
       .setCanSleep(false)
       .setAdditionalMassProperties(
@@ -134,11 +143,12 @@ export class Car {
       const cornerMass = (m * (front ? setup.frontWeight : 1 - setup.frontWeight)) / 2;
       const rate = (front ? setup.springFront : setup.springRear) * 1000 * mr * mr;
       const crit = 2 * Math.sqrt(rate * cornerMass);
+      const side = i % 2 === 0 ? 1 : -1;
       const arbDeg = front ? setup.arbFront : setup.arbRear;
       this.corners.push({
-        x: i % 2 === 0 ? CAR.track / 2 : -CAR.track / 2,
+        x: (side * CAR.track) / 2,
         z: front ? zf : zr,
-        side: i % 2 === 0 ? 1 : -1,
+        side,
         front,
         springRate: rate,
         bumpDamp: crit * setup.bumpZeta,
@@ -146,7 +156,12 @@ export class Car {
         arb: (arbDeg * 180) / Math.PI / (CAR.track * CAR.track),
         staticComp: (cornerMass * GRAVITY) / rate,
         rollCenter: front ? CAR.rollCenterFront : CAR.rollCenterRear,
-        tire: COMPOUNDS[front ? setup.compoundFront : setup.compoundRear],
+        toe: -side * degToRad(front ? setup.toeFrontDeg : setup.toeRearDeg),
+        tire: buildTire(
+          front ? setup.compoundFront : setup.compoundRear,
+          weather,
+          front ? setup.pressureFront : setup.pressureRear,
+        ),
         omega: 0,
         spin: 0,
         steer: 0,
@@ -182,7 +197,7 @@ export class Car {
 
   /** Coloca o carro no chão, reto, com a velocidade pedida para a frente. */
   place(pose: Pose, speed: number, gear = 1): void {
-    this.body.setTranslation({ x: pose.x, y: CAR.cgHeight, z: pose.z }, true);
+    this.body.setTranslation({ x: pose.x, y: this.cg, z: pose.z }, true);
     this.body.setRotation({ x: 0, y: Math.sin(pose.heading / 2), z: 0, w: Math.cos(pose.heading / 2) }, true);
     this.body.setLinvel({ x: Math.sin(pose.heading) * speed, y: 0, z: Math.cos(pose.heading) * speed }, true);
     this.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
@@ -197,7 +212,7 @@ export class Car {
   }
 
   private ratio(): number {
-    return (this.gear < 0 ? -CAR.reverse : CAR.gears[this.gear - 1]) * this.setup.finalDrive;
+    return (this.gear < 0 ? -CAR.reverse : gearRatio(this.setup, this.gear)) * this.setup.finalDrive;
   }
 
   private engineTorque(throttle: number): number {
@@ -236,10 +251,10 @@ export class Car {
     const steer = clamp(input.steer, -1, 1) * degToRad(this.setup.steerLockDeg);
     // Topo da carroceria inclinado para a esquerda
     const rollLean = -Math.asin(clamp(Xy, -1, 1));
-    const reach = CAR.mountHeight + CAR.cgHeight;
+    const reach = CAR.mountHeight + this.cg;
 
     for (const c of corners) {
-      c.steer = c.front ? this.wheelSteer(steer, c.side) : 0;
+      c.steer = c.toe + (c.front ? this.wheelSteer(steer, c.side) : 0);
       const tx = p.x + Xx * c.x + Zx * c.z + Yx * CAR.mountHeight;
       const ty = p.y + Xy * c.x + Zy * c.z + Yy * CAR.mountHeight;
       const tz = p.z + Xz * c.x + Zz * c.z + Yz * CAR.mountHeight;
@@ -263,7 +278,7 @@ export class Car {
       c.pz = tz - Yz * len;
       const damper = rate > 0 ? c.bumpDamp : c.reboundDamp;
       const travel = comp - c.staticComp;
-      const bump = travel > CAR.bumpTravel ? (travel - CAR.bumpTravel) * CAR.bumpStiffness : 0;
+      const bump = travel > this.bumpTravel ? (travel - this.bumpTravel) * CAR.bumpStiffness : 0;
       c.load = c.contact ? c.springRate * comp + damper * rate + bump : 0;
       if (hit) {
         c.nx = hit.normal.x;

@@ -10,7 +10,7 @@ import {
   type RawControls,
   type SetupParams,
 } from '../contracts';
-import { CAR } from './spec';
+import { alignGain, CAR, gearRatio } from './spec';
 
 /** Ganhos escolhidos por varredura com o piloto de teclado (docs/DECISIONS.md, 006 e 008). */
 const TUNE = {
@@ -168,7 +168,9 @@ export class DriverAssist {
     }
     target = clamp(target / lock, -1, 1);
     this.report.steer = Math.abs(target * lock - clamp(direct, -lock, lock));
-    this.steer = approach(this.steer, target, (cfg.smoothing ? TUNE.steerRate : 20) * dt);
+    // Quanto menos o jogador segura o volante, mais a rapidez depende do cáster
+    const loose = 1 + (alignGain(setup.casterDeg) - 1) * (1 - Math.abs(dir));
+    this.steer = approach(this.steer, target, (cfg.smoothing ? TUNE.steerRate : 20) * loose * dt);
     return this.steer;
   }
 
@@ -177,7 +179,7 @@ export class DriverAssist {
     if (this.shiftHold > 0) return;
     const drifting = Math.abs(car.driftAngle) > degToRad(10);
     const rpmIn = (g: number): number =>
-      ((Math.max(0, car.forwardSpeed) / CAR.wheelRadius) * CAR.gears[g - 1] * setup.finalDrive * 30) /
+      ((Math.max(0, car.forwardSpeed) / CAR.wheelRadius) * gearRatio(setup, g) * setup.finalDrive * 30) /
       Math.PI;
     const g = this.gear;
     const up = drifting ? g === 1 && car.rpm > 6700 : rpmIn(g) > 6500;
