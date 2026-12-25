@@ -351,3 +351,31 @@ Os links dos demais assets estão nas tabelas.
 | [Poly Haven](https://polyhaven.com/license), [ambientCG](https://docs.ambientcg.com/license/), [Kenney](https://kenney.nl/support), [Quaternius](https://quaternius.com/faq.html) | Sem data | Resumo da busca | Média |
 | [Sonniss, licença 2.0](https://sonniss.com/gdc-bundle-license/) | 2026-08-27 | Resumo da busca | Média |
 | Sketchfab, Freesound e OpenGameArt, páginas individuais | Nas tabelas | Resumo da busca | Média ou baixa |
+
+## 12. Adendo do líder: conferência na origem (2026-12-25)
+
+Feita depois que o dono liberou Poly Haven (API), Kenney, Quaternius e ambientCG na rede. **Prevalece sobre as marcas [R]** das seções 4.1 a 4.4.
+
+| Site | O que foi aberto | Resultado |
+|---|---|---|
+| ambientCG | Páginas de Concrete 049, Road Lines 031 C e Facade 011 | "All assets are released under the Creative Commons CC0 license". **Confirmado.** Facade 015 e 017 abriram, mas o texto não foi lido |
+| Kenney | Página de suporte e do City Kit Commercial | CC0. **Confirmado** |
+| Quaternius | FAQ | "CC0 or the QAL License" por kit. **Confirmado**; conferir o kit se algum for usado |
+| Poly Haven | API oficial | Autor, data e tamanho **confirmados**. A API não informa a licença; a página `polyhaven.com/license` **continua não aberta** |
+
+| Poly Haven | Autor | Publicação | 1K |
+|---|---|---|---|
+| Golden Bay | Greg Zaal | 2024-01-17 | HDR 1,41 MB |
+| Evening Road 01 | Sergej Majboroda | 2019-10-21 | HDR 1,58 MB |
+| Evening Road 01 (Pure Sky) | Jarod Guest, Sergej Majboroda | 2023-03-04 | HDR 1,31 MB |
+| Shanghai Bund | Greg Zaal | 2018-06-11 | HDR 1,64 MB |
+| Vignaioli Night | Greg Zaal, Rico Cilliers | 2018-02-06 | HDR 1,70 MB |
+| Asphalt 02 | Rob Tuytel | 2020-08-06 | cor 0,73, normal 1,24, ARM 0,30 MB (JPG) |
+| Clean Asphalt | Dimitrios Savva | 2026-01-13 | cor 0,70, normal 0,78, ARM 0,76 MB |
+| Asphalt Track | Dimitrios Savva | 2024-08-01 | cor 0,86, normal 0,83, ARM 0,53 MB |
+| Aerial Asphalt 01 | Rob Tuytel | 2020-08-10 | cor 0,64, normal 0,56, ARM 0,17 MB |
+| Concrete Pavement 02 | Charlotte Baglioni | 2024-03-29 | cor 1,05, normal 1,21, ARM 0,61 MB |
+| Concrete Road Barrier 02 | Amal Kumar | 2023-11-17 | 42.578 polígonos |
+| Street Lamp 01 | Josh Dean | 2023-10-20 | 30.610 polígonos |
+
+A API lista um arquivo de download para todos os itens da tabela, sem marca de "vault" ou acesso antecipado na resposta. Nenhum arquivo foi baixado. Sketchfab, Freesound e OpenGameArt seguem não conferidos.

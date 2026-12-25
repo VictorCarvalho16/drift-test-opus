@@ -51,7 +51,7 @@ Ordem de integração: A1, A2, A5, A3, A4. Todos os testes rodam após cada merg
 - [ ] TODO-V7: enjoo e leitura do ângulo com câmera em 40, 60 e 80%.
 
 ### Pela equipe
-- [ ] TODO-E1: licença de cada HDRI, textura e som na página do arquivo. O discovery só viu resumos de busca.
+- [ ] TODO-E1: licenças. ambientCG e Kenney já conferidos na origem; Poly Haven com autor, data e tamanho conferidos. Faltam a página de licença do Poly Haven, os sons (Freesound, OpenGameArt) e tudo do Sketchfab. Ver `discovery/assets.md`, seção 12.
 - [ ] TODO-E2: entardecer seco: protótipo de um quarteirão antes de escalar a cidade.
 - [ ] TODO-E3: abrir as fontes técnicas de setup e de equilíbrio de drift. A rede bloqueou a maioria.
 - [ ] TODO-E4: calibrar valores marcados [H] em `PHYSICS_SPEC.md`, principalmente atrito por composto, molhado, pressão e LSD.
