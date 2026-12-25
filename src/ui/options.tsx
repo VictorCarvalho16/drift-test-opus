@@ -171,6 +171,9 @@ function Pad({ s, a }: Props) {
         ? `Controle ligado: ${p.name.replace(/\(.*/, '').trim()}`
         : 'Nenhum controle. Ligue um e aperte qualquer botão dele.';
       if (!p) return;
+      el.querySelector('.pad-shake')!.textContent = p.shakes
+        ? 'Vibra quando o pneu escorrega e quando o carro bate.'
+        : 'Este navegador não consegue fazer este controle vibrar. Tente o Chrome ou o Edge.';
       const bars = el.querySelectorAll<HTMLElement>('.pad-bar i');
       bars[0].style.width = `${(1 - p.steer) * 50}%`;
       bars[1].style.width = `${p.throttle * 100}%`;
@@ -202,6 +205,18 @@ function Pad({ s, a }: Props) {
             onInput={(e) => a.option({ deadzone: Number(e.currentTarget.value) })}
           />
           <small>Aumente se o carro virar sozinho com o analógico solto.</small>
+        </label>
+        <label>
+          Vibração: {s.options.rumble ? `${nf(s.options.rumble * 100)}%` : 'desligada'}
+          <input
+            type="range"
+            min={0}
+            max={1}
+            step={0.1}
+            value={s.options.rumble}
+            onInput={(e) => a.option({ rumble: Number(e.currentTarget.value) })}
+          />
+          <small class="pad-shake">Vibra quando o pneu escorrega e quando o carro bate.</small>
         </label>
       </div>
       <details>

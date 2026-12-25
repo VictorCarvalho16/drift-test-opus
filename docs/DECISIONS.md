@@ -60,6 +60,8 @@ Formato: decisão, motivo, alternativas. Mudança de contrato também entra aqui
 | 054 | Com o menu aberto e sem replay, a cena é desenhada 10 vezes por segundo | O carro está parado e a placa trabalhava à toa | Parar de desenhar | Em vigor |
 | 055 | As faixas de dentro das curvas são pintadas na pista na lição 7 e no Desafio | A lição cobrava uma faixa que ninguém via. A pintura usa a mesma conta da regra | Tirar a faixa do critério | Em vigor |
 | 056 | No Treino Livre e no Pátio, toda volta para o mesmo lado perde valor, de qualquer tamanho | Um círculo de 71 m rendia pontos sem limite com duas teclas presas | Aumentar o raio da regra antiga | Em vigor |
+| 057 | O controle vibra a partir da física: motor leve = traseira escorregando; pesado = batida, raspão e frente escorregando; gatilhos (só onde o navegador deixa) = roda patinando e ABS. Força em Opções, de 0 a 100% | O dono pediu. Vibrar por animação enganaria quem está aprendendo | Vibração fixa por evento | Em vigor |
+| 058 | No menu, o controle leva o foco ao item mais próximo na direção apertada | Usa os mesmos botões do teclado e do mouse, sem lista à parte para manter | Ordem fixa por tela | Em vigor |
 
 ## Suposições em vigor
 Chrome no Windows; dono iniciante em drift; física realista com assistências ligadas; orçamento zero para assets.

@@ -32,7 +32,8 @@ function Start({ s, a }: Props) {
         <p class="howto">
           Para o primeiro drift: acelere com <kbd>W</kbd> até uns 50 km/h, segure <kbd>A</kbd> e dê meio
           segundo de <kbd>Espaço</kbd>. Volte ao <kbd>W</kbd>: a tecla <kbd>A</kbd> aumenta o ângulo,{' '}
-          <kbd>D</kbd> diminui, e soltar as duas mantém.
+          <kbd>D</kbd> diminui, e soltar as duas mantém. Com um controle: <kbd>RT</kbd> ou <kbd>R2</kbd>{' '}
+          acelera, o analógico vira e <kbd>A</kbd> ou <kbd>✕</kbd> é o freio de mão.
         </p>
       )}
       <div class="start-buttons">
@@ -138,6 +139,11 @@ function Menu(props: Props) {
         {s.tab === 'ajudas' && <AssistTab s={s} a={a} />}
         {s.tab === 'opcoes' && <OptionsTab s={s} a={a} />}
       </div>
+      <p class="pad-tips">
+        <kbd>A</kbd> ou <kbd>✕</kbd> escolhe · <kbd>◀</kbd> <kbd>▶</kbd> mudam o valor · <kbd>B</kbd> ou{' '}
+        <kbd>○</kbd> volta a dirigir · <kbd>LB</kbd> <kbd>RB</kbd> ou <kbd>L1</kbd> <kbd>R1</kbd> trocam de
+        aba
+      </p>
     </div>
   );
 }

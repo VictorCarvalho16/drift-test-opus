@@ -16,11 +16,13 @@ import {
   assignKey,
   DEFAULT_BINDINGS,
   Input,
+  Rumble,
   keyLabel,
   ownerOf,
   PAD_HELP,
   unbound,
   type Action,
+  type MenuMove,
   type TapAction,
 } from '../input';
 import { coach, CoachSession, lanesOf, linkedCorners, listLessons } from '../modes';
@@ -31,6 +33,7 @@ import {
   describeSetup,
   Hud,
   isTouch,
+  padNavigate,
   renderMenu,
   TouchPad,
   type HudExtra,
@@ -233,7 +236,8 @@ async function boot(): Promise<void> {
   let finishIn = 0;
   menu.activeBackend = view.backend;
 
-  const input = new Input(onTap);
+  const input = new Input(onTap, onMove);
+  const rumble = new Rumble(() => input.pad);
   const pad = touch
     ? new TouchPad(document.getElementById('touch')!, { hold: (a) => input.hold(a), tap: onTap })
     : null;
@@ -345,11 +349,21 @@ async function boot(): Promise<void> {
     hud.steady(o.steady);
     sound.setVolume(muted ? 0 : o.volume);
     input.deadzone = o.deadzone;
+    rumble.strength = o.rumble;
   }
   function applyKeys(): void {
     input.setBindings(saved.bindings);
+    showKeys();
+  }
+  /** Dicas do painel e do menu, conforme o que a pessoa está usando. */
+  function showKeys(): void {
+    document.body.classList.toggle('pad-nav', input.source === 'gamepad');
     const k = (a: Action): string => (saved.bindings[a][0] ? keyLabel(saved.bindings[a][0]) : '?');
-    hud.keys(`${k('lab')} ajustes · ${k('camera')} câmera · ${k('reset')} largada · ${k('pause')} pausa`);
+    hud.keys(
+      input.source === 'gamepad'
+        ? 'Direcional ▲ ajustes · Y ou △ câmera · Menu ou Options pausa'
+        : `${k('lab')} ajustes · ${k('camera')} câmera · ${k('reset')} largada · ${k('pause')} pausa`,
+    );
   }
 
   function drive(): void {
@@ -534,6 +548,36 @@ async function boot(): Promise<void> {
     }
   }
 
+  /** Controle com o menu aberto, ou na tela inicial. */
+  function onMove(m: MenuMove): void {
+    if (bench || busy || !['menu', 'inicio', 'medicao'].includes(menu.screen)) return;
+    document.body.classList.add('pad-nav');
+    if (padNavigate(menuRoot, m) || menu.screen !== 'menu') return;
+    if (m === 'back') {
+      if (menu.capture) actions.swapKey(false);
+      else actions.resume();
+      return;
+    }
+    const tabs = [...menuRoot.querySelectorAll<HTMLElement>('[role=tab]')];
+    const at = tabs.findIndex((t) => t.getAttribute('aria-selected') === 'true');
+    const next = tabs[(at + (m === 'next' ? 1 : -1) + tabs.length) % tabs.length];
+    next.click();
+    next.focus();
+  }
+  /** Botão de controle pode não liberar o som no navegador: avisa e tenta de novo no próximo toque. */
+  function checkSound(): void {
+    if (input.source === 'gamepad')
+      setTimeout(
+        () => sound.waiting && hud.toast('O som espera um clique ou uma tecla: regra do navegador.', 6),
+        7000,
+      );
+  }
+  for (const e of ['pointerdown', 'keydown'] as const)
+    window.addEventListener(e, () => {
+      document.body.classList.remove('pad-nav');
+      if (sound.waiting) sound.start();
+    });
+
   function cancelCapture(): void {
     menu.capture = null;
     input.capture(null);
@@ -580,9 +624,12 @@ async function boot(): Promise<void> {
             ? 'Este navegador não deixa guardar dados. Seus ajustes somem ao fechar.'
             : touch
               ? 'Segure Acelerar; ◀ e ▶ viram'
-              : `${k('throttle')} acelera, ${k('left')} e ${k('right')} viram, ${k('handbrake')} é o freio de mão`,
+              : input.source === 'gamepad'
+                ? 'RT ou R2 acelera, o analógico vira, A ou ✕ é o freio de mão'
+                : `${k('throttle')} acelera, ${k('left')} e ${k('right')} viram, ${k('handbrake')} é o freio de mão`,
         6,
       );
+      checkSound();
     },
     startSchool() {
       persist();
@@ -785,6 +832,7 @@ async function boot(): Promise<void> {
       menu.options = { ...menu.options, ...o };
       persist();
       applyOptions();
+      if (o.rumble !== undefined) rumble.sample();
       paint();
     },
     captureKey: (a, slot) => listen(a, slot, ''),
@@ -808,6 +856,7 @@ async function boot(): Promise<void> {
             steer: session.raw.steer,
             throttle: session.raw.throttle,
             brake: session.raw.brake,
+            shakes: rumble.available,
           }
         : null,
 
@@ -844,6 +893,7 @@ async function boot(): Promise<void> {
 
   let last = performance.now();
   let idle = 0;
+  let shownSource = input.source;
   let failed = false;
   function frame(now: number): void {
     if (failed) return;
@@ -854,6 +904,10 @@ async function boot(): Promise<void> {
     const begin = performance.now();
     const dt = Math.min(MAX_FRAME, real / 1000);
     if (!bench) input.poll(session.raw);
+    if (input.source !== shownSource) {
+      shownSource = input.source;
+      showKeys();
+    }
     if (running) {
       acc += dt;
       while (running && acc >= DT) {
@@ -883,6 +937,8 @@ async function boot(): Promise<void> {
     }
     if (replay) sound.update(replay.b, replay.playing);
     else sound.update(session.cur, running);
+    const mine = running && !bench && !session.showing && input.source === 'gamepad';
+    rumble.update(session.cur, session.driver.report.brakeCut, mine, now);
     if (view.problems.length && !bench) {
       failed = true;
       running = false;

@@ -22,13 +22,41 @@ export function stickCurve(x: number, deadzone = STEER_DEADZONE): number {
 export const triggerCurve = (x: number): number =>
   clamp((x - TRIGGER_DEADZONE) / (0.98 - TRIGGER_DEADZONE), 0, 1);
 
+/** Dentro de outra página, o navegador pode proibir o controle, e aí a leitura dá erro. */
+function listPads(): readonly (Gamepad | null)[] {
+  try {
+    return navigator.getGamepads();
+  } catch {
+    return [];
+  }
+}
+
 /** Campos de texto. Caixas de seleção e controles deslizantes não prendem as teclas do menu. */
 const TYPING = 'textarea, input:not([type=range], [type=checkbox], [type=radio], [type=file])';
+
+/** Pedidos do controle com o menu aberto. */
+export type MenuMove = 'up' | 'down' | 'left' | 'right' | 'ok' | 'back' | 'prev' | 'next';
+const PAD_MENU: Partial<Record<number, MenuMove>> = { 0: 'ok', 1: 'back', 4: 'prev', 5: 'next' };
+/** Direcional segurado: espera antes de repetir, e o intervalo entre repetições (ms). */
+const REPEAT_AFTER = 400;
+const REPEAT_EVERY = 110;
+const LT = 6;
+const RT = 7;
 
 /** Lê teclado e gamepad e entrega o pedido do jogador. Não conhece a simulação. */
 export class Input {
   /** Enquanto falso, as teclas de dirigir são ignoradas e não bloqueiam a página. */
-  driving = false;
+  get driving(): boolean {
+    return this.drives;
+  }
+  set driving(on: boolean) {
+    if (on === this.drives) return;
+    this.drives = on;
+    // O botão que abriu ou fechou o menu só volta a valer depois de solto
+    this.stale = this.padDown.map((down, i) => down && i !== LT && i !== RT);
+    this.moving = 'held';
+  }
+  private drives = false;
   source: 'teclado' | 'gamepad' | 'toque' = 'teclado';
   /** Zona morta do analógico, de 0 a 0,3. */
   deadzone = STEER_DEADZONE;
@@ -42,11 +70,18 @@ export class Input {
   private readonly codes = new Map<string, Action>();
   private bindings: Bindings = DEFAULT_BINDINGS;
   private listener: ((code: string | null) => void) | null = null;
+  /** Controle em uso agora. */
+  pad: Gamepad | null = null;
   private padDown: boolean[] = [];
+  private stale: boolean[] = [];
+  /** Direção segurada no menu; `held` espera soltar o que já estava apertado. */
+  private moving: MenuMove | 'held' | null = null;
+  private repeatAt = 0;
   private shift = 0;
 
   constructor(
     private readonly onTap: (a: TapAction) => void,
+    private readonly onMove: (m: MenuMove) => void = () => {},
     target: Window = window,
   ) {
     this.setBindings(DEFAULT_BINDINGS);
@@ -133,29 +168,66 @@ export class Input {
 
   private gamepad(out: RawControls): void {
     let pad: Gamepad | null = null;
-    for (const p of navigator.getGamepads()) if (p?.connected && p.mapping === 'standard') pad ??= p;
+    for (const p of listPads()) if (p?.connected && p.mapping === 'standard') pad ??= p;
+    this.pad = pad;
     if (!pad) {
       this.padName = '';
       return;
     }
     this.padName = pad.id;
     pad.buttons.forEach((b, i) => {
-      if (b.pressed && !this.padDown[i]) {
-        this.source = 'gamepad';
-        const tap = PAD_TAPS[i];
-        if (tap && (this.driving || tap === 'pause' || tap === 'lab')) this.tap(tap);
-      }
+      const fresh = b.pressed && !this.padDown[i];
       this.padDown[i] = b.pressed;
+      if (!b.pressed) this.stale[i] = false;
+      if (!fresh) return;
+      this.source = 'gamepad';
+      const tap = PAD_TAPS[i];
+      if (this.driving || tap === 'pause') {
+        if (tap) this.tap(tap);
+      } else if (PAD_MENU[i]) this.onMove(PAD_MENU[i]);
     });
+    if (!this.driving) this.menuMove(pad);
+    const value = (i: number): number => (this.stale[i] ? 0 : pad.buttons[i].value);
     const steer = -stickCurve(pad.axes[0], this.deadzone);
     if (steer !== 0) this.source = 'gamepad';
     if (steer !== 0) out.steer = steer;
-    out.throttle = Math.max(out.throttle, triggerCurve(pad.buttons[7].value));
-    out.brake = Math.max(out.brake, triggerCurve(pad.buttons[6].value));
-    out.handbrake = Math.max(out.handbrake, pad.buttons[0].value);
-    out.clutch = Math.max(out.clutch, pad.buttons[4].value);
+    out.throttle = Math.max(out.throttle, triggerCurve(value(RT)));
+    out.brake = Math.max(out.brake, triggerCurve(value(LT)));
+    out.handbrake = Math.max(out.handbrake, value(0));
+    out.clutch = Math.max(out.clutch, value(4));
     const look = pad.axes[2] ?? 0;
     if (Math.abs(look) > 0.25) this.look = -look;
     if (pad.buttons[11]?.pressed) this.lookBack = true;
+  }
+
+  /** Direcional ou analógico esquerdo andam pelo menu, com repetição enquanto segurados. */
+  private menuMove(pad: Gamepad): void {
+    const [x, y] = pad.axes;
+    const on = (i: number): boolean => pad.buttons[i]?.pressed ?? false;
+    // Para mudar de direção é preciso inclinar bem; para continuar, basta metade
+    const need = this.moving ? 0.4 : 0.6;
+    const wide = Math.abs(x) > Math.abs(y);
+    const to: MenuMove | null =
+      on(12) || (!wide && y < -need)
+        ? 'up'
+        : on(13) || (!wide && y > need)
+          ? 'down'
+          : on(14) || (wide && x < -need)
+            ? 'left'
+            : on(15) || (wide && x > need)
+              ? 'right'
+              : null;
+    const time = performance.now();
+    if (to === null) this.moving = null;
+    else if (this.moving === 'held') return;
+    else if (to !== this.moving) {
+      this.moving = to;
+      this.repeatAt = time + REPEAT_AFTER;
+      this.source = 'gamepad';
+      this.onMove(to);
+    } else if (time >= this.repeatAt) {
+      this.repeatAt = time + REPEAT_EVERY;
+      this.onMove(to);
+    }
   }
 }

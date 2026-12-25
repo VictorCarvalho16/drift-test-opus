@@ -49,7 +49,7 @@ O treinador foi medido com pilotos automáticos, em roteiros parecidos com os da
 ## Problemas conhecidos
 **Precisam do seu teste**
 - FPS na placa de vídeo real, no PC e no iPhone, e WebGPU.
-- Controle real. O navegador não dá acesso aos gatilhos adaptativos do DualSense, e o jogo ainda não vibra. O menu não se navega pelo controle: só abre e fecha.
+- Controle real. A vibração e o menu pelo controle passam com um controle simulado; a força de cada efeito foi escolhida no papel, sem sentir na mão. O navegador não dá acesso à resistência dos gatilhos do DualSense. No Firefox o controle não vibra. Dar nome a um ajuste e escolher arquivo ainda pedem teclado e mouse.
 - **Lição 7.** O piloto automático conclui, mas ele foi ajustado por busca e só passa em condições exatas. Não sei se uma pessoa consegue; se não der, afrouxo o critério.
 - Lição 5: com reação de 0,2 s, o piloto não concluiu em 150 s. Pode estar difícil.
 

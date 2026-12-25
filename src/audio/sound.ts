@@ -165,6 +165,11 @@ export class CarSound {
     this.valve = band('bandpass', 1700, 0.9, this.flutter);
   }
 
+  /** O navegador segura o som até um clique ou uma tecla; botão de controle pode não bastar. */
+  get waiting(): boolean {
+    return this.ctx instanceof AudioContext && this.ctx.state === 'suspended';
+  }
+
   setVolume(v: number): void {
     this.volume = clamp(v, 0, 1);
   }

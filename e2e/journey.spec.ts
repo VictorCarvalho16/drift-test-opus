@@ -389,22 +389,32 @@ test('troca uma tecla, avisa o conflito e volta ao padrão', async ({ page }) =>
   await healthy(page, problems);
 });
 
-test('controle: gatilho pela metade é meio acelerador, analógico vira, A puxa o freio de mão e Start pausa', async ({
-  page,
-}) => {
-  // Controle simulado no formato padrão do navegador. Não substitui o teste com um controle real
+/** Controle simulado no formato padrão do navegador. Não substitui o teste com um controle real. */
+async function fakePad(page: Page): Promise<(button: number, value: number, axis?: number) => Promise<void>> {
   await page.addInitScript(() => {
+    const shakes: { type: string; strong: number; weak: number }[] = [];
     const pad = {
       id: 'Controle de teste',
       connected: true,
       mapping: 'standard',
       axes: [0, 0, 0, 0],
       buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })),
+      vibrationActuator: {
+        effects: ['dual-rumble'],
+        playEffect: (type: string, p: { strongMagnitude: number; weakMagnitude: number }) => {
+          shakes.push({ type, strong: p.strongMagnitude, weak: p.weakMagnitude });
+          return Promise.resolve('complete');
+        },
+        reset: () => {
+          shakes.push({ type: 'parou', strong: 0, weak: 0 });
+          return Promise.resolve('complete');
+        },
+      },
     };
-    Object.assign(globalThis, { __pad: pad });
+    Object.assign(globalThis, { __pad: pad, __shakes: shakes });
     navigator.getGamepads = () => [pad as unknown as Gamepad, null, null, null];
   });
-  const set = (button: number, value: number, axis = 0): Promise<void> =>
+  return (button, value, axis = 0) =>
     page.evaluate(
       ([b, v, x]) => {
         const { __pad: pad } = globalThis as unknown as {
@@ -415,6 +425,12 @@ test('controle: gatilho pela metade é meio acelerador, analógico vira, A puxa 
       },
       [button, value, axis] as const,
     );
+}
+
+test('controle: gatilho pela metade é meio acelerador, analógico vira, A puxa o freio de mão e Start pausa', async ({
+  page,
+}) => {
+  const set = await fakePad(page);
   const input = (): Promise<{ throttle: number; steer: number; handbrake: number }> =>
     page.evaluate(() => {
       const { __jogo: g } = globalThis as unknown as {
@@ -439,5 +455,79 @@ test('controle: gatilho pela metade é meio acelerador, analógico vira, A puxa 
   await expect(page.getByText('Controle de teste')).toBeVisible();
   await page.getByText('O que cada botão faz', { exact: true }).click();
   await expect(page.getByText('RT ou R2')).toBeVisible();
+  await healthy(page, problems);
+});
+
+test('só com o controle: começa, anda pelo menu, muda um ajuste, troca de aba, volta e sente o carro vibrar', async ({
+  page,
+}) => {
+  const set = await fakePad(page);
+  // Aperta e solta por alguns quadros, como um dedo
+  const press = async (button: number): Promise<void> => {
+    await set(button, 1);
+    await page.waitForTimeout(80);
+    await set(button, 0);
+    await page.waitForTimeout(80);
+  };
+  const [A, B, RB, UP, DOWN, RIGHT] = [0, 1, 5, 12, 13, 15];
+  const focused = (): Promise<string> =>
+    page.evaluate(() => document.activeElement?.id || (document.activeElement?.textContent ?? ''));
+  const walk = async (button: number, to: string, limit = 40): Promise<void> => {
+    for (let i = 0; i < limit && !(await focused()).includes(to); i++) await press(button);
+    expect(await focused()).toContain(to);
+  };
+  const shakes = (): Promise<{ type: string; strong: number; weak: number }[]> =>
+    page.evaluate(
+      () =>
+        (globalThis as unknown as { __shakes: { type: string; strong: number; weak: number }[] }).__shakes,
+    );
+
+  const problems = await open(page);
+  await press(DOWN);
+  expect(await focused()).toBe('start');
+  await press(A);
+  await expect(page.getByRole('tablist')).toBeHidden();
+
+  // Direcional para cima abre os ajustes; segurar não sai andando pelo menu
+  await set(UP, 1);
+  await expect(page.getByRole('tab', { name: 'Ajustes' })).toHaveAttribute('aria-selected', 'true');
+  await page.waitForTimeout(700);
+  expect(await focused()).toContain('Ajustes');
+  await set(UP, 0);
+  await expect(page.locator('.pad-tips')).toBeVisible();
+
+  // Desce até o primeiro controle deslizante e muda o valor
+  const range = (): Promise<string | null> =>
+    page.evaluate(() => {
+      const e = document.activeElement;
+      return e instanceof HTMLInputElement && e.type === 'range' ? e.value : null;
+    });
+  for (let i = 0; i < 25 && (await range()) === null; i++) await press(DOWN);
+  const before = await range();
+  expect(before).not.toBeNull();
+  await press(RIGHT);
+  expect(Number(await range())).toBeGreaterThan(Number(before));
+
+  // Abas pelos botões de ombro
+  for (let i = 0; i < 4; i++) await press(RB);
+  await expect(page.getByRole('tab', { name: 'Opções' })).toHaveAttribute('aria-selected', 'true');
+  await walk(UP, 'Opções');
+  await press(DOWN);
+  expect(await page.evaluate(() => document.activeElement?.closest('nav') === null)).toBe(true);
+  await press(B);
+  await expect(page.getByRole('tablist')).toBeHidden();
+
+  // Acelerador no fundo e freio de mão: a traseira escorrega e o controle vibra; o menu para tudo
+  await set(7, 1, -0.9);
+  await expect.poll(() => game(page, (g) => g.estado().speed), { timeout: 20_000 }).toBeGreaterThan(8);
+  await set(0, 1, -0.9);
+  await expect
+    .poll(async () => Math.max(0, ...(await shakes()).map((x) => x.weak)), { timeout: 20_000 })
+    .toBeGreaterThan(0.1);
+  await set(0, 0);
+  await set(7, 0);
+  await press(9);
+  await expect(page.getByRole('tablist')).toBeVisible();
+  await expect.poll(async () => (await shakes()).at(-1)?.type).toBe('parou');
   await healthy(page, problems);
 });

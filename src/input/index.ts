@@ -13,4 +13,5 @@ export {
   type HoldAction,
   type TapAction,
 } from './bindings';
-export { Input, STEER_DEADZONE } from './input';
+export { Input, STEER_DEADZONE, type MenuMove } from './input';
+export { Rumble } from './rumble';

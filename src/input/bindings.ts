@@ -151,4 +151,8 @@ export const PAD_HELP: [string, string][] = [
   ['Menu ou Options', 'Pausar'],
   ['Direcional para cima', 'Ajustes do carro'],
   ['Direcional para baixo', 'Detalhes dos pneus'],
+  ['No menu: direcional ou analógico', 'Andar pelos itens; para os lados, mudar o valor'],
+  ['No menu: A ou ✕', 'Escolher'],
+  ['No menu: B ou ○', 'Voltar a dirigir'],
+  ['No menu: LB e RB, ou L1 e R1', 'Trocar de aba'],
 ];

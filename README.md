@@ -31,7 +31,7 @@ Abra o endereço que aparecer, normalmente http://localhost:5173.
 | P ou Esc | Pausar |
 | M | Som |
 
-As teclas podem ser trocadas em Opções. Também funciona com gamepad e por toque no celular.
+As teclas podem ser trocadas em Opções. Também funciona por toque no celular e com controle de Xbox ou PlayStation, com vibração e menus pelo próprio controle. A lista de botões está em Opções.
 
 **Primeiro drift:** W até uns 50 km/h, segure A, meio segundo de Espaço, volte ao W. A aumenta o ângulo, D diminui, soltar as duas mantém.
 

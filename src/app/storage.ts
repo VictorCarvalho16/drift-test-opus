@@ -46,6 +46,7 @@ export const defaults = (touch = false, calm = false): Saved => ({
     still: calm,
     steady: false,
     deadzone: STEER_DEADZONE,
+    rumble: 0.7,
   },
   garage: [],
   school: [],
@@ -79,6 +80,7 @@ const OptionsSchema = v.object({
   still: v.optional(v.boolean(), false),
   steady: v.optional(v.boolean(), false),
   deadzone: v.optional(within(0, 0.3), STEER_DEADZONE),
+  rumble: v.optional(within(0, 1), 0.7),
 });
 const Codes = v.pipe(v.array(v.pipe(v.string(), v.maxLength(30))), v.maxLength(2));
 const Place = v.object({

@@ -31,6 +31,8 @@ export interface Options {
   steady: boolean;
   /** Zona morta do analógico, de 0 a 0,3. */
   deadzone: number;
+  /** Força da vibração do controle, de 0 a 1. */
+  rumble: number;
 }
 /** Resumo do que aconteceu desde a última troca de ajuste. */
 export interface RunSummary {
@@ -145,6 +147,8 @@ export interface PadState {
   steer: number;
   throttle: number;
   brake: number;
+  /** O navegador deixa este controle vibrar? */
+  shakes: boolean;
 }
 
 export interface MenuState {

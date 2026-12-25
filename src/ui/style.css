@@ -79,6 +79,25 @@ button.primary:disabled {
   outline: 3px solid #ffd27a;
   outline-offset: 2px;
 }
+/* Navegação pelo controle: o foco aparece sempre, e as dicas de botão também */
+.pad-nav #menu :focus {
+  outline: 3px solid #ffd27a;
+  outline-offset: 2px;
+}
+.pad-nav .switches label:focus-within {
+  outline: 3px solid #ffd27a;
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+.pad-tips {
+  display: none;
+  padding: 7px 16px;
+  border-top: 1px solid var(--line);
+  font-size: 0.88rem;
+}
+.pad-nav .pad-tips {
+  display: block;
+}
 kbd {
   background: #2c323e;
   border: 1px solid #566;
@@ -537,7 +556,7 @@ u.mark {
 .menu {
   width: min(980px, 100%);
   height: min(860px, 100%);
-  grid-template: auto 1fr / minmax(0, 1fr);
+  grid-template: auto 1fr auto / minmax(0, 1fr);
   padding: 0;
   gap: 0;
   overflow: hidden;
