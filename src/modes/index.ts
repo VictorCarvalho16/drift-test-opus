@@ -6,7 +6,7 @@
  *   // ao pôr o carro na largada:                 mode.reset(cur); recorder.clear(); runs.reset();
  *   // antes de cada passo da física, na escola:  if (mode.demo && !mode.demo.control(cur, raw)) { mode.practice(); ...largada }
  *   // a cada 4 passos (TELEMETRY_RATE):          recorder.push(frame); mode.step(frame); const run = runs.step(frame);
- *   // ao parar:                                  coachSession.add(coach(recorder, setup))
+ *   // ao parar:                                  session.add(coach(recorder, setup), setup)
  *
  * Durante a demonstração use DEMO_ASSISTS e o ajuste BASE_SETUP + `def.setup`.
  */
