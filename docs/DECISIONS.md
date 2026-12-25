@@ -52,6 +52,7 @@ Formato: decisão, motivo, alternativas. Mudança de contrato também entra aqui
 | 046 | A3 também recebe `src/app/`, `src/input/` e `e2e/` enquanto trabalha; o líder não mexe nelas nesse período | Tela sem ligação com o jogo não pode ser testada de verdade | Líder liga tudo depois | Em vigor até integrar a A3 |
 | 047 | O modelo visual segue altura e distribuição de peso do ajuste (`GameView.fit`) | Sem isso as rodas flutuavam até 30 mm e a carroceria saía do lugar | Modelo fixo | Em vigor |
 | 048 | Teste de custo por quadro usa a mediana de 9 leituras | Uma leitura única falhou 1 vez por ruído do Node; o limite não mudou, e o teste ainda reprova alocação real (3.264 bytes contra 200) | Aumentar o limite | Em vigor |
+| 049 | Pneu com gravação real (canto no seco, água no molhado) no lugar do ruído sintético | Timbre real; volume calibrado para o motor seguir dominante no alto-falante do celular (34,9% da energia em 1–2 kHz no drift seco; com o pneu alto eram 49%) | Manter sintetizado | Em vigor; falta o dono ouvir |
 
 ## Suposições em vigor
 Chrome no Windows; dono iniciante em drift; física realista com assistências ligadas; orçamento zero para assets.

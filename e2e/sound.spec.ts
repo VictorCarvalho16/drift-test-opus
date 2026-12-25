@@ -8,6 +8,7 @@ interface Loop {
 let loops: Loop[] = [];
 let rate = 0;
 let hits: Record<string, number[]> = {};
+let surfaces: Record<string, number[]> = {};
 
 test.describe.configure({ mode: 'serial' });
 // Lê os trechos como o navegador os decodificou, que é o que o jogador ouve
@@ -17,7 +18,15 @@ test('as gravações do motor e das batidas carregam', async ({ page }) => {
   const bank = await page.evaluate(() => {
     const b = (
       globalThis as unknown as {
-        __jogo: { som(): { rate: number; on: Loop[]; off: Loop[]; hits: Record<string, number[]> } };
+        __jogo: {
+          som(): {
+            rate: number;
+            on: Loop[];
+            off: Loop[];
+            hits: Record<string, number[]>;
+            surfaces: Record<string, number[]>;
+          };
+        };
       }
     ).__jogo.som();
     const plain = (l: Loop): Loop => ({ rpm: l.rpm, on: l.on, samples: Array.from(l.samples) });
@@ -25,9 +34,10 @@ test('as gravações do motor e das batidas carregam', async ({ page }) => {
       rate: b.rate,
       loops: [...b.on, ...b.off].map(plain),
       hits: Object.fromEntries(Object.entries(b.hits).map(([k, v]) => [k, Array.from(v)])),
+      surfaces: Object.fromEntries(Object.entries(b.surfaces).map(([k, v]) => [k, Array.from(v)])),
     };
   });
-  ({ rate, loops, hits } = bank);
+  ({ rate, loops, hits, surfaces } = bank);
   expect(loops.filter((l) => l.on).length).toBeGreaterThan(10);
   expect(loops.filter((l) => !l.on).length).toBeGreaterThan(8);
 });
@@ -88,5 +98,24 @@ test('batidas começam na hora, sem silêncio antes', () => {
     const top = Math.max(...x.map(Math.abs));
     expect(top, name).toBeGreaterThan(0.5);
     expect(x.findIndex((v) => Math.abs(v) > top * 0.25) / rate, name).toBeLessThan(0.06);
+  }
+});
+
+test('pneu no seco e no molhado: volume constante e sem emenda audível', () => {
+  expect(Object.keys(surfaces).sort()).toEqual(['squeal', 'water']);
+  for (const [name, x] of Object.entries(surfaces)) {
+    const size = Math.round(rate / 5);
+    const level = (from: number): number => {
+      let sum = 0;
+      for (let i = 0; i < size; i++) sum += x[(from + i) % x.length] ** 2;
+      return Math.sqrt(sum / size);
+    };
+    // A última janela atravessa a emenda
+    const levels = Array.from({ length: Math.floor(x.length / size) }, (_, i) => level(i * size));
+    levels.push(level(x.length - size / 2));
+    expect(Math.min(...levels), name).toBeGreaterThan(0.7 * Math.max(...levels));
+    let step = 0;
+    for (let i = 1; i < x.length; i++) step = Math.max(step, Math.abs(x[i] - x[i - 1]));
+    expect(Math.abs(x[0] - x[x.length - 1]), name).toBeLessThanOrEqual(step);
   }
 });
