@@ -3,7 +3,7 @@
 Atualizado em 2026-12-25. Leia isto primeiro ao retomar o trabalho em outra sessão.
 
 ## Situação
-**Fase 1 pronta. Parado no GATE 2, à espera de o dono jogar e escrever "APROVADO".** Gate 1 aprovado em 2026-12-25, com o CarConcept, os nomes e a paleta de `ART_DIRECTION.md`.
+**Fase 1 pronta. Parado no GATE 2, à espera de o dono jogar e escrever "APROVADO".** Gate 1 aprovado em 2026-12-25, com os nomes e a paleta de `ART_DIRECTION.md`.
 
 | Fase | Estado |
 |---|---|
@@ -58,16 +58,18 @@ Ordem de integração: A1, A2, A5, A3, A4. Todos os testes rodam após cada merg
 - [ ] TODO-V6: ouvir o motor e os pneus sintetizados. **Ninguém ouviu ainda**: o container não tem áudio.
 - [ ] TODO-V7: enjoo e leitura do ângulo com câmera em 40, 60 e 80%.
 
-- [ ] TODO-V9: baixar o "JDM style Drift Car" no Sketchfab e enviar com um print da licença.
+- [ ] TODO-V9: ouvir o motor novo e dizer se lembra um 6 em linha japonês com turbo.
 
 ### Pela equipe
-- [ ] TODO-E12: conferir licença, origem, rodas e emblemas do carro JDM e, se passar, trocar o modelo. Até lá, o jogo usa o CarConcept.
+- [x] TODO-E12: carro JDM conferido, limpo de marcas e no jogo.
+- [ ] TODO-E13: **trocar por uma versão melhor do carro**, com o glTF de 309 MB baixado no PC do dono. Colocar o arquivo na pasta do projeto, fora do Git, e adaptar `tools/car-jdm/`.
+- [ ] TODO-E14: trocar ou reforçar o motor sintetizado com gravação CC0 ou CC-BY de 6 em linha, se aparecer uma.
 - [ ] TODO-E1: licenças. ambientCG e Kenney já conferidos na origem; Poly Haven com autor, data e tamanho conferidos. Faltam a página de licença do Poly Haven, os sons (Freesound, OpenGameArt) e tudo do Sketchfab. Ver `discovery/assets.md`, seção 12.
 - [x] TODO-E2: entardecer seco feito no pátio. Falta a avaliação do dono.
 - [ ] TODO-E3: abrir as fontes técnicas de setup e de equilíbrio de drift. A rede bloqueou a maioria.
 - [ ] TODO-E4: calibrar valores marcados [H] em `PHYSICS_SPEC.md`, principalmente atrito por composto, molhado, pressão e LSD.
 - [ ] TODO-E5: conferir direções e inversões dos testes causais no simulador real.
-- [x] TODO-E6: CarConcept ajustado à física: bitola de 1,62 m e entre-eixos de 2,66 m.
+- [x] TODO-E6: carro ajustado à física: bitola de 1,62 m e entre-eixos de 2,66 m.
 - [ ] TODO-E7: nomes no INPI, só se for publicar.
 - [ ] TODO-E8: rever assets NC, só se for publicar.
 - [ ] TODO-E9: ligar a força de autoalinhamento ao cáster (hoje é fixa).

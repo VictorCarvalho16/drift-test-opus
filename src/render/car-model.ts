@@ -6,16 +6,13 @@ import { clamp, type CarAsset, type CarDims, type CarSnapshot } from '../contrac
 export const CAR_ASSET: CarAsset = {
   url: 'assets/car.glb',
   wheelNodes: ['WheelFrontL', 'WheelFrontR', 'WheelRearL', 'WheelRearR'],
-  staticWheelParts: /BrakePad/,
-  wheelbase: 2.8,
-  track: 1.958,
-  wheelRadius: 0.384,
-  paint: [
-    { match: /^Paint 1/, color: '#d9622b' },
-    { match: /^Paint 2/, color: '#1c1d21' },
-  ],
+  staticWheelParts: /Caliper/,
+  wheelbase: 2.66,
+  track: 1.6,
+  wheelRadius: 0.36,
+  paint: [{ match: /^Livery/, color: '#d9622b' }],
   credit:
-    '"Car Concept", de Eric Chadwick, © 2024 Darmstadt Graphics Group GmbH, licença CC BY 4.0. Modificado. Baseado em modelo de domínio público de Unity Fan. Sem endosso dos autores.',
+    '"JDM style Drift Car", de SpatialNeglect (sketchfab.com/jeandiz), licença CC BY 4.0. Modificado: marcas removidas, geometria simplificada, cores alteradas. Sem endosso do autor.',
 };
 
 interface Hub {

@@ -329,6 +329,7 @@ function OptionsTab({ s, a }: { s: MenuState; a: MenuActions }) {
             value={o.volume}
             onInput={(e) => a.option({ volume: Number(e.currentTarget.value) })}
           />
+          <small>Motor 6 em linha. O turbo existe só no som: a potência não tem atraso.</small>
         </label>
         <label>
           Tamanho do painel: {o.hudScale}%

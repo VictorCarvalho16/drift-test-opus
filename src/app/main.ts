@@ -91,6 +91,7 @@ async function boot(): Promise<void> {
   const driver = new DriverAssist();
   const raw = neutralControls();
   const sound = new CarSound();
+  sound.prepare();
   const hud = new Hud(document.getElementById('hud')!);
   let prev: CarSnapshot = createSnapshot();
   let cur: CarSnapshot = createSnapshot();
