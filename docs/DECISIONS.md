@@ -44,6 +44,9 @@ Formato: decisão, motivo, alternativas. Mudança de contrato também entra aqui
 | 038 | Contrato: `SetupParams` completo (toe, pressão, altura e marchas) e `SetupDoc` versão 2, com migração da versão 1 | Fecha a lista do briefing. Revisa a 023: a interface só mostra o controle quando houver física e teste causal | Um esquema novo sem migração | Em vigor |
 | 039 | Contratos da Fase 2: `telemetry.ts`, `modes.ts`, e em `world.ts` eixo da pista, curvas e clima | Deixa física, mundo, escola e interface trabalharem ao mesmo tempo | Cada frente define o seu | Em vigor |
 | 040 | Fase 2 em duas levas: A1, A2 e A4 em paralelo com o áudio (líder); depois A3 | O Laboratório precisa das faixas da A1 e dos dados da A4 para não nascer com dados falsos | Cinco frentes de uma vez | Em vigor |
+| 041 | "Mal ajustado" com molas 110/35 e barras 800/0, em vez de só barras 700/0 | Medido: com 700/0 o carro mal piorava (1,2× o subesterço); assim dobra (2,05×) e o piloto falha 6 de 6 | Manter o documento | Em vigor |
+| 042 | Atrito no molhado por composto: 0,62 / 0,57 / 0,48 | Tabela do discovery; valores são hipótese. Substitui o 0,80 / 0,74 da especificação | Manter a especificação | Em vigor; calibrar em E4 |
+| 043 | Cáster, toe, camber traseiro até −2° e pressão de 23 a 32 psi: a interface diz que o efeito é pequeno | Os testes medem a direção, mas o jogador dificilmente sente | Exagerar o efeito | Em vigor |
 
 ## Suposições em vigor
 Chrome no Windows; dono iniciante em drift; física realista com assistências ligadas; orçamento zero para assets.
