@@ -40,6 +40,8 @@ const SCENES = {
   D: { s: 280, weather: 'molhado', speed: 12, seconds: 0.5, input: { throttle: 0.3 } },
 } as const;
 const ALL = { bloom: true, halos: true, shadow: true, reflection: true, particles: true };
+/** A luz do seco antes da VIS-01, para comparar: `__mundo.light(__mundo.before)`. */
+const BEFORE = { lightPower: 5.6, sky: '#8aa0c8', ground: '#6b5a4a', skyPower: 0.4, environment: 0.62 };
 const areas = { farol: FAROL, patio: PATIO };
 let track = areas[(q.get('area') ?? 'farol') as keyof typeof areas];
 await RAPIER.init();
@@ -76,6 +78,7 @@ const anchor = (): Object3D => {
 };
 
 const api = {
+  before: BEFORE,
   /** Coloca o carro numa pose, anda `steps` passos da física e desenha. */
   go(pose: Pose, speed = 0, steps = 0, input: Partial<DriverInput> = {}, mode: CameraMode = 'perseguicao') {
     Reflect.deleteProperty(view.camera, 'update');
@@ -172,6 +175,11 @@ const api = {
   /** Liga e desliga efeitos; o que não for citado volta a ligar. */
   only(on: Partial<typeof ALL>) {
     view.switches({ ...ALL, ...on });
+    draw();
+  },
+  /** Experimenta outra luz, em cima da que o jogo usa: `light({ exposure: 1.1 })`.  */
+  light(a: Parameters<GameView['light']>[0]) {
+    view.light(a);
     draw();
   },
   async change(area: keyof typeof areas, next: Weather) {

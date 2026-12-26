@@ -453,7 +453,10 @@ function chevrons(stage: Stage): T.Object3D {
     m,
     c,
     stage,
-    stage.night ? mix(color('#062a2c'), color('#19e3d2'), shape).mul(on).mul(0.7) : undefined,
+    // De dia, contra o sol, a seta também tem luz própria: sem ela, some perto do disco
+    stage.night
+      ? mix(color('#062a2c'), color('#19e3d2'), shape).mul(on).mul(0.7)
+      : color('#f3ead6').mul(shape).mul(0.45),
   );
   return passes(new T.Mesh(board.build(), m), { shadow: true, reflection: true });
 }

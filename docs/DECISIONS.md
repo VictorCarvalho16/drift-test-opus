@@ -82,6 +82,10 @@ Formato: decisão, motivo, alternativas. Mudança de contrato também entra aqui
 | 076 | O pneu canta mais forte por 0,35 s quando um eixo começa a escorregar | Marcar o começo da perda de aderência | Outra gravação | Em vigor; falta o dono ouvir |
 | 077 | Rua, calçada e terra do Farol recebem sombra, com teste que confere todo piso | Era defeito: o carro parecia flutuar no circuito | Só reforçar o retângulo escuro | Em vigor; falta o dono ver |
 | 078 | O medidor faz três medidas por configuração, com p95, e leva cerca de 3 minutos | A diferença entre as três mostra a margem de erro | Uma medida de 9 s | Em vigor |
+| 079 | O sol fica a 13,8° | Mais baixo, alongaria as sombras e escureceria mais as ruas | 8 a 12°, da direção de arte | Em vigor |
+| 080 | No seco, a rua na sombra é iluminada pelo céu, não pela exposição | Mais exposição estouraria o que está ao sol | Subir a exposição; tirar a sombra | Em vigor |
+| 081 | AgX com saturação 1,18 continua | O ACES tem mais contraste, mas escurece as ruas na sombra | ACES, com e sem saturação | Em vigor |
+| 082 | No Alto, o halo das lâmpadas aparece só no reflexo | O bloom já faz esse brilho na imagem; os dois somavam | Baixar os dois | Em vigor |
 
 ## Suposições em vigor
 Chrome no Windows; dono iniciante em drift; física realista com assistências ligadas; orçamento zero para assets.

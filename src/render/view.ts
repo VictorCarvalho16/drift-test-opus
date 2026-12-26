@@ -1,5 +1,5 @@
 import * as T from 'three/webgpu';
-import { pass, saturation } from 'three/tsl';
+import { pass, saturation, uniform } from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import {
   QUALITY,
@@ -10,7 +10,7 @@ import {
   type TrackDef,
   type Weather,
 } from '../contracts';
-import { LAYER, World } from '../world';
+import { LAYER, World, type Atmosphere } from '../world';
 import { CAR_ASSET, CarModel } from './car-model';
 import { ChaseCamera } from './chase-camera';
 import { createLanes, createMarks, SkidMarks, Smoke, Sparks, type Lane } from './effects';
@@ -49,6 +49,8 @@ class Scene {
   private readonly image: T.PassNode;
   private readonly glow: ReturnType<typeof bloom> | null;
   private readonly sun: T.DirectionalLight;
+  private readonly ambient: T.HemisphereLight;
+  private readonly vivid = uniform(1);
   private lanes: T.Mesh | null = null;
   private numbers: T.Group | null = null;
   private readonly night: boolean;
@@ -83,7 +85,11 @@ class Scene {
     sh.camera.layers.set(LAYER.shadow);
     // Uma sombra por quadro, dividida entre a imagem e o reflexo
     sh.autoUpdate = false;
-    const ambient = new T.HemisphereLight(atmosphere.sky, atmosphere.ground, atmosphere.skyPower);
+    const ambient = (this.ambient = new T.HemisphereLight(
+      atmosphere.sky,
+      atmosphere.ground,
+      atmosphere.skyPower,
+    ));
     for (const l of [this.sun, ambient]) l.layers.enable(LAYER.reflection);
     scene.add(this.sun, this.sun.target, ambient);
 
@@ -95,9 +101,12 @@ class Scene {
 
     this.image = pass(scene, camera);
     const color = this.image.getTextureNode('output');
-    this.glow = q.bloom ? bloom(color, wet ? 0.3 : 0.22, 0.6, 1) : null;
+    this.glow = q.bloom ? bloom(color, atmosphere.bloom, 0.6, 1) : null;
     this.pipeline = new T.RenderPipeline(renderer);
-    this.pipeline.outputNode = saturation(this.glow ? color.add(this.glow) : color, 1.18);
+    this.pipeline.outputNode = saturation(this.glow ? color.add(this.glow) : color, this.vivid);
+    this.light(atmosphere);
+    // Com bloom, a lâmpada já brilha: o halo por cima somaria. No reflexo, que não tem bloom, ele fica
+    if (this.glow) scene.traverse((o) => o.name === 'halo' && o.layers.disable(LAYER.main));
   }
 
   paint(lanes: readonly Lane[], marks: Parameters<typeof createMarks>[0] = []): void {
@@ -123,8 +132,21 @@ class Scene {
     this.scene.add(this.lanes);
   }
 
+  /** Aplica a luz de um clima. A direção do sol não muda aqui: a sombra e o céu dependem dela. */
+  light(a: Omit<Atmosphere, 'light'>): void {
+    this.sun.color.set(a.lightColor);
+    this.sun.intensity = a.lightPower;
+    this.ambient.color.set(a.sky);
+    this.ambient.groundColor.set(a.ground);
+    this.ambient.intensity = a.skyPower;
+    this.scene.environmentIntensity = a.environment;
+    this.renderer.toneMappingExposure = a.exposure;
+    this.vivid.value = a.saturation;
+    if (this.glow) this.glow.strength.value = a.bloom;
+  }
+
   switches(on: EffectSwitches): void {
-    if (this.glow) this.glow.strength.value = on.bloom ? (this.night ? 0.3 : 0.22) : 0;
+    if (this.glow) this.glow.strength.value = on.bloom ? this.world.atmosphere.bloom : 0;
     this.scene.traverse((o) => {
       if (o.name === 'halo') o.visible = on.halos;
     });
@@ -226,6 +248,11 @@ export class GameView {
   /** Só para a página de desenvolvimento: comparar a cena com e sem cada efeito. */
   switches(on: EffectSwitches): void {
     this.scene.switches(on);
+  }
+
+  /** Só para a página de desenvolvimento: experimentar outra luz. */
+  light(a: Partial<Atmosphere>): void {
+    this.scene.light({ ...this.scene.world.atmosphere, ...a });
   }
 
   /** Pinta no chão as faixas por onde passar; uma lista vazia apaga. Trocar de área também apaga. */

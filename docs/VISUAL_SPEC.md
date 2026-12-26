@@ -128,18 +128,25 @@ Alta · PJ-11 · depende da VIS-03, parte A
 
 **Estado atual**
 - As placas têm luz própria só à noite ([street.ts:456](../src/world/street.ts)). No seco dependem da luz ambiente.
-- O sol está a 13,8° de altura [C]. A [direção de arte](ART_DIRECTION.md), 3, pede de 8 a 12°. Decidir qual vale.
+- O sol está a 13,8° de altura [C]. A [direção de arte](ART_DIRECTION.md), 3, pede de 8 a 12°. O dono decidiu manter os 13,8°.
 - A saturação de 1,18 foi escolhida com o AgX. Comparar operadores sem revê-la favorece o AgX.
 
 **Requisitos**
-- [ ] RF-01 · Setas legíveis contra o sol. Começar pela menor mudança: um pouco de luz própria nas placas também no seco. Só mexer na exposição se não bastar.
-- [ ] RF-02 · Comparar AgX e ACES na mesma cena e exposição, com e sem a saturação. Escolher um, com o motivo em [DECISIONS.md](DECISIONS.md).
-- [ ] RF-03 · Calibrar nesta ordem: sol e ambiente, materiais que brilham, bloom.
-- [ ] RF-04 · Parâmetros separados para entardecer e noite, incluindo exposição e saturação. A configuração anterior continua disponível na página de desenvolvimento.
-- [ ] RF-05 · No Alto, bloom e halo não se somam na mesma lâmpada. No Médio e no Baixo, o halo continua.
+- [x] RF-01 · Setas legíveis contra o sol. Começar pela menor mudança: um pouco de luz própria nas placas também no seco. Só mexer na exposição se não bastar.
+- [x] RF-02 · Comparar AgX e ACES na mesma cena e exposição, com e sem a saturação. Escolher um, com o motivo em [DECISIONS.md](DECISIONS.md).
+- [x] RF-03 · Calibrar nesta ordem: sol e ambiente, materiais que brilham, bloom.
+- [x] RF-04 · Parâmetros separados para entardecer e noite, incluindo exposição e saturação. A configuração anterior continua disponível na página de desenvolvimento.
+- [x] RF-05 · No Alto, bloom e halo não se somam na mesma lâmpada. No Médio e no Baixo, o halo continua.
 - [ ] RNF-01 · Custo de GPU dentro da medida repetida da VIS-00: são trocas de valor, não passagens novas.
 
 **Aceite.** Em A e C, quem nunca viu a pista diz o lado da curva antes da entrada, em 5 de 5 capturas. Em D, setas, lanternas e letreiros não se fundem. Ligar e desligar o bloom não muda nenhum pixel do painel.
+
+**Entregue.** Antes e depois em [vis01-seco.jpg](evidence/vis01-seco.jpg) e [vis01-molhado.jpg](evidence/vis01-molhado.jpg): Alto, WebGL 2, em container sem placa de vídeo.
+- Seco: luz do céu mais forte e menos azul; sol quase igual; exposição sem mudança. As setas têm um pouco de luz própria.
+- Noite: valores mantidos. No Alto, o halo sai da imagem e fica só no reflexo, que não tem bloom.
+- `__mundo.light(__mundo.before)`, na página de desenvolvimento, volta à luz anterior do seco.
+
+**Falta.** Medir o custo no PC do dono (RNF-01) e fazer o teste das setas com quem nunca viu a pista. O painel é HTML por cima da imagem, então o bloom não o alcança; isso não foi medido em pixels.
 
 ---
 
@@ -183,12 +190,12 @@ Alta · PJ-04 e PJ-14 · parte A depende da VIS-00; parte B, da VIS-01
 **Requisitos, parte A**
 - [x] RF-01 · Rua, calçada e terra do Farol recebem sombra, nos três presets.
 - [x] RF-02 · Teste automático: todo piso, das duas áreas, recebe sombra. Foi assim que o defeito passou.
-- [ ] RF-03 · Novas capturas A a D, que viram a referência da VIS-01. O dono vê a rua mais escura antes de seguir.
+- [x] RF-03 · Novas capturas A a D, que viram a referência da VIS-01. O dono vê a rua mais escura antes de seguir.
 
 ![Seco: antes e depois](evidence/vis03a-seco.jpg)
 ![Molhado: antes e depois](evidence/vis03a-molhado.jpg)
 
-**Entregue na parte A.** Cenas A a D, Alto, WebGL 2 em container sem placa de vídeo. No seco, a rua comercial (D) fica quase toda na sombra e azulada: é o ponto de partida da VIS-01. No molhado muda pouco. Falta o dono ver as capturas (RF-03) e medir o custo.
+**Entregue na parte A.** Cenas A a D, Alto, WebGL 2 em container sem placa de vídeo. No seco, a rua comercial (D) fica quase toda na sombra e azulada: é o ponto de partida da VIS-01. No molhado muda pouco. O dono aprovou as capturas. Falta medir o custo.
 
 **Requisitos, parte B**
 - [ ] RF-04 · Conferir cada pneu parado, freando e em drift, e separar erro de geometria de erro de sombra.
