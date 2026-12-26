@@ -29,6 +29,15 @@ export interface ViewOptions {
   size?: [number, number];
 }
 
+/** Efeitos que a página de desenvolvimento liga e desliga para comparar. O jogo não usa. */
+export interface EffectSwitches {
+  bloom: boolean;
+  halos: boolean;
+  shadow: boolean;
+  reflection: boolean;
+  particles: boolean;
+}
+
 /** Tudo o que depende da área e do clima. Trocar um deles descarta e refaz este conjunto. */
 class Scene {
   readonly world: World;
@@ -112,6 +121,16 @@ class Scene {
     if (!lanes.length) return;
     this.lanes = createLanes(lanes, this.night);
     this.scene.add(this.lanes);
+  }
+
+  switches(on: EffectSwitches): void {
+    if (this.glow) this.glow.strength.value = on.bloom ? (this.night ? 0.3 : 0.22) : 0;
+    this.scene.traverse((o) => {
+      if (o.name === 'halo') o.visible = on.halos;
+    });
+    this.sun.shadow.intensity = on.shadow ? 1 : 0;
+    this.world.mirror(this.camera, on.reflection);
+    this.smoke.mesh.visible = this.sparks.mesh.visible = on.particles;
   }
 
   compile(): Promise<unknown> {
@@ -202,6 +221,11 @@ export class GameView {
   change(track: TrackDef, weather: Weather): void {
     this.scene.dispose();
     this.scene = this.build(track, weather);
+  }
+
+  /** Só para a página de desenvolvimento: comparar a cena com e sem cada efeito. */
+  switches(on: EffectSwitches): void {
+    this.scene.switches(on);
   }
 
   /** Pinta no chão as faixas por onde passar; uma lista vazia apaga. Trocar de área também apaga. */
