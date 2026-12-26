@@ -54,7 +54,7 @@ O clima noturno funciona nos dois. Defeitos vistos: palmeiras com folhas para ci
 | Opção | A favor | Contra |
 |---|---|---|
 | A. CarConcept (só nos spikes) | Licença conferida, detalhado, rodas separadas, baixa sem login | Silhueta de supercarro e muito largo: 2,2 m de carroceria |
-| **B. "JDM style Drift Car"**, de SpatialNeglect (**no jogo**) | Cupê de drift realista, com interior e motor à mostra; licença conferida | Parece um Supra; texturas de até 512 px no USDZ |
+| **B. "JDM style Drift Car"**, de SpatialNeglect (**no jogo**) | Cupê de drift realista, com interior e motor à mostra; licença conferida | Parece um Supra; texturas do original reduzidas para 1024 e 512 px |
 | C. Cupê modelado por código | Original | Menos detalhe |
 
 Outros candidatos e os descartados por sinal de cópia de jogo: `discovery/assets.md`, seção 3. O carro será trocável por arquivo de configuração.
