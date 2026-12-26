@@ -33,17 +33,24 @@ export interface Atmosphere {
   skyPower: number;
   environment: number;
   exposure: number;
+  /** Realce de cor antes da curva de tons. */
+  saturation: number;
+  /** Força do brilho que vaza das fontes intensas (só no Alto). */
+  bloom: number;
 }
 export const ATMOSPHERE: Record<Weather, Atmosphere> = {
   seco: {
     light: SUN,
     lightColor: '#ffc080',
-    lightPower: 5.6,
-    sky: '#8aa0c8',
-    ground: '#6b5a4a',
-    skyPower: 0.4,
-    environment: 0.62,
+    lightPower: 6,
+    // Com o sol a 13,8°, a rua comercial fica toda na sombra: quem a ilumina é o céu (VIS-01)
+    sky: '#b3a7b2',
+    ground: '#7d6a5a',
+    skyPower: 1.4,
+    environment: 0.72,
     exposure: 1.3,
+    saturation: 1.18,
+    bloom: 0.22,
   },
   molhado: {
     light: MOON,
@@ -54,6 +61,8 @@ export const ATMOSPHERE: Record<Weather, Atmosphere> = {
     skyPower: 0.55,
     environment: 0.6,
     exposure: 1.3,
+    saturation: 1.18,
+    bloom: 0.3,
   },
 };
 

@@ -26,7 +26,7 @@ Os nomes passaram só por busca simples. Consultar o INPI se um dia o jogo for p
 | Carro | `#D9622B` (tangerina queimada) | igual |
 
 ## 3. Luz e materiais
-- **Seco:** sol a 8 a 12°, sombras longas, contraste alto. É o cenário mais difícil: sem neon para disfarçar, a cidade precisa de bons materiais.
+- **Seco:** sol a 13,8° (decisão 079), sombras longas, contraste alto. É o cenário mais difícil: sem neon para disfarçar, a cidade precisa de bons materiais.
 - **Molhado:** postes quentes para ler a pista e neon frio nas laterais, nunca na linha de corrida. Poças com reflexo nítido e asfalto úmido com reflexo borrado.
 - **Asfalto** com remendos, marcas de pneu e variação de rugosidade. **Pintura** com clearcoat. **Fumaça** clara e densa no seco, névoa de água no molhado.
 
