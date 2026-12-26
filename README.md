@@ -40,7 +40,7 @@ As teclas podem ser trocadas em Opções. Também funciona por toque no celular 
 |---|---|
 | `npm run check` | Tipos, lint, testes e build |
 | `npm run build:artifact` | Versão para artifact do Claude, em `dist-artifact/` |
-| `npm run e2e` | Testes no navegador; rode `npm run build` antes. `E2E_PORT` troca a porta |
+| `npm run e2e` | Gera o build e roda os testes no navegador. `E2E_PORT` troca a porta |
 | `npm run dev`, depois `/dev/world.html` | Página para fotografar as áreas |
 
 - [docs/PLAN.md](docs/PLAN.md): situação, próximos passos e o que falta validar
