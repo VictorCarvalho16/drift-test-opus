@@ -29,6 +29,8 @@ export const SCORE = {
   flow: { bonus: 0.2, cost: 0.04, rate: 30 },
   /** Batida mais fraca que isto é só um toque (m/s). */
   hard: 1,
+  /** Carroceria raspando acima desta velocidade: o metro não paga (m/s). */
+  scrape: 1,
   /** Girar para o mesmo lado no treino livre: valor de cada volta e distância sem drift que zera a conta (m). */
   donut: { worth: [1, 0.5, 0.25, 0], leave: 40 },
   cut: 10,
@@ -71,6 +73,7 @@ const NOTE = {
   hit: 'Bateu: o bônus do combo se perdeu.',
   touch: 'Encostou: o combo caiu.',
   out: 'Saiu da pista: o bônus do combo se perdeu.',
+  scrape: 'Raspando no muro: não pontua.',
   cut: 'Cortou caminho: esta volta não vale recorde.',
 };
 /** Tempo que um aviso de acontecimento fica no ar (s). */
@@ -183,6 +186,8 @@ export class ScoreKeeper {
       if (this.drifting || view.combo > 0) this.lose(NOTE.out);
       ds = 0;
     }
+    const scraping = car.body.scrape > SCORE.scrape;
+    if (scraping) ds = 0;
 
     if (!this.drifting && !this.spinning && abs > SCORE.start.angle && car.speed > SCORE.start.speed)
       this.beginDrift();
@@ -191,8 +196,15 @@ export class ScoreKeeper {
     if (this.drifting) {
       this.score(car, deg, rate, ds, worth);
       if (this.noteLeft === 0)
-        view.note =
-          worth < 1 ? NOTE.same : this.route && ds === 0 ? (this.behind ? NOTE.back : NOTE.again) : '';
+        view.note = scraping
+          ? NOTE.scrape
+          : worth < 1
+            ? NOTE.same
+            : this.route && ds === 0
+              ? this.behind
+                ? NOTE.back
+                : NOTE.again
+              : '';
     } else {
       this.rest += FRAME;
       if (view.combo > 0 && this.rest > SCORE.combo.wait) this.bank();

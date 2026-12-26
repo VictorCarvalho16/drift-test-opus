@@ -77,6 +77,20 @@ describe('exemplos calculados de ux.md, 7.5', () => {
   });
 });
 
+describe('raspão (PJ-07)', () => {
+  test('a passagem limpa rende mais que a apoiada no muro', () => {
+    const clean = lap();
+    clean.go(120);
+    const wall = lap();
+    wall.go(60);
+    wall.ghost.frame.car.body.scrape = 12;
+    wall.go(60);
+    expect(wall.keeper.view.note).toMatch(/Raspando/);
+    wall.ghost.frame.car.body.scrape = 0;
+    expect(wall.sum()).toBeLessThan(clean.sum() * 0.6);
+  });
+});
+
 describe('circuito', () => {
   test('parado, andando reto e rodando no lugar não pontuam', () => {
     for (const plan of [{ speed: 1e-6 }, { speed: 15 }, { speed: 0.5, angle: () => 60 }]) {
