@@ -33,6 +33,8 @@ export interface Options {
   lookAhead: number;
   /** Inclinação da carroceria ampliada na tela. */
   lean: boolean;
+  /** Empurrão da câmera nas batidas. */
+  impact: boolean;
   /** Desenhos parados e telas sem transição. */
   still: boolean;
   /** Avisos do painel sem troca rápida de cor. */

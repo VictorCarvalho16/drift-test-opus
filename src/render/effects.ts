@@ -15,7 +15,16 @@ import {
   uv,
   vec3,
 } from 'three/tsl';
-import { clamp, type CarSnapshot } from '../contracts';
+import { clamp, type BoxDef, type CarSnapshot, type WheelState } from '../contracts';
+
+/** Quanto uma roda solta de fumaça (seco) ou borrifo (molhado), de 0 a 1,3. Roda com mais carga solta mais. */
+export function emission(w: WheelState, speed: number, wet: boolean): number {
+  if (!w.contact) return 0;
+  let heat = clamp((w.peakUse - 1.1) / 2, 0, 1) * clamp((w.slipSpeed - 1.5) / 9, 0, 1);
+  // Na água, só rolar já levanta borrifo
+  if (wet) heat = Math.max(heat * 0.8, clamp((speed - 5) / 30, 0, 0.45));
+  return heat * clamp(w.load / 3300, 0.35, 1.3);
+}
 
 /** Fumaça no seco, névoa de água no molhado. Número fixo de partículas, reaproveitadas em círculo. */
 export class Smoke {
@@ -56,7 +65,8 @@ export class Smoke {
     m.opacityNode = smoothstep(0.5, 0.05, length(uv().sub(0.5)))
       .mul(smoothstep(0, 0.55, height))
       // e perto da câmera, para não esconder o carro que vem à frente dela
-      .mul(smoothstep(1.2, 5, cameraPosition.sub(place.xyz).length()))
+      // (a câmera anda 5,4 m atrás do carro: o que está entre os dois fica mais transparente)
+      .mul(smoothstep(1.5, 7, cameraPosition.sub(place.xyz).length()))
       .mul(puff)
       .mul(look.x);
     this.mesh = new T.Mesh(new T.PlaneGeometry(1, 1), m);
@@ -69,17 +79,15 @@ export class Smoke {
     if (dt > 0)
       for (let i = 0; i < 4; i++) {
         const w = s.wheels[i];
-        let heat = w.contact ? clamp((w.peakUse - 1.1) / 2, 0, 1) * clamp((w.slipSpeed - 1.5) / 9, 0, 1) : 0;
-        // Na água, só rolar já levanta borrifo
-        if (this.wet && w.contact) heat = Math.max(heat * 0.8, clamp((s.speed - 5) / 30, 0, 0.45));
+        const heat = emission(w, s.speed, this.wet);
         this.debt[i] = Math.min(3, this.debt[i] + heat * 95 * dt);
         while (this.debt[i] >= 1) {
           this.debt[i]--;
-          this.emit(w.point.x, w.point.z, s, heat);
+          this.emit(w, s, heat);
         }
       }
     const drag = Math.exp(-1.7 * dt);
-    const size = this.wet ? 2.3 : 3.9;
+    const size = this.wet ? 1.8 : 3.6;
     const dense = this.wet ? 0.7 : 1;
     for (let i = 0; i < this.count; i++) {
       const life = this.wet ? 0.55 + this.strength[i] * 0.9 : 1.5 + this.strength[i] * 1.6;
@@ -108,14 +116,19 @@ export class Smoke {
     this.place.needsUpdate = this.look.needsUpdate = true;
   }
 
-  private emit(x: number, z: number, s: CarSnapshot, heat: number): void {
+  private emit(w: WheelState, s: CarSnapshot, heat: number): void {
+    const { x, z } = w.point;
+    // A roda joga fumaça e água para trás da direção em que aponta
+    const toss = -Math.min(5, w.slipSpeed * (this.wet ? 0.35 : 0.2));
+    const aim = s.heading + w.steer;
+    const rise = this.wet ? 0.25 + Math.random() * 0.4 : 0.5 + Math.random() * 0.75;
     const i = (this.head = (this.head + 1) % this.count);
     const r = Math.random;
     this.place.setXYZW(i, x + (r() - 0.5) * 0.35, 0.18, z + (r() - 0.5) * 0.35, 0.7);
     this.look.setY(i, r() * 40);
-    this.vel[i * 3] = s.velocity.x * 0.32 + (r() - 0.5) * 1.5;
-    this.vel[i * 3 + 1] = 0.5 + r() * 0.75;
-    this.vel[i * 3 + 2] = s.velocity.z * 0.32 + (r() - 0.5) * 1.5;
+    this.vel[i * 3] = s.velocity.x * 0.32 + Math.sin(aim) * toss + (r() - 0.5) * 1.5;
+    this.vel[i * 3 + 1] = rise;
+    this.vel[i * 3 + 2] = s.velocity.z * 0.32 + Math.cos(aim) * toss + (r() - 0.5) * 1.5;
     this.age[i] = 0;
     this.strength[i] = heat;
   }
@@ -308,4 +321,120 @@ export function createMarks(
     group.add(mesh);
   }
   return group;
+}
+
+/** Meio carro (m): até onde a lataria alcança a partir do centro. */
+const HALF = { wide: 0.9, long: 2.2 };
+
+/**
+ * Onde a lataria encosta: o ponto da parede mais próximo, trazido para o contorno do carro.
+ * A física só diz que raspou, e com que velocidade. Nulo sem parede por perto (raspão no chão).
+ */
+export function contactPoint(solids: readonly BoxDef[], s: CarSnapshot): { x: number; z: number } | null {
+  const { x, z } = s.position;
+  let best = HALF.long + 0.3;
+  let at: { x: number; z: number } | null = null;
+  for (const b of solids) {
+    if (Math.hypot(x - b.x, z - b.z) > best + (b.w + b.d) / 2) continue;
+    const c = Math.cos(b.heading);
+    const n = Math.sin(b.heading);
+    const px = (x - b.x) * c - (z - b.z) * n;
+    const pz = (x - b.x) * n + (z - b.z) * c;
+    const qx = clamp(px, -b.w / 2, b.w / 2);
+    const qz = clamp(pz, -b.d / 2, b.d / 2);
+    const d = Math.hypot(px - qx, pz - qz);
+    if (d >= best) continue;
+    best = d;
+    at = { x: b.x + qx * c + qz * n, z: b.z - qx * n + qz * c };
+  }
+  if (!at) return null;
+  const c = Math.cos(s.heading);
+  const n = Math.sin(s.heading);
+  const side = clamp((at.x - x) * c - (at.z - z) * n, -HALF.wide, HALF.wide);
+  const ahead = clamp((at.x - x) * n + (at.z - z) * c, -HALF.long, HALF.long);
+  return { x: x + side * c + ahead * n, z: z - side * n + ahead * c };
+}
+
+/** Quantas faíscas este instante pede: raspando, um fio contínuo; batida nova, uma rajada. */
+export function sparkCount(scrape: number, hit: number, dt: number): number {
+  const drag = scrape > 1 ? Math.min(scrape, 14) * 14 * dt : 0;
+  const burst = hit >= 1 ? Math.min(60, hit * 5) : 0;
+  return drag + burst;
+}
+
+const SPARKS = 160;
+
+/** Faíscas no ponto em que a lataria encosta. Passar rente não solta nada. */
+export class Sparks {
+  readonly mesh: T.InstancedMesh;
+  private readonly at = new Float32Array(SPARKS * 3);
+  private readonly vel = new Float32Array(SPARKS * 3);
+  private readonly left = new Float32Array(SPARKS);
+  private readonly pose = new T.Object3D();
+  private head = 0;
+  private debt = 0;
+  private hits = -1;
+
+  constructor(private readonly solids: readonly BoxDef[]) {
+    const material = new T.MeshBasicNodeMaterial({ transparent: true, depthWrite: false });
+    material.color.set('#ffc460').multiplyScalar(2.2);
+    this.mesh = new T.InstancedMesh(new T.BoxGeometry(0.03, 0.03, 0.22), material, SPARKS);
+    this.mesh.frustumCulled = false;
+    this.clear();
+  }
+
+  update(s: CarSnapshot, dt: number): void {
+    if (dt <= 0) return;
+    const hit = this.hits >= 0 && s.body.hits > this.hits && !s.body.hitCone ? s.body.hitSpeed : 0;
+    this.hits = s.body.hits;
+    this.debt += sparkCount(s.body.scrape, hit, dt);
+    if (this.debt >= 1) {
+      const p = contactPoint(this.solids, s);
+      if (p) for (; this.debt >= 1; this.debt--) this.emit(p.x, s.position.y - 0.15, p.z, s);
+      else this.debt = 0;
+    }
+    for (let i = 0; i < SPARKS; i++) {
+      const j = i * 3;
+      this.left[i] = Math.max(0, this.left[i] - dt);
+      this.vel[j + 1] -= 9.8 * dt;
+      for (let k = 0; k < 3; k++) this.at[j + k] += this.vel[j + k] * dt;
+      if (this.at[j + 1] < 0.02) this.vel[j + 1] = Math.abs(this.vel[j + 1]) * 0.4;
+      this.pose.position.set(this.at[j], Math.max(0.02, this.at[j + 1]), this.at[j + 2]);
+      this.pose.lookAt(
+        this.at[j] + this.vel[j],
+        this.at[j + 1] + this.vel[j + 1],
+        this.at[j + 2] + this.vel[j + 2],
+      );
+      this.pose.scale.setScalar(Math.min(1, this.left[i] * 6));
+      this.pose.updateMatrix();
+      this.mesh.setMatrixAt(i, this.pose.matrix);
+    }
+    this.mesh.instanceMatrix.needsUpdate = true;
+  }
+
+  private emit(x: number, y: number, z: number, s: CarSnapshot): void {
+    const i = (this.head = (this.head + 1) % SPARKS);
+    const r = Math.random;
+    this.at.set([x, y, z], i * 3);
+    this.vel.set(
+      [s.velocity.x * 0.5 + (r() - 0.5) * 4, 0.5 + r() * 2.5, s.velocity.z * 0.5 + (r() - 0.5) * 4],
+      i * 3,
+    );
+    this.left[i] = 0.2 + r() * 0.35;
+  }
+
+  clear(): void {
+    this.left.fill(0);
+    this.hits = -1;
+    this.debt = 0;
+    this.pose.scale.setScalar(0);
+    this.pose.updateMatrix();
+    for (let i = 0; i < SPARKS; i++) this.mesh.setMatrixAt(i, this.pose.matrix);
+    this.mesh.instanceMatrix.needsUpdate = true;
+  }
+  dispose(): void {
+    this.mesh.dispose();
+    this.mesh.geometry.dispose();
+    (this.mesh.material as T.Material).dispose();
+  }
 }

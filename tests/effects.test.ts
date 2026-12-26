@@ -1,0 +1,36 @@
+import { describe, expect, test } from 'vitest';
+import { createSnapshot } from '../src/contracts';
+import { contactPoint, emission, sparkCount } from '../src/render/effects';
+
+describe('fumaça e borrifo (PJ-09)', () => {
+  const wheel = (load: number) => ({
+    ...createSnapshot().wheels[2],
+    contact: true,
+    peakUse: 2,
+    slipSpeed: 8,
+    load,
+  });
+  test('a roda com mais carga solta mais; no ar, nada', () => {
+    expect(emission(wheel(4500), 15, false)).toBeGreaterThan(emission(wheel(2000), 15, false));
+    expect(emission({ ...wheel(4500), contact: false }, 15, true)).toBe(0);
+  });
+});
+
+describe('contatos (PJ-10)', () => {
+  const wall = [{ x: 2, z: 0, w: 1, d: 20, h: 1, heading: 0, kind: 'wall' as const }];
+  test('passar rente não dispara nada', () => {
+    expect(sparkCount(0, 0, 1 / 60)).toBe(0);
+  });
+  test('raspão solta um fio; batida, uma rajada maior', () => {
+    expect(sparkCount(8, 0, 1 / 60)).toBeGreaterThan(1);
+    expect(sparkCount(0, 8, 1 / 60)).toBeGreaterThan(10 * sparkCount(8, 0, 1 / 60));
+  });
+  test('o ponto de contato fica no lado do carro que encosta', () => {
+    const s = createSnapshot();
+    const p = contactPoint(wall, s)!;
+    expect(p.x).toBeCloseTo(0.9);
+    expect(p.z).toBeCloseTo(0);
+    s.position.x = -10;
+    expect(contactPoint(wall, s)).toBeNull();
+  });
+});

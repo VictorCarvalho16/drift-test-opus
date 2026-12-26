@@ -13,7 +13,7 @@ import {
 import { LAYER, World } from '../world';
 import { CAR_ASSET, CarModel } from './car-model';
 import { ChaseCamera } from './chase-camera';
-import { createLanes, createMarks, SkidMarks, Smoke, type Lane } from './effects';
+import { createLanes, createMarks, SkidMarks, Smoke, Sparks, type Lane } from './effects';
 import { Ghost } from './ghost';
 
 export interface ViewOptions {
@@ -33,6 +33,7 @@ export interface ViewOptions {
 class Scene {
   readonly world: World;
   readonly smoke: Smoke;
+  readonly sparks: Sparks;
   readonly marks: SkidMarks;
   private readonly scene = new T.Scene();
   private readonly pipeline: T.RenderPipeline;
@@ -78,8 +79,9 @@ class Scene {
     scene.add(this.sun, this.sun.target, ambient);
 
     this.smoke = new Smoke(q.smoke, wet);
+    this.sparks = new Sparks(track.solids);
     this.marks = new SkidMarks(wet);
-    scene.add(this.world.root, car.root, ghost.root, this.marks.mesh, this.smoke.mesh);
+    scene.add(this.world.root, car.root, ghost.root, this.marks.mesh, this.smoke.mesh, this.sparks.mesh);
     car.setScene([this.sun, ambient], this.world.bulbs);
 
     this.image = pass(scene, camera);
@@ -138,6 +140,7 @@ class Scene {
     this.glow?.dispose();
     this.image.dispose();
     this.smoke.dispose();
+    this.sparks.dispose();
     this.marks.dispose();
     this.sun.dispose();
     this.world.dispose();
@@ -230,6 +233,7 @@ export class GameView {
   teleported(heading: number): void {
     this.scene.marks.lift();
     this.scene.smoke.clear();
+    this.scene.sparks.clear();
     this.camera.snap(heading);
   }
 
@@ -268,6 +272,7 @@ export class GameView {
     this.car.update(a, b, k);
     this.scene.world.cones.update(props);
     this.scene.smoke.update(b, dt);
+    this.scene.sparks.update(b, dt);
     this.camera.update(this.car.root, b, look, back, dt);
     this.scene.render(b.heading);
   }

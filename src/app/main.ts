@@ -376,6 +376,7 @@ async function boot(): Promise<void> {
     view.camera.calm = o.calm;
     view.camera.anticipate = o.lookAhead;
     view.lean(o.lean);
+    view.camera.impact = o.impact;
     hud.scale(o.hudScale);
     hud.profile(o.hudProfile);
     hud.steady(o.steady);
