@@ -41,6 +41,10 @@ const TUNE = {
   spinCurve: 1.7,
   donutSpin: 7,
   limitAngle: degToRad(48),
+  /** Depois de subir a marcha, espera este tempo para reduzir, se o freio não estiver apertado (s). */
+  downAfterUp: 1.5,
+  /** Roda traseira correndo tanto além do carro está patinando: não reduz (m/s). */
+  spinning: 3,
 };
 
 /**
@@ -59,6 +63,7 @@ export class DriverAssist {
   private lastAngle = 0;
   private gear = 1;
   private shiftHold = 0;
+  private sinceUp = Infinity;
   private backHeld = 0;
 
   reset(gear = 1): void {
@@ -84,6 +89,7 @@ export class DriverAssist {
     let throttle = clamp(raw.throttle, 0, 1);
     let brake = clamp(raw.brake, 0, 1);
     this.shiftHold = Math.max(0, this.shiftHold - dt);
+    this.sinceUp += dt;
     if (cfg.autoGear) {
       // Pela velocidade total: atravessado ou de costas, o carro ainda anda, e a tecla de freio tem de frear
       const stopped = car.speed < 1.2 && vx < 0.6;
@@ -91,7 +97,7 @@ export class DriverAssist {
       else if (this.gear < 0 && throttle > 0.1 && brake < 0.1 && vx > -0.6) this.gear = 1;
       // Em ré, a tecla de freio acelera e a de acelerar freia
       if (this.gear < 0) [throttle, brake] = [brake, throttle];
-      else this.autoShift(car, setup);
+      else this.autoShift(car, setup, brake);
     }
     if (raw.shift !== 0) this.manualShift(raw.shift, vx);
 
@@ -177,7 +183,7 @@ export class DriverAssist {
   }
 
   /** Troca pela velocidade do carro, não pelo giro do motor, para não trocar com as rodas patinando. */
-  private autoShift(car: CarSnapshot, setup: SetupParams): void {
+  private autoShift(car: CarSnapshot, setup: SetupParams, brake: number): void {
     if (this.shiftHold > 0) return;
     const drifting = Math.abs(car.driftAngle) > degToRad(10);
     const rpmIn = (g: number): number =>
@@ -186,7 +192,12 @@ export class DriverAssist {
     const g = this.gear;
     const up = drifting ? g === 1 && car.rpm > 6700 : rpmIn(g) > 6500;
     if (g < CAR.gears.length && up) this.setGear(g + 1);
-    else if (g > 1 && !drifting && rpmIn(g - 1) < (g === 2 ? 2900 : 4700)) this.setGear(g - 1);
+    else if (g > 1 && !drifting && rpmIn(g - 1) < (g === 2 ? 2900 : 4700)) {
+      // Cruzar o limite do drift em baixa velocidade não pode desfazer a subida que acabou de acontecer
+      const surface = ((car.wheels[2].omega + car.wheels[3].omega) / 2) * CAR.wheelRadius;
+      const spinning = surface - car.forwardSpeed > TUNE.spinning;
+      if (!spinning && (this.sinceUp > TUNE.downAfterUp || brake > 0.1)) this.setGear(g - 1);
+    }
   }
 
   private manualShift(delta: number, vx: number): void {
@@ -200,6 +211,7 @@ export class DriverAssist {
 
   private setGear(g: number): void {
     if (g === this.gear) return;
+    if (g > this.gear) this.sinceUp = 0;
     this.gear = g;
     this.shiftHold = 0.6;
   }
