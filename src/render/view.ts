@@ -1,0 +1,300 @@
+import * as T from 'three/webgpu';
+import { pass, saturation } from 'three/tsl';
+import { bloom } from 'three/addons/tsl/display/BloomNode.js';
+import {
+  QUALITY,
+  type Backend,
+  type CarDims,
+  type CarSnapshot,
+  type Quality,
+  type TrackDef,
+  type Weather,
+} from '../contracts';
+import { LAYER, World } from '../world';
+import { CAR_ASSET, CarModel } from './car-model';
+import { ChaseCamera } from './chase-camera';
+import { createLanes, SkidMarks, Smoke, type Lane } from './effects';
+import { Ghost } from './ghost';
+
+export interface ViewOptions {
+  canvas: HTMLCanvasElement;
+  quality: Quality;
+  backend: Backend;
+  track: TrackDef;
+  /** Padrão: seco. */
+  weather?: Weather;
+  dims: CarDims;
+  frontWeight: number;
+  /** Tamanho fixo em pixels, usado só em testes. */
+  size?: [number, number];
+}
+
+/** Tudo o que depende da área e do clima. Trocar um deles descarta e refaz este conjunto. */
+class Scene {
+  readonly world: World;
+  readonly smoke: Smoke;
+  readonly marks: SkidMarks;
+  private readonly scene = new T.Scene();
+  private readonly pipeline: T.RenderPipeline;
+  private readonly image: T.PassNode;
+  private readonly glow: ReturnType<typeof bloom> | null;
+  private readonly sun: T.DirectionalLight;
+  private lanes: T.Mesh | null = null;
+  private readonly night: boolean;
+
+  constructor(
+    private readonly renderer: T.WebGPURenderer,
+    quality: Quality,
+    track: TrackDef,
+    weather: Weather,
+    private readonly camera: T.PerspectiveCamera,
+    private readonly car: CarModel,
+    private readonly ghost: Ghost,
+  ) {
+    const q = QUALITY[quality];
+    const wet = weather === 'molhado';
+    this.night = wet;
+    this.world = new World({ renderer, camera, track, weather, quality });
+    const { atmosphere } = this.world;
+    const { scene } = this;
+    scene.environment = this.world.environment.texture;
+    scene.environmentIntensity = atmosphere.environment;
+    scene.fogNode = this.world.fog;
+    renderer.toneMappingExposure = atmosphere.exposure;
+
+    this.sun = new T.DirectionalLight(atmosphere.lightColor, atmosphere.lightPower);
+    this.sun.castShadow = true;
+    const sh = this.sun.shadow;
+    sh.mapSize.setScalar(q.shadowMap);
+    Object.assign(sh.camera, { left: -42, right: 42, top: 30, bottom: -30, near: 1, far: 260 });
+    sh.bias = -0.0004;
+    sh.normalBias = 0.03;
+    sh.camera.layers.set(LAYER.shadow);
+    // Uma sombra por quadro, dividida entre a imagem e o reflexo
+    sh.autoUpdate = false;
+    const ambient = new T.HemisphereLight(atmosphere.sky, atmosphere.ground, atmosphere.skyPower);
+    for (const l of [this.sun, ambient]) l.layers.enable(LAYER.reflection);
+    scene.add(this.sun, this.sun.target, ambient);
+
+    this.smoke = new Smoke(q.smoke, wet);
+    this.marks = new SkidMarks(wet);
+    scene.add(this.world.root, car.root, ghost.root, this.marks.mesh, this.smoke.mesh);
+    car.setScene([this.sun, ambient], this.world.bulbs);
+
+    this.image = pass(scene, camera);
+    const color = this.image.getTextureNode('output');
+    this.glow = q.bloom ? bloom(color, wet ? 0.3 : 0.22, 0.6, 1) : null;
+    this.pipeline = new T.RenderPipeline(renderer);
+    this.pipeline.outputNode = saturation(this.glow ? color.add(this.glow) : color, 1.18);
+  }
+
+  paint(lanes: readonly Lane[]): void {
+    if (this.lanes) {
+      this.lanes.removeFromParent();
+      this.lanes.geometry.dispose();
+      (this.lanes.material as T.Material).dispose();
+      this.lanes = null;
+    }
+    if (!lanes.length) return;
+    this.lanes = createLanes(lanes, this.night);
+    this.scene.add(this.lanes);
+  }
+
+  compile(): Promise<unknown> {
+    return this.renderer.compileAsync(this.scene, this.camera);
+  }
+
+  render(heading: number): void {
+    const p = this.car.root.position;
+    this.world.update(this.camera.position, p.x, p.z, heading);
+    // Anda em passos inteiros para a sombra não tremer
+    const { target } = this.sun;
+    target.position.set(Math.round(p.x / 2) * 2, 0, Math.round(p.z / 2) * 2);
+    this.sun.position.copy(this.world.atmosphere.light).multiplyScalar(120).add(target.position);
+    this.sun.shadow.needsUpdate = true;
+    this.pipeline.render();
+  }
+
+  dispose(): void {
+    this.paint([]);
+    this.car.root.removeFromParent();
+    this.ghost.root.removeFromParent();
+    // Os materiais dos dois continuam valendo; só a parte ligada a esta cena é solta
+    this.car.release();
+    this.ghost.dispose();
+    this.pipeline.dispose();
+    this.glow?.dispose();
+    this.image.dispose();
+    this.smoke.dispose();
+    this.marks.dispose();
+    this.sun.dispose();
+    this.world.dispose();
+    this.scene.environment = null;
+    this.scene.clear();
+  }
+}
+
+/** Dono do renderizador, do carro e da câmera. Só lê estados da simulação. */
+export class GameView {
+  readonly camera: ChaseCamera;
+  readonly backend: Backend;
+  readonly problems: string[] = [];
+  private readonly ghost: Ghost;
+  private readonly timer: T.GPUTimer;
+  private readonly onResize = (): void => this.resize();
+  private scene: Scene;
+
+  private constructor(
+    private readonly renderer: T.WebGPURenderer,
+    private readonly o: ViewOptions,
+    private readonly car: CarModel,
+  ) {
+    this.backend = (renderer.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend ? 'webgpu' : 'webgl';
+    this.camera = new ChaseCamera(new T.PerspectiveCamera(58, 1, 0.15, 2200));
+    this.ghost = new Ghost(car.outline);
+    this.timer = new T.GPUTimer(renderer);
+    this.scene = this.build(o.track, o.weather ?? 'seco');
+    this.resize();
+    window.addEventListener('resize', this.onResize);
+  }
+
+  static async create(o: ViewOptions): Promise<GameView> {
+    const q = QUALITY[o.quality];
+    const renderer = new T.WebGPURenderer({
+      canvas: o.canvas,
+      antialias: q.msaa,
+      forceWebGL: o.backend === 'webgl',
+      powerPreference: 'high-performance',
+    });
+    await renderer.init();
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = T.PCFShadowMap;
+    renderer.toneMapping = T.AgXToneMapping;
+    const car = await CarModel.load(CAR_ASSET, o.dims, o.frontWeight);
+    const view = new GameView(renderer, o, car);
+    renderer.onDeviceLost = (info: { message?: string }): void => {
+      view.problems.push(`Placa de vídeo parou de responder: ${info.message ?? 'sem detalhes'}`);
+    };
+    return view;
+  }
+
+  private build(track: TrackDef, weather: Weather): Scene {
+    this.camera.setObstacles(track.solids);
+    return new Scene(this.renderer, this.o.quality, track, weather, this.camera.camera, this.car, this.ghost);
+  }
+
+  /** Troca de área ou clima sem recarregar o carro. Chame `warmUp` e `teleported` em seguida. */
+  change(track: TrackDef, weather: Weather): void {
+    this.scene.dispose();
+    this.scene = this.build(track, weather);
+  }
+
+  /** Pinta no chão as faixas por onde passar; uma lista vazia apaga. Trocar de área também apaga. */
+  paintLanes(lanes: readonly Lane[]): void {
+    this.scene.paint(lanes);
+  }
+
+  private resize(): void {
+    const [w, h] = this.o.size ?? [window.innerWidth, window.innerHeight];
+    // Tela de celular tem poucos pontos lógicos: dá para desenhar mais nítido com menos pixels que 1080p
+    const small = w * h < 500_000 && this.o.quality !== 'baixo' ? 1.75 : 1;
+    const most = Math.max(small, QUALITY[this.o.quality].maxPixelRatio);
+    this.renderer.setPixelRatio(this.o.size ? 1 : Math.min(window.devicePixelRatio, most));
+    this.renderer.setSize(w, h, !this.o.size);
+    this.camera.camera.aspect = w / h;
+    this.camera.camera.updateProjectionMatrix();
+  }
+
+  /** Compila os materiais antes de liberar o controle, para não engasgar na primeira curva. */
+  async warmUp(s: CarSnapshot, props: Float32Array): Promise<void> {
+    // O fantasma entra uma vez na conta para também sair compilado
+    this.ghost.show(s);
+    this.draw(s, s, 1, props, 0, false, 0);
+    await this.scene.compile();
+    this.ghost.hide();
+  }
+
+  /** O carro mudou de lugar de repente. */
+  teleported(heading: number): void {
+    this.scene.marks.lift();
+    this.scene.smoke.clear();
+    this.camera.snap(heading);
+  }
+
+  /** Chamar sempre que o ajuste mudar: rodas no chão e carroceria no lugar. */
+  fit(frontWeight: number, cgHeight: number): void {
+    this.car.fit(frontWeight, cgHeight);
+  }
+
+  /** Mostra um segundo carro translúcido neste estado, para a comparação A/B. */
+  showGhost(s: CarSnapshot, frontWeight: number): void {
+    this.ghost.show(s, this.car.shiftFor(frontWeight));
+  }
+  hideGhost(): void {
+    this.ghost.hide();
+  }
+
+  /** Marcas de pneu usam todo passo da física que chega aqui, para não falhar em FPS baixo. */
+  mark(s: CarSnapshot): void {
+    this.scene.marks.update(s);
+  }
+
+  draw(
+    a: CarSnapshot,
+    b: CarSnapshot,
+    k: number,
+    props: Float32Array,
+    look: number,
+    back: boolean,
+    dt: number,
+  ): void {
+    this.car.update(a, b, k);
+    this.scene.world.cones.update(props);
+    this.scene.smoke.update(b, dt);
+    this.camera.update(this.car.root, b, look, back, dt);
+    this.scene.render(b.heading);
+  }
+
+  /** Como `draw`, medindo o tempo de GPU em milissegundos (nulo se o navegador não informar). */
+  measureGpu(draw: () => void, done: (ms: number | null) => void): void {
+    this.timer.begin();
+    draw();
+    this.timer
+      .end()
+      .then((r) => done(r && r.delta > 0 ? r.delta : null))
+      .catch(() => done(null));
+  }
+
+  get stats(): { width: number; height: number; drawCalls: number; triangles: number } {
+    const { width, height } = this.renderer.domElement;
+    const r = this.renderer.info.render;
+    return { width, height, drawCalls: r.drawCalls, triangles: r.triangles };
+  }
+  /** Objetos vivos na placa de vídeo, para conferir vazamento. */
+  get memory(): {
+    geometries: number;
+    textures: number;
+    programs: number;
+    uniforms: number;
+    bytes: number;
+  } {
+    const { attributes, indexAttributes, textures, programs, uniformBuffers, total } =
+      this.renderer.info.memory;
+    return {
+      geometries: attributes + indexAttributes,
+      textures,
+      programs,
+      uniforms: uniformBuffers,
+      bytes: total,
+    };
+  }
+
+  /** Solta a placa de vídeo inteira. A tela pode ser usada por outra `GameView` depois. */
+  async dispose(): Promise<void> {
+    window.removeEventListener('resize', this.onResize);
+    this.scene.dispose();
+    this.ghost.dispose();
+    this.car.dispose();
+    await this.renderer.dispose();
+  }
+}

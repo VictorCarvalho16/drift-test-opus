@@ -1,0 +1,132 @@
+import { radToDeg, type Backend, type CarSnapshot, type Quality, type RawControls } from '../contracts';
+
+export const BENCH_STEPS: [Backend, Quality][] = [
+  ['webgpu', 'alto'],
+  ['webgpu', 'medio'],
+  ['webgpu', 'baixo'],
+  ['webgl', 'alto'],
+];
+const KEY = 'porto-jacui.bench';
+const WARMUP = 5;
+const MEASURE = 9;
+
+export interface BenchResult {
+  valido: boolean;
+  problemas: string[];
+  pedido: string;
+  backend: string;
+  resolucao: string;
+  segundos: number;
+  quadros: number;
+  fpsMedio: number;
+  fps1pctLow: number;
+  cpuMsMediana: number;
+  gpuMsMediana: number | null;
+  drawCalls: number;
+  triangulos: number;
+  placa: string;
+  navegador: string;
+}
+export const benchResults = (): BenchResult[] =>
+  JSON.parse(sessionStorage.getItem(KEY) ?? '[]') as BenchResult[];
+export const clearBench = (): void => sessionStorage.removeItem(KEY);
+
+const median = (a: number[]): number => [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)] ?? 0;
+const round = (x: number, d = 1): number => Number(x.toFixed(d));
+
+/** Média e 1% low: média dos 1% de quadros mais lentos, convertida em FPS. */
+export function frameStats(ms: number[]): { avg: number; low: number } {
+  const sum = ms.reduce((a, b) => a + b, 0);
+  const worst = [...ms].sort((a, b) => b - a).slice(0, Math.max(1, Math.ceil(ms.length / 100)));
+  return { avg: (1000 * ms.length) / sum, low: (1000 * worst.length) / worst.reduce((a, b) => a + b, 0) };
+}
+
+function gpuName(): string {
+  const gl = document.createElement('canvas').getContext('webgl2');
+  const ext = gl?.getExtension('WEBGL_debug_renderer_info');
+  return gl && ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : 'não informada';
+}
+
+/** Uma medição: dirige sozinha, espera aquecer e guarda o tempo de cada quadro. */
+export class Benchmark {
+  private clock = 0;
+  private readonly frames: number[] = [];
+  private readonly cpu: number[] = [];
+  private readonly gpu: number[] = [];
+  private hidden = false;
+
+  constructor(
+    private readonly step: number,
+    private readonly scale = 1,
+  ) {}
+
+  /** Larga, puxa o freio de mão e segura um drift em volta de 32°. */
+  drive(raw: RawControls, s: CarSnapshot): void {
+    const a = radToDeg(s.driftAngle);
+    const go = s.time > 3;
+    raw.throttle = go && s.time < 3.35 ? 0 : 1;
+    raw.handbrake = go && s.time < 3.35 ? 1 : 0;
+    raw.steer = !go ? 0 : a < 30 ? 1 : a > 36 ? -1 : 0;
+    raw.brake = raw.clutch = raw.shift = 0;
+  }
+  get wantsGpu(): boolean {
+    return this.measuring && this.frames.length % 8 === 0;
+  }
+  private get measuring(): boolean {
+    return this.clock > WARMUP * this.scale;
+  }
+  gpuTime = (ms: number | null): void => {
+    if (ms !== null) this.gpu.push(ms);
+  };
+
+  /** Devolve verdadeiro quando terminou. `frameMs` é o intervalo real entre quadros, sem corte. */
+  frame(frameMs: number, cpuMs: number): boolean {
+    this.clock += frameMs / 1000;
+    if (document.hidden) this.hidden = true;
+    if (this.measuring) {
+      this.frames.push(frameMs);
+      this.cpu.push(cpuMs);
+    }
+    return this.clock > (WARMUP + MEASURE) * this.scale;
+  }
+
+  finish(view: {
+    backend: Backend;
+    problems: string[];
+    stats: { width: number; height: number; drawCalls: number; triangles: number };
+  }): void {
+    const [backend, quality] = BENCH_STEPS[this.step];
+    const { avg, low } = frameStats(this.frames);
+    const problems = [...view.problems];
+    if (view.backend !== backend) problems.push(`O navegador não abriu em ${backend}.`);
+    if (this.hidden) problems.push('A janela ficou escondida durante a medição.');
+    const { stats } = view;
+    const r: BenchResult = {
+      valido: problems.length === 0,
+      problemas: problems,
+      pedido: `${backend} ${quality}`,
+      backend: view.backend,
+      resolucao: `${stats.width}x${stats.height}`,
+      segundos: MEASURE * this.scale,
+      quadros: this.frames.length,
+      fpsMedio: round(avg),
+      fps1pctLow: round(low),
+      cpuMsMediana: round(median(this.cpu), 2),
+      gpuMsMediana: this.gpu.length ? round(median(this.gpu), 2) : null,
+      drawCalls: stats.drawCalls,
+      triangulos: stats.triangles,
+      placa: gpuName(),
+      navegador: navigator.userAgent,
+    };
+    sessionStorage.setItem(KEY, JSON.stringify([...benchResults(), r]));
+  }
+}
+
+export const benchSummary = (list: BenchResult[]): string =>
+  [
+    ...list.map(
+      (r) =>
+        `${r.valido ? '' : 'INVÁLIDO  '}${r.pedido} ${r.resolucao}\n  ${r.fpsMedio} FPS, 1% low ${r.fps1pctLow}, CPU ${r.cpuMsMediana} ms, GPU ${r.gpuMsMediana ?? '?'} ms${r.problemas.length ? `\n  ${r.problemas.join(' ')}` : ''}`,
+    ),
+    `Placa: ${list[0]?.placa ?? '?'}`,
+  ].join('\n');

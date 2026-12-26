@@ -1,0 +1,92 @@
+import { expect, test } from '@playwright/test';
+
+const SIZES = [
+  [390, 640],
+  [600, 500],
+  [858, 600],
+  [862, 620],
+  [1024, 700],
+  [1280, 720],
+  [1920, 1080],
+] as const;
+
+test('janela de qualquer tamanho, sem toque: nenhum quadro do painel cobre outro nem sai da tela', async ({
+  page,
+}) => {
+  await page.addInitScript(() =>
+    localStorage.setItem(
+      'porto-jacui.v1',
+      JSON.stringify({
+        options: { quality: 'baixo', backend: 'webgl', volume: 0.6, calm: false, hudScale: 100 },
+      }),
+    ),
+  );
+  await page.goto('/?w=320&h=180&sempausa');
+  await page.getByRole('button', { name: 'Entendi, vamos dirigir' }).click({ timeout: 60_000 });
+  for (const [width, height] of SIZES) {
+    await page.setViewportSize({ width, height });
+    const boxes = await page
+      .locator(
+        '#hud .panel:visible, #hud .hud-angle, #hud .hud-setup:visible, #hud .hud-keys:visible, #hud .assist:visible',
+      )
+      .evaluateAll((list) =>
+        list.map((e) => {
+          const r = e.getBoundingClientRect();
+          return { name: e.className, l: r.left, t: r.top, r: r.right, b: r.bottom };
+        }),
+      );
+    expect(boxes.length).toBeGreaterThanOrEqual(4);
+    for (const [i, a] of boxes.entries()) {
+      const where = `${width}×${height}: ${a.name}`;
+      expect(Math.min(a.l, a.t), where).toBeGreaterThanOrEqual(-0.5);
+      expect(a.r, where).toBeLessThanOrEqual(width + 0.5);
+      expect(a.b, where).toBeLessThanOrEqual(height + 0.5);
+      for (const c of boxes.slice(i + 1)) {
+        const over =
+          Math.min(a.r, c.r) - Math.max(a.l, c.l) > 1 && Math.min(a.b, c.b) - Math.max(a.t, c.t) > 1;
+        expect(over, `${where} cobre ${c.name}`).toBe(false);
+      }
+    }
+    await page.screenshot({ path: `test-results/painel-${width}.png` });
+  }
+});
+
+test('menu: em nenhuma aba e nenhum tamanho algo sai pela lateral', async ({ page }) => {
+  await page.goto('/?w=160&h=90&sempausa');
+  await page.getByRole('button', { name: 'Entendi, vamos dirigir' }).click({ timeout: 60_000 });
+  await page.evaluate(() => {
+    const go = (_: unknown, raw: { throttle: number }): void => void (raw.throttle = 1);
+    (globalThis as unknown as { __jogo: { avancar(s: number, f: typeof go): void } }).__jogo.avancar(4, go);
+  });
+  await page.keyboard.press('Escape');
+  const small = [
+    [667, 330],
+    [750, 342],
+    [780, 340],
+    [844, 390],
+    [390, 844],
+    [320, 568],
+  ] as const;
+  for (const [width, height] of [...SIZES, ...small]) {
+    await page.setViewportSize({ width, height });
+    for (const name of ['Modos', 'Ajustes', 'Replay', 'Comparar', 'Ajudas', 'Opções']) {
+      await page.getByRole('tab', { name }).click();
+      const out = await page
+        .locator('.menu :is(button, h2, h3, p, input, select, table, svg):visible')
+        .evaluateAll((list) => {
+          const { left, right } = document.querySelector('.menu')!.getBoundingClientRect();
+          return list
+            .filter((e) => !e.closest('.scroll, .table'))
+            .map((e) => ({ r: e.getBoundingClientRect(), text: e.textContent.slice(0, 30) || e.tagName }))
+            .filter(({ r }) => r.width > 0 && (r.left < left - 1 || r.right > right + 1))
+            .map(({ text }) => text);
+        });
+      expect(out, `${width}×${height}, ${name}`).toEqual([]);
+      // Nome de aba não pode vazar do próprio botão
+      const wide = await page
+        .getByRole('tab')
+        .evaluateAll((list) => list.filter((e) => e.scrollWidth > e.clientWidth + 6).length);
+      expect(wide, `${width}×${height}, abas`).toBe(0);
+    }
+  }
+});

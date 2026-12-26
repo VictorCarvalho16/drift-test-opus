@@ -1,0 +1,25 @@
+import RAPIER from '@dimforge/rapier3d-compat';
+import * as T from 'three';
+import { BASE, Car, DT, KeyboardFilter, type Diff } from './car.ts';
+await RAPIER.init();
+const r = new T.WebGLRenderer({ antialias: true }); r.shadowMap.enabled = true; document.body.append(r.domElement);
+const sc = new T.Scene(); sc.background = new T.Color('#e8a27a'); sc.fog = new T.Fog('#e8a27a', 80, 300);
+const cam = new T.PerspectiveCamera(65, 1, .1, 600); const fit = () => { r.setSize(innerWidth, innerHeight); cam.aspect = innerWidth/innerHeight; cam.updateProjectionMatrix(); }; addEventListener('resize', fit); fit();
+sc.add(new T.HemisphereLight('#ffd9b8', '#554', 1.6)); const sun = new T.DirectionalLight('#ffd0a0', 2.5); sun.castShadow = true; sun.shadow.camera.left = sun.shadow.camera.bottom = -12; sun.shadow.camera.right = sun.shadow.camera.top = 12; sc.add(sun, sun.target);
+const tx = new T.DataTexture(new Uint8Array([88,88,92,255,104,104,108,255,104,104,108,255,88,88,92,255]), 2, 2); tx.wrapS = tx.wrapT = T.RepeatWrapping; tx.repeat.set(120, 120); tx.generateMipmaps = true; tx.minFilter = T.LinearMipmapLinearFilter; tx.anisotropy = 8; tx.needsUpdate = true; const g = new T.Mesh(new T.PlaneGeometry(1200, 1200), new T.MeshStandardMaterial({ map: tx })); g.rotation.x = -Math.PI/2; g.receiveShadow = true; sc.add(g);
+const cone = new T.InstancedMesh(new T.ConeGeometry(.2, .6), new T.MeshStandardMaterial({ color: '#f60' }), 36); const m4 = new T.Matrix4(); for (let i = 0; i < 36; i++) { const a = i/36*Math.PI*2, R = i%2 ? 7 : 24; cone.setMatrixAt(i, m4.makeTranslation(0+Math.cos(a)*R, .3, 45+Math.sin(a)*R)); } sc.add(cone);
+const body = new T.Group(); const box = (w: number, h: number, l: number, y: number, z: number, c: string) => { const m = new T.Mesh(new T.BoxGeometry(w, h, l), new T.MeshStandardMaterial({ color: c })); m.position.set(0, y, z); m.castShadow = true; body.add(m); }; box(1.75, .5, 4.2, .1, 0, '#1fb7a6'); box(1.45, .42, 1.9, .55, -.25, '#123'); sc.add(body);
+const wm = [0,1,2,3].map(() => { const m = new T.Mesh(new T.CylinderGeometry(.32, .32, .24, 18).rotateZ(Math.PI/2), new T.MeshStandardMaterial({ color: '#111', flatShading: true })); const p = new T.Group(); p.rotation.order = 'YZX'; p.add(m); body.add(p); return p; });
+const sel = (id: string) => document.getElementById(id) as HTMLSelectElement; let car: Car, kf: KeyboardFilter;
+const reset = () => { car = new Car(RAPIER, { ...BASE, diff: sel('df').value as Diff, powerCv: +sel('pw').value, steerLockDeg: +sel('st').value }); car.gear = 1; car.autoGear = true; kf = new KeyboardFilter(+sel('as').value); }; reset();
+for (const i of ['as','df','pw','st']) sel(i).onchange = () => { reset(); sel(i).blur(); };
+const K = new Set<string>(); addEventListener('keydown', e => { K.add(e.code); if (e.code === 'KeyR') reset(); if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault(); }); addEventListener('keyup', e => K.delete(e.code)); addEventListener('blur', () => K.clear());
+let last = performance.now(), acc = 0, ch = 0; const hud = document.getElementById('h')!;
+(globalThis as any).__spike = { get car() { return car; } };
+r.setAnimationLoop(now => { acc += Math.min(.1, (now-last)/1000); const fdt = Math.min(.1, (now-last)/1000); last = now;
+  while (acc >= DT) { const inD = car.state(); if (Math.abs(inD.beta) > .14 && inD.speed > 5) car.autoGear = false; else car.autoGear = true; car.step(kf.update({ left: K.has('KeyA')||K.has('ArrowLeft'), right: K.has('KeyD')||K.has('ArrowRight'), up: K.has('KeyW')||K.has('ArrowUp'), down: K.has('KeyS')||K.has('ArrowDown'), space: K.has('Space') }, car, DT)); acc -= DT; }
+  const s = car.state(), q = car.body.rotation(); body.position.set(s.x, s.y, s.z); body.quaternion.set(q.x, q.y, q.z, q.w);
+  car.wheels.forEach((w, i) => { wm[i].position.set(w.x, .18-(.34-w.comp), w.z); wm[i].rotation.set(0, w.steer, 0); wm[i].children[0].rotation.x = w.angle; });
+  const dir = s.heading + s.beta*.55; ch += Math.atan2(Math.sin(dir-ch), Math.cos(dir-ch))*Math.min(1, fdt*5); cam.position.set(s.x-Math.sin(ch)*6.5, 2.5, s.z-Math.cos(ch)*6.5); cam.lookAt(s.x+Math.sin(ch)*3, .8, s.z+Math.cos(ch)*3);
+  sun.position.set(s.x+15, 14, s.z-10); sun.target.position.set(s.x, 0, s.z); hud.textContent = `ângulo ${(-s.beta*57.3).toFixed(0).padStart(4)}°   ${(s.speed*3.6).toFixed(0).padStart(3)} km/h\nmarcha ${car.gear}   ${car.rpm|0} rpm\nesterço ${(kf.steer*car.s.steerLockDeg).toFixed(0)}°  acelerador ${(kf.thr*100).toFixed(0)}%\ncarga N ${car.wheels.map(w => (w.load|0).toString().padStart(5)).join('')}\naderência ${car.wheels.map(w => (w.use*100|0).toString().padStart(4)+'%').join('')}`;
+  r.render(sc, cam); });

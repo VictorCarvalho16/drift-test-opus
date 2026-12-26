@@ -1,0 +1,69 @@
+# Decisões
+
+Formato: decisão, motivo, alternativas. Mudança de contrato também entra aqui.
+
+| # | Decisão | Motivo | Alternativas descartadas | Estado |
+|---|---|---|---|---|
+| 001 | Three.js 0.188 com `WebGPURenderer` e fallback WebGL 2 | Um código para os dois; os efeitos prontos só existem nele. A cena do spike rodou nos dois | Babylon.js (bom, mas bundle maior); `WebGLRenderer` (perdeu SSR e GTAO no r188) | Provisória até medir em GPU real |
+| 002 | Rapier só para chassi, raycast e batidas, build `deterministic-compat` | O controlador de veículo pronto não tem giro livre de roda nem slip | Controlador do Rapier; solver 100% próprio | Proposta |
+| 003 | Pneu próprio em Magic Formula com slip combinado vetorial | Poucos parâmetros legíveis; o spike sustentou o drift | TMeasy (plano B); PAC2002 completa | Proposta |
+| 004 | 240 Hz, 4 substeps, rodas semi-implícitas | 120 Hz explícito oscila com o pneu aderindo | 120 Hz | Proposta |
+| 005 | Física na main thread | Cerca de 29 µs por passo no container | Web Worker | Proposta |
+| 006 | No teclado, a tecla pede taxa do ângulo de drift; solta, segura o ângulo | Única lei testada que manteve 100% do tempo entre 20° e 45° | Tecla = ângulo de roda; tecla = deslize dianteiro (oscilaram entre 0° e 60°) | Proposta; sensação só no playtest |
+| 007 | Níveis de assistência ligam itens inteiros, sem mistura percentual | Mistura de 30% a 80% foi pior que a total no spike. **Diverge do D5**, que sugeriu níveis por ganho | Ganho contínuo | Proposta |
+| 008 | Controle de giro da traseira faz parte da assistência de iniciante | Manter 20° a 40° pede só 45 a 121 cv na roda; tecla a 100% faz rodar | Só contraesterço | Proposta |
+| 009 | Testes causais do setup rodam com assistências **desligadas** | Com ajuda total, trocar diferencial, batente ou camber não mudou o resultado do piloto | Testar com assistência | Proposta |
+| 010 | LSD base com 60% de bloqueio em tração e 40% em freio-motor | Concilia D1 (1,5 via) e D2 (LSD de 2 vias 60/40) | 1 via; 2 vias simétrico | Hipótese a calibrar |
+| 011 | Toe definido por roda | Fontes misturam por roda e por eixo | Toe total | Proposta |
+| 012 | Ackermann base de 40%, sem reverso | Fontes divergem; reverso é nervoso para iniciante | Reverso | Proposta |
+| 013 | Preact nos menus; DOM puro no HUD; canvas na telemetria | Menor custo e fora do laço da simulação | React, Solid | Proposta |
+| 014 | TypeScript 6.0.3 | `typescript-eslint` ainda não aceita a versão 7 | 7.1.2 | Proposta |
+| 015 | Motor sintetizado em AudioWorklet; pneu e ambiente por amostras | Não achamos gravação CC0 em rotações fixas | Só amostras | Proposta |
+| 016 | Replay grava estados, não ressimula | `Math.sin` difere entre navegadores | Gravar só entradas | Proposta |
+| 017 | Começar com o CarConcept, com o carro trocável por configuração | Destrava o trabalho sem depender de download manual | Esperar um modelo do Sketchfab | Aceita pelo dono no Gate 1 |
+| 018 | Licenças NC aceitas | O dono confirmou uso local, sem comercializar. Publicar exigiria rever todo asset NC | Só CC0 e CC-BY | Aceita pelo dono |
+| 019 | Medição de FPS adiada | O dono pediu registrar como TODO | Bloquear o Gate 1 | Aceita pelo dono |
+| 020 | Playwright 1.63.0 | Compatível com o Chromium do ambiente | 1.66.1 | Proposta |
+| 021 | Contrato: `gear` absoluto no `DriverInput`; pedido de troca fica em `RawControls`, que é o comando antes das ajudas | As assistências decidem a marcha; a simulação só obedece | `gearRequest` na simulação | Em vigor |
+| 022 | Contrato: relatório das ajudas (`AssistReport`) separado do `CarSnapshot` | A simulação não conhece assistências | Campo `assist` no snapshot | Em vigor |
+| 023 | Contrato: `SetupParams` só com parâmetros que a física usa | Evita controle sem efeito. Toe, pressão, altura e marchas entram na Fase 2 | Campos reservados | Em vigor |
+| 024 | Suavização da entrada virou ajuda separada, com chave própria | O briefing pede que ela seja visível e desligável | Embutir no contraesterço | Em vigor |
+| 025 | Tecla contrária ao drift: toque corrige, segurar troca de lado | Com ganho único, ou a troca demorava 3 s ou o piloto caía a 5° | Ganho único de 18°/s ou 60°/s | Em vigor; sensação no Gate 2 |
+| 026 | Cenário, céu e sons por código na Fase 1 | Download do ambientCG bloqueado na rede; licença do Poly Haven não conferida | Baixar de espelhos | Em vigor |
+| 027 | Som com osciladores e filtros do Web Audio, sem AudioWorklet | Suficiente para a fatia vertical. Revisa a 015 até a Fase 2 | AudioWorklet | Provisória |
+| 028 | Trocar o CarConcept pelo "JDM style Drift Car" (SpatialNeglect), que o dono vai baixar | Cupê JDM combina com o tema e com a física de motor dianteiro e tração traseira. Revisa a 017 | Cupê por código; RX-7 (wallon) como reserva | Aceita pelo dono; **no jogo desde 2026-12-25**, na versão USDZ |
+| 029 | Usar o USDZ de 10 MB na demo; versão com texturas melhores vira TODO-E13 | O glTF tem 309 MB e o dono está no celular | Esperar o arquivo grande | Aceita pelo dono |
+| 030 | Motor sintetizado como 6 em linha com turbo, em trechos calculados por explosão. Revisa a 027 | O dono pediu som de motor japonês; não há gravação livre | Mods de jogos (proibidos); pacotes pagos | Em vigor; timbre só o dono valida |
+| 031 | O turbo existe só no som; a potência não tem atraso | Atraso de turbo muda a física e a aula de setup: exige aprovação | Simular o turbo já | Em vigor, avisado nas Opções |
+| 032 | Botões de toque, layout de celular e câmera que abre em pé | O dono pediu para testar no iOS, e o jogo só aceitava teclado e gamepad. Não é app mobile: esse continua fora do escopo | Só o vídeo | Em vigor; sensação só o dono valida |
+| 033 | Teste no iOS por artifact privado, com `npm run build:artifact` | Só o dono abre. O GitHub Pages seria público | GitHub Pages | Em vigor |
+| 034 | No artifact, o carro vai como texto em JSON (3,6 MB em vez de 2,7 MB) | O visualizador recusa `.glb` (erro 415) | Embutir no JavaScript | Em vigor só nesse build |
+| 035 | Motor e batidas com gravações reais do Freesound (CC0 e CC BY 4.0). Revisa a 030 | O dono achou o motor sintetizado fino e artificial e pediu gravação real gratuita | Melhorar a síntese | Em vigor; timbre só o dono valida |
+| 036 | Contrato: `CarSnapshot.body` (`BodyContact`) com batidas e raspão, só leitura | O som precisa saber quando e com que força o carro bate. Não altera a física | Eventos do Rapier | Em vigor |
+| 037 | Testes do som passaram do Vitest para o navegador (`e2e/sound.spec.ts`) | Os trechos agora são um MP3, que só o navegador decodifica. As verificações são as mesmas, com uma nova sobre graves | Decodificar no Node com outra dependência | Em vigor |
+| 038 | Contrato: `SetupParams` completo (toe, pressão, altura e marchas) e `SetupDoc` versão 2, com migração da versão 1 | Fecha a lista do briefing. Revisa a 023: a interface só mostra o controle quando houver física e teste causal | Um esquema novo sem migração | Em vigor |
+| 039 | Contratos da Fase 2: `telemetry.ts`, `modes.ts`, e em `world.ts` eixo da pista, curvas e clima | Deixa física, mundo, escola e interface trabalharem ao mesmo tempo | Cada frente define o seu | Em vigor |
+| 040 | Fase 2 em duas levas: A1, A2 e A4 em paralelo com o áudio (líder); depois A3 | O Laboratório precisa das faixas da A1 e dos dados da A4 para não nascer com dados falsos | Cinco frentes de uma vez | Em vigor |
+| 041 | "Mal ajustado" com molas 110/35 e barras 800/0, em vez de só barras 700/0 | Medido: com 700/0 o carro mal piorava (1,2× o subesterço); assim dobra (2,05×) e o piloto falha 6 de 6 | Manter o documento | Em vigor |
+| 042 | Atrito no molhado por composto: 0,62 / 0,57 / 0,48 | Tabela do discovery; valores são hipótese. Substitui o 0,80 / 0,74 da especificação | Manter a especificação | Em vigor; calibrar em E4 |
+| 043 | Cáster, toe, camber traseiro até −2° e pressão de 23 a 32 psi: a interface diz que o efeito é pequeno | Os testes medem a direção, mas o jogador dificilmente sente | Exagerar o efeito | Em vigor |
+| 044 | Escola (A4) integrada antes de Mundo, Áudio e Laboratório | Só acrescenta arquivos, e o Laboratório usa os dados dela. O que depende do circuito é testado de novo depois da A2 | Esperar a ordem original | Em vigor |
+| 045 | Lição 8: 30 s no círculo, com 15 s ou mais de drift bom e 50% acima do carro mal ajustado | Medido: com o Mal ajustado o piloto mal completa voltas, e a variação do ângulo não separava os carros | "3 voltas e desvio do ângulo", do discovery | Em vigor; validar no playtest |
+| 046 | A3 também recebe `src/app/`, `src/input/` e `e2e/` enquanto trabalha; o líder não mexe nelas nesse período | Tela sem ligação com o jogo não pode ser testada de verdade | Líder liga tudo depois | Encerrada: A3 integrada |
+| 047 | O modelo visual segue altura e distribuição de peso do ajuste (`GameView.fit`) | Sem isso as rodas flutuavam até 30 mm e a carroceria saía do lugar | Modelo fixo | Em vigor |
+| 048 | Teste de custo por quadro usa a mediana de 9 leituras | Uma leitura única falhou 1 vez por ruído do Node; o limite não mudou, e o teste ainda reprova alocação real (3.264 bytes contra 200) | Aumentar o limite | Em vigor |
+| 049 | Pneu com gravação real (canto no seco, água no molhado) no lugar do ruído sintético | Timbre real; volume calibrado para o motor seguir dominante no alto-falante do celular (34,9% da energia em 1–2 kHz no drift seco; com o pneu alto eram 49%) | Manter sintetizado | Em vigor; falta o dono ouvir |
+| 050 | Com o celular em pé, a câmera se afasta até 45% conforme o carro fica de lado | O carro saía da tela no drift | Reduzir o painel | Em vigor |
+| 051 | O crédito do som na tela usa o número da gravação e o autor, sem o título | O título cita marca real. A licença exige autor, licença e modificações; o título completo fica em `ASSETS_LICENSES.md` | Mostrar o título | Em vigor |
+| 052 | A ré do câmbio automático só entra abaixo de 1,2 m/s de velocidade total | Com o carro de costas, a velocidade para a frente é quase zero: a ré entrava a 38 km/h, a tecla de freio acelerava e a rodada não contava | Olhar só a velocidade para a frente | Em vigor |
+| 053 | No molhado, "Aderência traseira" do Básico tem texto próprio | O pneu que mais gruda no seco é o pior na água; medido em `tests/lab.test.ts` | Mudar as posições conforme o clima | Em vigor |
+| 054 | Com o menu aberto e sem replay, a cena é desenhada 10 vezes por segundo | O carro está parado e a placa trabalhava à toa | Parar de desenhar | Em vigor |
+| 055 | As faixas de dentro das curvas são pintadas na pista na lição 7 e no Desafio | A lição cobrava uma faixa que ninguém via. A pintura usa a mesma conta da regra | Tirar a faixa do critério | Em vigor |
+| 056 | No Treino Livre e no Pátio, toda volta para o mesmo lado perde valor, de qualquer tamanho | Um círculo de 71 m rendia pontos sem limite com duas teclas presas | Aumentar o raio da regra antiga | Em vigor |
+| 057 | O controle vibra a partir da física: motor leve = traseira escorregando; pesado = batida, raspão e frente escorregando; gatilhos (só onde o navegador deixa) = roda patinando e ABS. Força em Opções, de 0 a 100% | O dono pediu. Vibrar por animação enganaria quem está aprendendo | Vibração fixa por evento | Em vigor |
+| 058 | No menu, o controle leva o foco ao item mais próximo na direção apertada | Usa os mesmos botões do teclado e do mouse, sem lista à parte para manter | Ordem fixa por tela | Em vigor |
+| 059 | Motor em giro baixo refeito: marcha lenta gravada em 900 e 1.300 rpm, e timbre igualado ao do giro médio. Completa a 035 | O dono achou o giro baixo esquisito. Medido: entre 2.100 e 2.900 rpm o som perdia 6,4 dB com o giro subindo, e o trecho de 1.250 rpm repetia 2 ciclos. Agora a maior queda é de 0,5 dB | Outra gravação; voltar à síntese | Em vigor; falta o dono ouvir |
+| 060 | Demonstrações da Escola refeitas: cones do oito de 30 para 46 m; a da lição 6 mostra cada jeito uma vez (`demoCheck`); largadas das lições 4 e 6 sem cones no caminho | O dono achou a do oito errada, e estava: o carro faz voltas de 14 a 21 m e, com cones a 30 m, girava ao lado deles. Os testes só olhavam o critério. Agora também conferem o contorno, os cones derrubados e se acerta de primeira. O critério da prática não mudou |
+
+## Suposições em vigor
+Chrome no Windows; dono iniciante em drift; física realista com assistências ligadas; orçamento zero para assets.

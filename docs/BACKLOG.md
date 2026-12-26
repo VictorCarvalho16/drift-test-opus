@@ -1,0 +1,13 @@
+# Backlog
+
+Ideias fora da versão 1. Não implementar sem aprovação.
+
+- Volante com force feedback.
+- Temperatura e desgaste do pneu.
+- Mais carros e mais pistas.
+- Trocar o carro pelo menu.
+- Gráfico de g-g e exportação da telemetria em CSV.
+- Fantasma compartilhado por arquivo.
+- Modo foto.
+- Chuva ao vivo e aquaplanagem.
+- Turbo na física: atraso de enchimento e curva de torque, com aula sobre o efeito no drift. Hoje existe só no som.
