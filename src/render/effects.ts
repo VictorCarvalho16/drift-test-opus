@@ -13,6 +13,7 @@ import {
   smoothstep,
   step,
   uv,
+  vec2,
   vec3,
 } from 'three/tsl';
 import { clamp, type BoxDef, type CarSnapshot, type WheelState } from '../contracts';
@@ -52,7 +53,9 @@ export class Smoke {
     const place = instancedBufferAttribute<'vec4'>(this.place, 'vec4');
     const look = instancedBufferAttribute<'vec2'>(this.look, 'vec2');
     m.positionNode = place.xyz;
-    m.scaleNode = place.w;
+    // O borrifo é baixo e largo; a fumaça sobe redonda
+    const flat = wet ? 0.55 : 1;
+    m.scaleNode = vec2(place.w, place.w.mul(flat));
     const puff = mx_noise_float(vec3(uv().mul(2.6), look.y))
       .mul(0.55)
       .add(0.6);
@@ -61,7 +64,7 @@ export class Smoke {
       ? mix(color('#39415c'), color('#8f9cbd'), lit).mul(0.8)
       : mix(color('#a99a94'), color('#ffe3c4'), lit).mul(0.85);
     // Some rente ao chão, para o plano da partícula não aparecer cortado
-    const height = place.y.add(uv().y.sub(0.5).mul(place.w));
+    const height = place.y.add(uv().y.sub(0.5).mul(place.w).mul(flat));
     m.opacityNode = smoothstep(0.5, 0.05, length(uv().sub(0.5)))
       .mul(smoothstep(0, 0.55, height))
       // e perto da câmera, para não esconder o carro que vem à frente dela
@@ -88,9 +91,9 @@ export class Smoke {
       }
     const drag = Math.exp(-1.7 * dt);
     const size = this.wet ? 1.8 : 3.6;
-    const dense = this.wet ? 0.7 : 1;
+    const dense = this.wet ? 1.35 : 1;
     for (let i = 0; i < this.count; i++) {
-      const life = this.wet ? 0.55 + this.strength[i] * 0.9 : 1.5 + this.strength[i] * 1.6;
+      const life = this.wet ? 0.4 + this.strength[i] * 0.65 : 1.5 + this.strength[i] * 1.6;
       this.age[i] += dt;
       const k = Math.min(1, this.age[i] / life);
       if (k >= 1) {
@@ -119,7 +122,7 @@ export class Smoke {
   private emit(w: WheelState, s: CarSnapshot, heat: number): void {
     const { x, z } = w.point;
     // A roda joga fumaça e água para trás da direção em que aponta
-    const toss = -Math.min(5, w.slipSpeed * (this.wet ? 0.35 : 0.2));
+    const toss = this.wet ? -Math.min(6, w.slipSpeed * 0.45) : -Math.min(5, w.slipSpeed * 0.2);
     const aim = s.heading + w.steer;
     const rise = this.wet ? 0.25 + Math.random() * 0.4 : 0.5 + Math.random() * 0.75;
     const i = (this.head = (this.head + 1) % this.count);

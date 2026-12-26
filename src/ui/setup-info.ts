@@ -598,7 +598,7 @@ export const ASSIST_NAMES: Record<AssistId, string> = {
 export const SIMPLIFICATIONS: readonly string[] = [
   'Pressão do pneu: um fator de aderência com o melhor ponto em 28 psi, igual para qualquer peso.',
   'Camber: um fator de aderência, com o melhor ponto quando a roda se inclina 2,5° para o lado da força.',
-  'Molhado: igual na pista toda, sem poças, aquaplanagem nem trilho seco. O atrito de cada pneu é uma estimativa.',
+  'Molhado: igual na pista toda. As poças são só visuais e não mudam a aderência. Sem aquaplanagem nem trilho seco. O atrito de cada pneu é uma estimativa.',
   'Altura: muda o centro de gravidade e o curso; a geometria da suspensão fica fixa.',
   'Convergência e Ackermann: iguais em todo o curso da suspensão.',
   'Volta da direção: muda a rapidez, não uma força no volante.',

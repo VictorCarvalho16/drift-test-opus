@@ -81,7 +81,7 @@ Formato: decisão, motivo, alternativas. Mudança de contrato também entra aqui
 | 075 | Empurrão de câmera nas batidas existe e vem desligado | Direção de arte, seção 5 | Ligado de fábrica | Em vigor |
 | 076 | O pneu canta mais forte por 0,35 s quando um eixo começa a escorregar | Marcar o começo da perda de aderência | Outra gravação | Em vigor; falta o dono ouvir |
 | 077 | Rua, calçada e terra do Farol recebem sombra, com teste que confere todo piso | Era defeito: o carro parecia flutuar no circuito | Só reforçar o retângulo escuro | Em vigor; falta o dono ver |
-| 078 | O medidor faz três medidas por configuração, com p95, e leva cerca de 3 minutos | A diferença entre as três mostra a margem de erro | Uma medida de 9 s | Em vigor |
+| 078 | O medidor faz três medidas por configuração, com p95, e leva cerca de 4 minutos | A diferença entre as três mostra a margem de erro | Uma medida de 9 s | Em vigor |
 | 079 | O sol fica a 13,8° | Mais baixo, alongaria as sombras e escureceria mais as ruas | 8 a 12°, da direção de arte | Em vigor |
 | 080 | No seco, a rua na sombra é iluminada pelo céu, não pela exposição | Mais exposição estouraria o que está ao sol | Subir a exposição; tirar a sombra | Em vigor |
 | 081 | AgX com saturação 1,18 continua | O ACES tem mais contraste, mas escurece as ruas na sombra | ACES, com e sem saturação | Em vigor |
@@ -89,6 +89,8 @@ Formato: decisão, motivo, alternativas. Mudança de contrato também entra aqui
 | 083 | No molhado, a umidade tem máscara própria, separada das poças | Com uma só, o asfalto comum refletia quase como poça | Só baixar o reflexo | Em vigor |
 | 084 | A sombra das rodas usa as rodas simples do reflexo | Esterçam e sobem com as de verdade, por 4 desenhos | Manter rodas fixas no contorno | Em vigor |
 | 085 | A área da sombra anda em texels inteiros, vista da luz | Um passo fixo em metros faz a borda tremer | Passo de 2 m | Em vigor |
+| 086 | A penumbra cresce com a distância só no Alto | O PC do dono tem folga; Médio e Baixo servem a placas mais fracas | Borda igual em toda parte; nos três presets | Em vigor |
+| 087 | A tela de simplificações diz que as poças são só visuais | Bem visíveis, elas sugerem perda de aderência que o jogo não simula | Mudar a aderência nas poças | Em vigor |
 
 ## Suposições em vigor
 Chrome no Windows; dono iniciante em drift; física realista com assistências ligadas; orçamento zero para assets.

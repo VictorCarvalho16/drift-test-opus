@@ -65,7 +65,7 @@ Ordem de integração: A1, A4, A2, A5, A3 (decisão 044; antes era A1, A2, A5, A
 | 2. Sensação e leitura | Câmera (PJ-03), transferência de peso (PJ-04), transições (PJ-06), referências na curva (PJ-12), nota por curva (PJ-07) | Feito e testado pelo dono |
 | 3. Acabamento | Sons (PJ-08), fumaça (PJ-09), contatos (PJ-10), asfalto (PJ-11), fachadas e setores (PJ-14 e PJ-15), tempo de carregamento (PJ-13) | Feitos PJ-08, 09 e 10; o resto espera a medição ou a spec visual; fachadas e setores dependem da 3.2 |
 
-**Parte visual dos lotes 2 e 3:** especificação e ordem em [VISUAL_SPEC.md](VISUAL_SPEC.md), aprovada em 2026-12-26. Feitas: VIS-00, VIS-03 A, VIS-01, VIS-02 e VIS-03 B (com pendências na especificação).
+**Parte visual dos lotes 2 e 3:** especificação e ordem em [VISUAL_SPEC.md](VISUAL_SPEC.md), aprovada em 2026-12-26. Feitas: VIS-00, VIS-03 A, VIS-01, VIS-02, VIS-03 B e VIS-04 (com pendências na especificação).
 
 Publicar não faz parte da fase: exige autorização do dono.
 

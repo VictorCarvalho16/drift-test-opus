@@ -110,6 +110,12 @@ Alta · PJ-13 · sem dependências
 
 **Falta.** O RF-06 está em parte: o medidor dá a volta no molhado sem bater, mas a uns 30 km/h, sem drift. As medidas de GPU dependem do PC do dono.
 
+**Medido no PC do dono em 2026-12-26.** RTX 4070 SUPER, Chrome 159, 1920 × 1080, Alto em WebGPU, 27 s por configuração. O dono não informou a versão do jogo.
+- Pátio seco: 60 FPS, 1% low 59,2; GPU 2,56 ms de mediana e 5,64 de p95.
+- Farol molhado: 60 FPS, 1% low 55,8; GPU 3,67 ms e 7,14 de p95, dentro da meta de 12 ms.
+- As três repetições do Farol molhado foram de 3,41 a 3,87 ms: 13% de diferença, acima dos 5% do aceite. Diferença menor que essa entre versões não prova nada.
+- O medidor passou a incluir o Farol seco, onde a sombra mais pesa.
+
 **Metas de custo**
 
 | Dispositivo | Quadro | Meta |
@@ -208,7 +214,7 @@ Alta · PJ-04 e PJ-14 · parte A depende da VIS-00; parte B, da VIS-01
 - [x] RF-04 · Conferir cada pneu parado, freando e em drift, e separar erro de geometria de erro de sombra.
 - [x] RF-05 · Se a sombra das rodas descolar, fazer as rodas da silhueta seguirem as de verdade.
 - [x] RF-06 · Reduzir o retângulo escuro no seco, para não somar com a sombra no mesmo ponto. À noite ele continua: os postes não projetam sombra.
-- [ ] RF-07 · Penumbra mais suave longe do carro, sem perder a borda perto dos pneus.
+- [x] RF-07 · Penumbra mais suave longe do carro, sem perder a borda perto dos pneus.
 - [x] RF-08 · Junção de fachada com calçada: escurecimento no próprio material, sem passagem nova. Oclusão de tela (`GTAONode` ou `SSAONode`) só se sobrar falha visível.
 - [ ] RNF-01 · Parte A: até 0,5 ms a mais de GPU na mediana [H]. O mapa já é desenhado hoje; muda só a leitura.
 
@@ -220,7 +226,9 @@ Alta · PJ-04 e PJ-14 · parte A depende da VIS-00; parte B, da VIS-01
 - No seco, o escuro debaixo do carro cai para 75% da força. Menos que isso, o carro flutua na rua sombreada.
 - A calçada escurece junto às fachadas. A base das fachadas já escurecia.
 
-**Falta.** RF-07, a penumbra que cresce com a distância: pede mais leituras da sombra por pixel, então espera a medição no PC do dono (RNF-01). O tremor a 30 km/h foi testado só pela conta, não em vídeo.
+**Entregue depois (RF-07).** Só no Alto, no lugar do filtro padrão: a borda é firme junto ao pneu e abre até 9 texels (cerca de 18 cm) quando a sombra vem de longe. Antes e depois em [vis03b-penumbra.jpg](evidence/vis03b-penumbra.jpg). São 27 leituras do mapa por pixel, contra 5.
+
+**Falta.** Medir o custo da penumbra no PC do dono, no Farol seco. O tremor a 30 km/h foi testado só pela conta, não em vídeo.
 
 ---
 
@@ -231,21 +239,27 @@ Alta · PJ-09, PJ-11 e PJ-13 · depende da VIS-02
 
 **Estado atual**
 - O espelho desenha céu, carro, prédios da rua, barreiras, postes, placas, letreiros e o farol. Os prédios do fundo não entram; palmeiras, só no Alto.
-- O spray usa velocidade e deslizamento por roda. No molhado, só rolar já levanta borrifo ([effects.ts:74](../src/render/effects.ts)). Não usa a carga da roda.
+- O spray usa velocidade e deslizamento por roda. No molhado, só rolar já levanta borrifo ([effects.ts:74](../src/render/effects.ts)). Já usa a carga da roda, desde o lote 3.
 - A partícula vai sumindo de 5 a 1,2 m da câmera, que fica 5,4 m atrás do carro.
 
 **Requisitos, reflexo**
-- [ ] RF-01 · Medir primeiro o que a VIS-02 já resolveu. Se bastar, esta parte termina aqui.
+- [x] RF-01 · Medir primeiro o que a VIS-02 já resolveu. Se bastar, esta parte termina aqui.
 - [ ] RF-02 · Se o reflexo tremer ou cortar ao girar a câmera, ajustar tremor, borrão e resolução, nesta ordem. Não trocar de técnica sem artefato registrado em replay.
 - [ ] RF-03 · Se passar da meta, reduzir a resolução do espelho e depois a lista de objetos refletidos.
 
 **Requisitos, partículas** (entram como tarefa do PJ-09, em commits separados)
-- [ ] RF-04 · Spray mais baixo, alongado e curto que a fumaça, na direção em que a roda joga a água.
-- [ ] RF-05 · Quantidade conforme velocidade, deslizamento e carga da roda.
-- [ ] RF-06 · Limitar a densidade entre a câmera e a traseira.
-- [ ] RNF-01 · Número de partículas igual ou menor que hoje: 700 / 450 / 220.
+- [x] RF-04 · Spray mais baixo, alongado e curto que a fumaça, na direção em que a roda joga a água.
+- [x] RF-05 · Quantidade conforme velocidade, deslizamento e carga da roda.
+- [x] RF-06 · Limitar a densidade entre a câmera e a traseira.
+- [x] RNF-01 · Número de partículas igual ou menor que hoje: 700 / 450 / 220.
 
 **Aceite.** Em B e C, as lanternas são identificáveis em toda a passagem, o reflexo não some de repente e a saída da curva fica visível. Mediana e p95 com reflexo, com partículas e com os dois.
+
+**Entregue.** Antes e depois em [vis04-borrifo.jpg](evidence/vis04-borrifo.jpg): reta a 80 km/h e drift no molhado.
+- Reflexo: sem corte nem sumiço nas seis poses conferidas. O que a VIS-02 fez bastou; RF-02 e RF-03 não foram necessários.
+- Borrifo: metade da altura, vida mais curta e jogado com mais força para trás. As lanternas aparecem em todas as poses. Mesmo número de partículas.
+
+**Falta.** Ver em replay, na velocidade normal: as poses são imagens paradas. Medir reflexo e partículas em separado.
 
 ---
 
@@ -253,7 +267,7 @@ Alta · PJ-09, PJ-11 e PJ-13 · depende da VIS-02
 O dono aprova a mesma curva, o Cotovelo do Farol, no seco e no molhado, em imagens paradas e em replay na velocidade normal.
 
 - [ ] VIS-01 a VIS-04 com o aceite cumprido e as evidências em `docs/evidence/`.
-- [ ] Farol molhado dentro da meta da VIS-00 no PC do dono.
+- [x] Farol molhado dentro da meta da VIS-00 no PC do dono (2026-12-26, antes da penumbra suave).
 - [ ] `npm run check` e `npm run e2e` passam.
 
 Se passar da meta: reduzir primeiro a resolução e o alcance dos efeitos, medir de novo e só então cortar efeito.
