@@ -53,9 +53,17 @@ Ordem de integração: A1, A4, A2, A5, A3 (decisão 044; antes era A1, A2, A5, A
 
 | # | Tarefa | Depende de |
 |---|---|---|
-| 3.1 | Corrigir o que vier do playtest. É a maior parte da fase | Análise do dono, pelo [roteiro do vídeo](VIDEO_SCRIPT.md) |
+| 3.1 | Corrigir o que vier do playtest. É a maior parte da fase. Requisitos do primeiro relatório em [FEEDBACK.md](FEEDBACK.md) | Aprovação do dono e o que mais vier do [roteiro do vídeo](VIDEO_SCRIPT.md) |
 | 3.2 | Ajustar o desempenho: 60 FPS em 1080p, com 1% low acima de 45 | Pátio seco no PC do dono já cumpre: 60 e 58 ou mais. Falta o Farol molhado e o iPhone |
 | 3.3 | Finalizar o README e a versão final | 3.1 e 3.2 |
+
+**Ordem proposta para a 3.1**, com requisitos e critérios em [FEEDBACK.md](FEEDBACK.md):
+
+| Lote | Itens | Estado |
+|---|---|---|
+| 1. Correções rápidas | Marcha no molhado (PJ-01), perfis do painel (PJ-02), treinador com meta (PJ-05), barra de carregamento (PJ-13), raspão na nota (PJ-07) | Não iniciado |
+| 2. Sensação e leitura | Câmera (PJ-03), transferência de peso (PJ-04), transições (PJ-06), referências na curva (PJ-12), nota por curva (PJ-07) | Não iniciado |
+| 3. Acabamento | Sons (PJ-08), fumaça (PJ-09), contatos (PJ-10), asfalto (PJ-11), fachadas e setores (PJ-14 e PJ-15), tempo de carregamento (PJ-13) | Não iniciado; fachadas e setores dependem da 3.2 |
 
 Publicar não faz parte da fase: exige autorização do dono.
 
