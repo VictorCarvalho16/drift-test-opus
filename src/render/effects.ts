@@ -377,8 +377,9 @@ export class Sparks {
 
   constructor(private readonly solids: readonly BoxDef[]) {
     const material = new T.MeshBasicNodeMaterial({ transparent: true, depthWrite: false });
-    material.color.set('#ffc460').multiplyScalar(2.2);
-    this.mesh = new T.InstancedMesh(new T.BoxGeometry(0.03, 0.03, 0.22), material, SPARKS);
+    material.color.set('#ff8a2a').multiplyScalar(3);
+    this.mesh = new T.InstancedMesh(new T.BoxGeometry(0.012, 0.012, 0.15), material, SPARKS);
+    this.mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
     this.mesh.frustumCulled = false;
     this.clear();
   }
@@ -415,12 +416,21 @@ export class Sparks {
   private emit(x: number, y: number, z: number, s: CarSnapshot): void {
     const i = (this.head = (this.head + 1) % SPARKS);
     const r = Math.random;
-    this.at.set([x, y, z], i * 3);
+    // Do ponto de contato até a traseira: no meio da lateral, o próprio carro as esconderia
+    const back = r() * HALF.long;
+    const c = Math.cos(s.heading);
+    const n = Math.sin(s.heading);
+    // Para longe do carro, por cima da mureta
+    const away = Math.hypot(x - s.position.x, z - s.position.z) || 1;
+    const out = 0.3 + r() * 1.6;
+    const ox = ((x - s.position.x) / away) * out;
+    const oz = ((z - s.position.z) / away) * out;
+    this.at.set([x - n * back, y, z - c * back], i * 3);
     this.vel.set(
-      [s.velocity.x * 0.5 + (r() - 0.5) * 4, 0.5 + r() * 2.5, s.velocity.z * 0.5 + (r() - 0.5) * 4],
+      [s.velocity.x * 0.3 + ox + (r() - 0.5), 1 + r() * 3, s.velocity.z * 0.3 + oz + (r() - 0.5)],
       i * 3,
     );
-    this.left[i] = 0.2 + r() * 0.35;
+    this.left[i] = 0.3 + r() * 0.4;
   }
 
   clear(): void {
