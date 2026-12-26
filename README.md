@@ -47,5 +47,6 @@ As teclas podem ser trocadas em Opções. Também funciona por toque no celular 
 - [docs/VIDEO_SCRIPT.md](docs/VIDEO_SCRIPT.md): roteiro do vídeo e do teste completo
 - [docs/SESSION_REPORT.md](docs/SESSION_REPORT.md): tokens, tempo de trabalho e loops gastos até aqui
 - [docs/PHYSICS_SPEC.md](docs/PHYSICS_SPEC.md): física, com o que é fato, hipótese e simplificação
+- [docs/VISUAL_SPEC.md](docs/VISUAL_SPEC.md): proposta de melhorias visuais, com requisitos e critérios
 - [ASSETS_LICENSES.md](ASSETS_LICENSES.md): origem de cada arquivo
 - [spikes/](spikes/README.md): protótipos descartáveis da Fase 0

@@ -1,0 +1,275 @@
+# Especificação visual
+
+Registrado em 2026-12-26. Estado: **proposta; nada implementado**. Detalha o lado visual da tarefa 3.1 do [plano](PLAN.md), principalmente o PJ-11 de [FEEDBACK.md](FEEDBACK.md). Câmbio, painel e treinador continuam lá.
+
+**Meta da primeira entrega:** na Volta do Farol Velho, o piloto reconhece a direção da próxima curva contra o sol, distingue piso úmido de poça à noite e percebe o contato dos pneus com a pista na transição.
+
+**Origem:** roteiro do dono com 12 técnicas tiradas de um Short de Expert Devs, por transcrição automática. Aqui cada técnica foi confrontada com o código. A gravação do jogo não foi vista: os tempos citados vêm do roteiro.
+
+Marcas: **[M]** medido ou visto no jogo, **[C]** calculado, **[F]** lido no código, **[H]** hipótese a confirmar.
+
+## 1. O que a leitura do código mudou
+1. **O asfalto do circuito não recebe sombra. É defeito, não ajuste.** Rua, calçada e terra do Farol são criadas sem `receiveShadow` ([street.ts:200](../src/world/street.ts)); o piso do Pátio tem ([ground.ts:120](../src/world/ground.ts)). Ligando a opção pelo console, a sombra do carro e das placas aparece [M]. Conversa direto com a VIS-03.
+2. **A correção escurece ruas inteiras**, porque os prédios passam a fazer sombra nelas [M]. Por isso ela vem **antes** da calibração de luz: calibrar primeiro seria refazer o trabalho.
+3. **O reflexo é planar, não de tela** [F]. Objeto fora do enquadramento já aparece nele. Os testes de reflexo de tela do roteiro não se aplicam.
+4. **Boa parte já existe:** poças, remendos, borracha, relevo com atenuação à distância, névoa nos dois climas, bloom e spray. As specs ajustam; quase nada nasce do zero.
+
+| Hoje | Com a rua recebendo sombra (teste pelo console) |
+|---|---|
+| ![Sem sombra](evidence/vis-sombra-hoje.jpg) | ![Com sombra](evidence/vis-sombra-teste.jpg) |
+
+Entrada do Cotovelo do Farol, seco, Alto, WebGPU. É a mesma cena A da seção 3.
+
+## 2. Estado atual do renderizador
+| Recurso | Hoje [F] | Situação |
+|---|---|---|
+| Renderizador | Three.js 0.188, `WebGPURenderer`, com WebGL 2 de reserva | Existe |
+| Ordem dos efeitos | Cena em HDR → bloom → saturação 1,18 → AgX → sRGB ([view.ts:86](../src/render/view.ts)) | Existe |
+| Tone mapping e cor | Uma vez, no fim, pelo `RenderPipeline`. Exposição 1,3 nos dois climas ([atmosphere.ts:46](../src/world/atmosphere.ts)) | Ajustável por clima |
+| Painel | DOM por cima do canvas: fora do pós-processamento | Existe |
+| Bloom | Só no Alto: força 0,22 no seco e 0,30 no molhado, limiar 1 | Ajustável |
+| Halos | Sprites em postes, faróis, lanternas e no farol, à noite, **em todos os presets**: no Alto somam com o bloom | Ajustável |
+| Sombra | Um mapa de 84 × 60 m em volta do carro, 4096 / 2048 / 1024, `PCFShadowMap`. Até 2,1 / 4,1 / 8,2 cm por texel [C] | Ajustável; não chega à rua do circuito |
+| Contato | Retângulo escuro sob o carro, em todo piso ([stage.ts:113](../src/world/stage.ts)) | Existe; não segue as rodas |
+| Oclusão ambiente | Só escurecimento pintado, como na sarjeta | Ausente |
+| Piso | Material procedural preso ao mundo; relevo e grão somem à distância ([street.ts:112](../src/world/street.ts)) | Existe |
+| Reflexo | Planar, 60% da resolução no Alto e 36% no Médio; estimado por textura de luz no Baixo ([paving.ts:30](../src/world/paving.ts)) | Existe |
+| Névoa | Por distância: 140 a 1500 m no seco, 45 a 900 m no molhado ([atmosphere.ts:113](../src/world/atmosphere.ts)) | Existe |
+| Desfoque de movimento | Não há; a cena não gera vetores de velocidade | Ausente |
+
+### As 12 técnicas
+| Técnica | Decisão | Spec |
+|---|---|---|
+| Texturas procedurais | Já é assim. Rever escala e contraste das máscaras | VIS-02 |
+| Normal maps | Já há relevo procedural no asfalto e no meio-fio, sem arquivo. Manter | VIS-02 |
+| Roughness | Prioridade: separar seco, úmido e poça | VIS-02 |
+| Golden hour | Existe. Falta a leitura das setas contra o sol | VIS-01 |
+| Sombras suaves | Primeiro fazer a sombra chegar à rua; depois a suavidade | VIS-03 |
+| Oclusão ambiente | Opções baratas antes de efeito de tela | VIS-03 |
+| Subsurface scattering | Adiar. Não há bandeirola na cena | VIS-06 |
+| Reflexos | Refinar o planar | VIS-04 |
+| Névoa volumétrica | Afinar a de distância antes | VIS-05 |
+| Bloom | Restringir a fontes intensas e não somar com os halos | VIS-01 |
+| Motion blur | Só no replay, desligado por padrão | VIS-06 |
+| Tone mapping | Comparar AgX com ACES, que a legenda transcreveu como "Asus" | VIS-01 |
+
+## 3. Cenas de teste
+Os pontos em metros são a posição na pista, para abrir em `/dev/world.html` com `__mundo.go(__mundo.pose(s))`. A ligação com o tempo da gravação é [H]: o dono confirma.
+
+| Cena | Gravação | Ponto no Farol | Clima | O que observar |
+|---|---|---|---|---|
+| A. Orla ao entardecer | 00:12 e 00:48 | 152 m, chegando ao Cotovelo do Farol. A rua aponta a 5° do sol na entrada da curva [C] | Seco | Setas, contorno e sombra do carro |
+| B. Largada molhada | 01:06–01:10 | 0 m, acelerando | Molhado | Contato das rodas, spray, traseira |
+| C. Transição | 01:20–01:28 | 169 a 294 m: Cotovelo (esquerda) e Beco das Redes (direita) | Molhado e seco | Barreiras, reflexo em movimento, saída da curva |
+| D. Rua comercial | 01:35–01:50 | 280 a 320 m | Molhado e seco | Letreiros, profundidade, repetição |
+
+A Volta do Cais, perto de 800 m, também fica de frente para o sol [C]. Serve para conferir se a solução da cena A vale em outra curva.
+
+## 4. Ordem
+| Etapa | Spec | Prioridade | Depende de |
+|---|---|---|---|
+| 1 | VIS-00: referência e medição | Alta | — |
+| 2 | VIS-03, parte A: sombra na rua | Alta | VIS-00 |
+| 3 | VIS-01: exposição, luz e brilho | Alta | VIS-03 A |
+| 4 | VIS-02: piso; VIS-03, parte B: contato | Alta | VIS-01; podem andar juntas |
+| 5 | VIS-04: reflexo e spray | Alta | VIS-02 |
+| **Marco** | **Primeira entrega** | | VIS-01 a VIS-04 |
+| 6 | VIS-05: profundidade na orla | Média | Marco |
+| 7 | VIS-06: experimentos | Baixa | Marco |
+
+**Diferença do roteiro:** a parte A da VIS-03 passou para antes da VIS-01, pelo motivo 2 da seção 1.
+
+**Vale para todas:**
+- Física, colisões e comandos não mudam. Prova: os testes atuais passam sem alteração.
+- Cada efeito novo liga e desliga sozinho, e a spec diz o que acontece com ele no Médio e no Baixo.
+- Evidência na entrega: capturas A/B das cenas citadas, replay em velocidade normal, mediana e p95.
+- Reversão: um commit por requisito. O valor antigo fica anotado na entrega.
+
+---
+
+## VIS-00. Referência e medição
+Alta · PJ-13 · sem dependências
+
+**Problema.** Não dá para comparar antes e depois. O medidor só roda no Pátio seco ([main.ts:162](../src/app/main.ts)), uma vez por configuração, e não informa p95. A cena mais pesada, o Farol molhado, nunca foi medida.
+
+**Estado atual**
+- Há FPS médio, 1% low, e medianas de CPU e GPU, com 5 s de aquecimento e 9 s de medida ([benchmark.ts](../src/app/benchmark.ts)).
+- No PC do dono (RTX 4070 SUPER, 1920 × 911, Pátio seco): 60 FPS, com 4,3 a 7,1 ms de placa por quadro. **O limite de 60 vem da tela.** O tempo entre quadros esconde o custo de um efeito; a medida útil é o tempo de GPU.
+- A página de desenvolvimento põe o carro em uma pose exata, mas usa sempre a física do seco. O replay vive só na memória da página.
+- Fumaça sorteada, mar e facho do farol mudam a cada captura.
+
+**Requisitos**
+- [ ] RF-01 · O medidor aceita área e clima. A sequência padrão passa a incluir o Farol molhado.
+- [ ] RF-02 · Mediana e p95 do tempo de GPU e do quadro, em três execuções. Hoje a GPU é lida em 1 de cada 8 quadros, cerca de 67 leituras: poucas para um p95 firme.
+- [ ] RF-03 · A página de desenvolvimento abre as cenas A a D por nome, com o clima certo na física e com fumaça, mar e facho em instante fixo.
+- [ ] RF-04 · Chaves independentes nessa página para bloom, halos, sombra, reflexo e partículas. Não vão para o menu do jogo.
+- [ ] RF-05 · Tempo de cada etapa da troca de clima, junto com o lote 1 do PJ-13.
+- [ ] RF-06 · Um percurso repetível para a cena C. O piloto da lição 7 (`RoutePilot`) já liga curvas no Farol seco; no molhado é [H]. O piloto simples da página não serve: na minha tentativa, bateu.
+
+**Metas de custo**
+
+| Dispositivo | Quadro | Meta |
+|---|---|---|
+| PC do dono, Alto, 1080p | 16,67 ms (60 FPS) | A do [PRD](PRD.md): 60 FPS e 1% low acima de 45. Proposta [H]: p95 de GPU até 12 ms, e a primeira entrega soma no máximo 2 ms à mediana |
+| iPhone do dono | 16,67 ms ou 33,33 ms (30 FPS) | O dono escolhe, depois da primeira medição |
+
+**Aceite.** Repetir o teste sem mudar nada dá imagens iguais a olho nu e medianas de GPU a até 5% uma da outra [H]. Cada resultado traz cena, dispositivo, resolução, preset, renderizador e versão.
+
+---
+
+## VIS-01. Exposição, luz e brilho
+Alta · PJ-11 · depende da VIS-03, parte A
+
+**Problema.** Na cena A, o lado visível das placas fica contra a luz: o sol está atrás delas. Perto do disco do sol as setas perdem contraste [M]. À noite, placas e letreiros concentram luz na entrada da curva.
+
+**Estado atual**
+- As placas têm luz própria só à noite ([street.ts:456](../src/world/street.ts)). No seco dependem da luz ambiente.
+- O sol está a 13,8° de altura [C]. A [direção de arte](ART_DIRECTION.md), 3, pede de 8 a 12°. Decidir qual vale.
+- A saturação de 1,18 foi escolhida com o AgX. Comparar operadores sem revê-la favorece o AgX.
+
+**Requisitos**
+- [ ] RF-01 · Setas legíveis contra o sol. Começar pela menor mudança: um pouco de luz própria nas placas também no seco. Só mexer na exposição se não bastar.
+- [ ] RF-02 · Comparar AgX e ACES na mesma cena e exposição, com e sem a saturação. Escolher um, com o motivo em [DECISIONS.md](DECISIONS.md).
+- [ ] RF-03 · Calibrar nesta ordem: sol e ambiente, materiais que brilham, bloom.
+- [ ] RF-04 · Parâmetros separados para entardecer e noite, incluindo exposição e saturação. A configuração anterior continua disponível na página de desenvolvimento.
+- [ ] RF-05 · No Alto, bloom e halo não se somam na mesma lâmpada. No Médio e no Baixo, o halo continua.
+- [ ] RNF-01 · Custo de GPU dentro da medida repetida da VIS-00: são trocas de valor, não passagens novas.
+
+**Aceite.** Em A e C, quem nunca viu a pista diz o lado da curva antes da entrada, em 5 de 5 capturas. Em D, setas, lanternas e letreiros não se fundem. Ligar e desligar o bloom não muda nenhum pixel do painel.
+
+---
+
+## VIS-02. Pista seca e molhada
+Alta · PJ-11 e PJ-15 · depende da VIS-01
+
+**Problema.** À noite, o piso úmido reflete quase tão bem quanto a poça: janelas inteiras são reconhecíveis no asfalto comum [M]. O piloto não separa as duas superfícies.
+
+![Largada molhada hoje](evidence/vis-molhado-hoje.jpg)
+
+**Estado atual** ([paving.ts:54](../src/world/paving.ts))
+- As máscaras de poça vêm de ruído em duas escalas, mais a sarjeta. Já são presas ao mundo.
+- O úmido lê o espelho borrado (nível 3) a 62% da força; a poça lê nítido, a 115%.
+- Seco e molhado usam a mesma geometria. Remendos, emendas, bueiros e borracha já existem.
+- A aderência é uma só para a pista inteira: a poça é **só visual**.
+
+**Requisitos**
+- [ ] RF-01 · Úmido e poça claramente diferentes: mais borrado e fraco no úmido, nítido só na poça. Ajustar primeiro os números atuais.
+- [ ] RF-02 · Uma máscara larga de umidade, separada da máscara de poças, para o asfalto não brilhar por igual.
+- [ ] RF-03 · Pilotar em uma quadra, de 280 a 320 m, e só então levar à volta inteira.
+- [ ] RF-04 · Juntas, reparos e borracha em escalas diferentes. Conferir primeiro o que falta; pode ser só contraste.
+- [ ] RF-05 · No Baixo, sem espelho, a diferença aparece pelo brilho e pela cor.
+- [ ] RNF-01 · Sem textura baixada e sem passagem nova. Texturas reais continuam no TODO-E11.
+
+**Aceite.** Em C e D, uma pessoa aponta as poças em captura parada. As marcas não deslizam nem a textura distante cintila, em replay. A trajetória com os mesmos comandos é idêntica (teste 3 da [física](PHYSICS_SPEC.md)).
+
+**Risco.** Poça bem visível sugere menos aderência, e isso o jogo não simula. Dizer isso na tela de simplificações ou aceitar: decisão do dono.
+
+---
+
+## VIS-03. Contato entre carro, pista e cenário
+Alta · PJ-04 e PJ-14 · parte A depende da VIS-00; parte B, da VIS-01
+
+**Problema.** No circuito o carro parece flutuar: só há o retângulo escuro embaixo dele. Por trás, o para-choque cobre os pneus, e a sombra vira a única pista de contato [M].
+
+**Estado atual**
+- Causa principal: item 1 da seção 1.
+- A silhueta que projeta a sombra tem rodas fixas ([car-model.ts:172](../src/render/car-model.ts)): elas não esterçam nem acompanham a suspensão, que se move até 9 cm.
+- O mapa de sombra anda em passos de 2 m. Um passo não dá um número inteiro de texels, então a borda pode tremer [H].
+
+**Requisitos, parte A**
+- [ ] RF-01 · Rua, calçada e terra do Farol recebem sombra, nos três presets.
+- [ ] RF-02 · Teste automático: todo piso, das duas áreas, recebe sombra. Foi assim que o defeito passou.
+- [ ] RF-03 · Novas capturas A a D, que viram a referência da VIS-01. O dono vê a rua mais escura antes de seguir.
+
+**Requisitos, parte B**
+- [ ] RF-04 · Conferir cada pneu parado, freando e em drift, e separar erro de geometria de erro de sombra.
+- [ ] RF-05 · Se a sombra das rodas descolar, fazer as rodas da silhueta seguirem as de verdade.
+- [ ] RF-06 · Reduzir o retângulo escuro no seco, para não somar com a sombra no mesmo ponto. À noite ele continua: os postes não projetam sombra.
+- [ ] RF-07 · Penumbra mais suave longe do carro, sem perder a borda perto dos pneus.
+- [ ] RF-08 · Junção de fachada com calçada: escurecimento no próprio material, sem passagem nova. Oclusão de tela (`GTAONode` ou `SSAONode`) só se sobrar falha visível.
+- [ ] RNF-01 · Parte A: até 0,5 ms a mais de GPU na mediana [H]. O mapa já é desenhado hoje; muda só a leitura.
+
+**Aceite.** Em A e B, pneu apoiado não parece flutuar. Em C, não há halo escuro em volta do carro, nem sombra deslocada na troca de lado. A sombra não treme com o carro a 30 km/h.
+
+---
+
+## VIS-04. Reflexos estáveis e spray
+Alta · PJ-09, PJ-11 e PJ-13 · depende da VIS-02
+
+**Problema.** O reflexo compete com a leitura da pista em movimento, e o spray pode cobrir a traseira. As duas coisas vêm do roteiro e ainda não foram conferidas em movimento [H].
+
+**Estado atual**
+- O espelho desenha céu, carro, prédios da rua, barreiras, postes, placas, letreiros e o farol. Os prédios do fundo não entram; palmeiras, só no Alto.
+- O spray usa velocidade e deslizamento por roda. No molhado, só rolar já levanta borrifo ([effects.ts:74](../src/render/effects.ts)). Não usa a carga da roda.
+- A partícula vai sumindo de 5 a 1,2 m da câmera, que fica 5,4 m atrás do carro.
+
+**Requisitos, reflexo**
+- [ ] RF-01 · Medir primeiro o que a VIS-02 já resolveu. Se bastar, esta parte termina aqui.
+- [ ] RF-02 · Se o reflexo tremer ou cortar ao girar a câmera, ajustar tremor, borrão e resolução, nesta ordem. Não trocar de técnica sem artefato registrado em replay.
+- [ ] RF-03 · Se passar da meta, reduzir a resolução do espelho e depois a lista de objetos refletidos.
+
+**Requisitos, partículas** (entram como tarefa do PJ-09, em commits separados)
+- [ ] RF-04 · Spray mais baixo, alongado e curto que a fumaça, na direção em que a roda joga a água.
+- [ ] RF-05 · Quantidade conforme velocidade, deslizamento e carga da roda.
+- [ ] RF-06 · Limitar a densidade entre a câmera e a traseira.
+- [ ] RNF-01 · Número de partículas igual ou menor que hoje: 700 / 450 / 220.
+
+**Aceite.** Em B e C, as lanternas são identificáveis em toda a passagem, o reflexo não some de repente e a saída da curva fica visível. Mediana e p95 com reflexo, com partículas e com os dois.
+
+---
+
+## Marco da primeira entrega
+O dono aprova a mesma curva, o Cotovelo do Farol, no seco e no molhado, em imagens paradas e em replay na velocidade normal.
+
+- [ ] VIS-01 a VIS-04 com o aceite cumprido e as evidências em `docs/evidence/`.
+- [ ] Farol molhado dentro da meta da VIS-00 no PC do dono.
+- [ ] `npm run check` e `npm run e2e` passam.
+
+Se passar da meta: reduzir primeiro a resolução e o alcance dos efeitos, medir de novo e só então cortar efeito.
+
+---
+
+## VIS-05. Profundidade na orla
+Média · PJ-14 e PJ-15 · depende do marco
+
+**Estado atual.** A névoa por distância já existe, com cor que muda na direção do sol. O facho do farol já é uma malha translúcida.
+
+- [ ] RF-01 · Comparar a névoa atual com uma ou duas variações de alcance e cor, por clima.
+- [ ] RF-02 · Conferir a silhueta do farol, as quadras distantes e as placas próximas.
+- [ ] RF-03 · Volumetria só com objetivo definido, como facho sob poste. Testar antes a mesma malha translúcida do farol.
+
+**Aceite.** O farol é reconhecível do mesmo ponto que hoje e as setas são lidas tão cedo quanto antes. Se a diferença não aparece em movimento, fica a opção mais barata.
+
+---
+
+## VIS-06. Experimentos opcionais
+Baixa · PJ-03 e PJ-17 · depende do marco
+
+- [ ] RF-01 · Desfoque leve de movimento **só no replay**, desligado por padrão, com chave em Opções. Bloqueado em "Menos movimento", como manda a [direção de arte](ART_DIRECTION.md), 5.
+- [ ] RF-02 · Sem rastro depois de corte de câmera, pausa, busca no replay ou reinício.
+- [ ] RF-03 · Material fino com luz pelo verso só se o PJ-17, hoje no [backlog](BACKLOG.md), trouxer bandeirolas. Espalhamento completo fica fora.
+
+**Custo a saber antes.** O desfoque exige gerar vetores de velocidade na passagem principal; partículas e peças repetidas podem sair erradas [H]. Medir antes de polir.
+
+**Aceite.** Cada experimento é aprovado sozinho: traseira legível, sem rastros, dentro da meta.
+
+---
+
+## 5. Riscos
+| Risco | Sinal | Resposta |
+|---|---|---|
+| A sombra deixa as ruas escuras demais no seco | Dono reprova as capturas da VIS-03 A | Subir a luz ambiente na VIS-01, não desligar a sombra |
+| Farol molhado já perto do limite | p95 de GPU acima da meta antes de mudar algo | Abrir espaço no espelho e na sombra antes da VIS-02 |
+| WebGPU e WebGL 2 com imagens diferentes | Capturas divergem | Repetir a cena A nos dois a cada entrega |
+| Agradar em imagem parada e atrapalhar dirigindo | Captura aprovada, replay reprovado | O aceite exige os dois |
+
+## 6. Depende do dono
+- [ ] Aprovar o Gate 3. Sem isso a Fase 3 não começa.
+- [ ] Aprovar esta spec e a nova ordem, com a sombra antes da luz.
+- [ ] Confirmar se as cenas A a D são os trechos da gravação.
+- [ ] Aceitar ou trocar as metas de custo e dizer se o iPhone fica em 60 ou 30 FPS.
+- [ ] Decidir a altura do sol: 13,8°, como está, ou de 8 a 12°, como na direção de arte.
+- [ ] Decidir o que fazer com a poça que não muda a aderência.
+
+## 7. Como usar
+Implementar uma spec por vez, em branch própria. Antes de começar, reler o código citado, porque as linhas mudam, e atualizar o "Estado atual" aqui. Fazer a menor mudança que cumpra o aceite. Ao terminar, marcar os requisitos, juntar as evidências e registrar em [DECISIONS.md](DECISIONS.md) o que foi escolhido e descartado.
