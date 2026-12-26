@@ -1,1 +1,1 @@
-export { CarSound, SOUND_CREDITS } from './sound';
+export { CarSound, Onset, SOUND_CREDITS } from './sound';

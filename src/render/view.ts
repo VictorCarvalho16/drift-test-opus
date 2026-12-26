@@ -13,7 +13,7 @@ import {
 import { LAYER, World } from '../world';
 import { CAR_ASSET, CarModel } from './car-model';
 import { ChaseCamera } from './chase-camera';
-import { createLanes, createMarks, SkidMarks, Smoke, type Lane } from './effects';
+import { createLanes, createMarks, SkidMarks, Smoke, Sparks, type Lane } from './effects';
 import { Ghost } from './ghost';
 
 export interface ViewOptions {
@@ -29,10 +29,20 @@ export interface ViewOptions {
   size?: [number, number];
 }
 
+/** Efeitos que a página de desenvolvimento liga e desliga para comparar. O jogo não usa. */
+export interface EffectSwitches {
+  bloom: boolean;
+  halos: boolean;
+  shadow: boolean;
+  reflection: boolean;
+  particles: boolean;
+}
+
 /** Tudo o que depende da área e do clima. Trocar um deles descarta e refaz este conjunto. */
 class Scene {
   readonly world: World;
   readonly smoke: Smoke;
+  readonly sparks: Sparks;
   readonly marks: SkidMarks;
   private readonly scene = new T.Scene();
   private readonly pipeline: T.RenderPipeline;
@@ -78,8 +88,9 @@ class Scene {
     scene.add(this.sun, this.sun.target, ambient);
 
     this.smoke = new Smoke(q.smoke, wet);
+    this.sparks = new Sparks(track.solids);
     this.marks = new SkidMarks(wet);
-    scene.add(this.world.root, car.root, ghost.root, this.marks.mesh, this.smoke.mesh);
+    scene.add(this.world.root, car.root, ghost.root, this.marks.mesh, this.smoke.mesh, this.sparks.mesh);
     car.setScene([this.sun, ambient], this.world.bulbs);
 
     this.image = pass(scene, camera);
@@ -112,6 +123,16 @@ class Scene {
     this.scene.add(this.lanes);
   }
 
+  switches(on: EffectSwitches): void {
+    if (this.glow) this.glow.strength.value = on.bloom ? (this.night ? 0.3 : 0.22) : 0;
+    this.scene.traverse((o) => {
+      if (o.name === 'halo') o.visible = on.halos;
+    });
+    this.sun.shadow.intensity = on.shadow ? 1 : 0;
+    this.world.mirror(this.camera, on.reflection);
+    this.smoke.mesh.visible = this.sparks.mesh.visible = on.particles;
+  }
+
   compile(): Promise<unknown> {
     return this.renderer.compileAsync(this.scene, this.camera);
   }
@@ -138,6 +159,7 @@ class Scene {
     this.glow?.dispose();
     this.image.dispose();
     this.smoke.dispose();
+    this.sparks.dispose();
     this.marks.dispose();
     this.sun.dispose();
     this.world.dispose();
@@ -201,6 +223,11 @@ export class GameView {
     this.scene = this.build(track, weather);
   }
 
+  /** Só para a página de desenvolvimento: comparar a cena com e sem cada efeito. */
+  switches(on: EffectSwitches): void {
+    this.scene.switches(on);
+  }
+
   /** Pinta no chão as faixas por onde passar; uma lista vazia apaga. Trocar de área também apaga. */
   paintLanes(lanes: readonly Lane[], marks?: Parameters<Scene['paint']>[1]): void {
     this.scene.paint(lanes, marks);
@@ -230,6 +257,7 @@ export class GameView {
   teleported(heading: number): void {
     this.scene.marks.lift();
     this.scene.smoke.clear();
+    this.scene.sparks.clear();
     this.camera.snap(heading);
   }
 
@@ -268,6 +296,7 @@ export class GameView {
     this.car.update(a, b, k);
     this.scene.world.cones.update(props);
     this.scene.smoke.update(b, dt);
+    this.scene.sparks.update(b, dt);
     this.camera.update(this.car.root, b, look, back, dt);
     this.scene.render(b.heading);
   }

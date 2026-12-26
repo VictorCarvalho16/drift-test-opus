@@ -325,6 +325,12 @@ export function OptionsTab({ s, a }: Props) {
           note="Amplia na tela o peso indo para os lados, a frente e a traseira. O carro dirige igual."
         />
         <Check
+          on={o.impact}
+          set={(impact) => a.option({ impact })}
+          name="Empurrão nas batidas"
+          note="A câmera avança um pouco quando o carro bate. Não funciona com menos movimento ligado."
+        />
+        <Check
           on={o.calm}
           set={(calm) => a.option({ calm })}
           name="Menos movimento de câmera"
@@ -343,7 +349,9 @@ export function OptionsTab({ s, a }: Props) {
           note="Pneu escorregando e limite de giro mudam só o texto, não a cor."
         />
       </div>
-      <p class="simplified">A câmera deste jogo não treme, e a tela não pisca em batidas.</p>
+      <p class="simplified">
+        A câmera deste jogo não treme, e a tela não pisca em batidas. O empurrão vem desligado.
+      </p>
       <h3>Imagem</h3>
       <div class="fields">
         <label>
@@ -386,7 +394,7 @@ export function OptionsTab({ s, a }: Props) {
         <>
           <h3>Desempenho</h3>
           <p>
-            Mede o jogo dirigindo sozinho, em quatro configurações, por cerca de 1 minuto. Deixe a janela
+            Mede o jogo dirigindo sozinho, em cinco configurações, por cerca de 3 minutos. Deixe a janela
             visível até o fim.
           </p>
           <button id="bench" onClick={a.benchmark}>

@@ -183,6 +183,7 @@ export function createHalos(
   mesh.count = at.length;
   mesh.frustumCulled = false;
   mesh.renderOrder = 4;
+  mesh.name = 'halo';
   return mesh;
 }
 

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { frameStats } from '../src/app/benchmark';
+import { frameStats, quantile } from '../src/app/benchmark';
 import { decode, defaults, encode, exportSetup, importSetup } from '../src/app/storage';
 import { BASE_SETUP, RANGES } from '../src/contracts';
 import { assignKey, DEFAULT_BINDINGS, ownerOf, unbound } from '../src/input';
@@ -126,4 +126,11 @@ test('1% low é a média dos quadros mais lentos', () => {
   const { avg, low } = frameStats(ms);
   expect(avg).toBeCloseTo((1000 * 200) / (1980 + 100));
   expect(low).toBeCloseTo(20);
+});
+
+test('p95 deixa de fora só os 5% mais lentos', () => {
+  const ms = Array.from({ length: 100 }, (_, i) => 100 - i);
+  expect(quantile(ms, 0.95)).toBe(96);
+  expect(quantile(ms, 0.5)).toBe(51);
+  expect(quantile([], 0.95)).toBe(0);
 });

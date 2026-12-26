@@ -1,6 +1,6 @@
 # Especificação visual
 
-Registrado em 2026-12-26. Estado: **proposta; nada implementado**. Detalha o lado visual da tarefa 3.1 do [plano](PLAN.md), principalmente o PJ-11 de [FEEDBACK.md](FEEDBACK.md). Câmbio, painel e treinador continuam lá.
+Registrado em 2026-12-26. Estado: **aprovada pelo dono em 2026-12-26; VIS-00 e VIS-03 A implementadas, à espera das medições e do aval das capturas**. Detalha o lado visual da tarefa 3.1 do [plano](PLAN.md), principalmente o PJ-11 de [FEEDBACK.md](FEEDBACK.md). Câmbio, painel e treinador continuam lá.
 
 **Meta da primeira entrega:** na Volta do Farol Velho, o piloto reconhece a direção da próxima curva contra o sol, distingue piso úmido de poça à noite e percebe o contato dos pneus com a pista na transição.
 
@@ -99,12 +99,16 @@ Alta · PJ-13 · sem dependências
 - Fumaça sorteada, mar e facho do farol mudam a cada captura.
 
 **Requisitos**
-- [ ] RF-01 · O medidor aceita área e clima. A sequência padrão passa a incluir o Farol molhado.
-- [ ] RF-02 · Mediana e p95 do tempo de GPU e do quadro, em três execuções. Hoje a GPU é lida em 1 de cada 8 quadros, cerca de 67 leituras: poucas para um p95 firme.
-- [ ] RF-03 · A página de desenvolvimento abre as cenas A a D por nome, com o clima certo na física e com fumaça, mar e facho em instante fixo.
-- [ ] RF-04 · Chaves independentes nessa página para bloom, halos, sombra, reflexo e partículas. Não vão para o menu do jogo.
-- [ ] RF-05 · Tempo de cada etapa da troca de clima, junto com o lote 1 do PJ-13.
+- [x] RF-01 · O medidor aceita área e clima. A sequência padrão passa a incluir o Farol molhado.
+- [x] RF-02 · Mediana e p95 do tempo de GPU e do quadro, em três execuções. Hoje a GPU é lida em 1 de cada 8 quadros, cerca de 67 leituras: poucas para um p95 firme.
+- [x] RF-03 · A página de desenvolvimento abre as cenas A a D por nome, com o clima certo na física e com fumaça, mar e facho em instante fixo.
+- [x] RF-04 · Chaves independentes nessa página para bloom, halos, sombra, reflexo e partículas. Não vão para o menu do jogo.
+- [x] RF-05 · Tempo de cada etapa da troca de clima, junto com o lote 1 do PJ-13.
 - [ ] RF-06 · Um percurso repetível para a cena C. O piloto da lição 7 (`RoutePilot`) já liga curvas no Farol seco; no molhado é [H]. O piloto simples da página não serve: na minha tentativa, bateu.
+
+**Entregue.** O medidor faz três medidas seguidas por configuração, lê a GPU em 1 de cada 3 quadros e termina no Farol molhado. Em `/dev/world.html?fixo`, `__mundo.scene('A')` abre a cena e `__mundo.only({ bloom: false })` desliga um efeito; a mesma cena capturada duas vezes saiu idêntica. O tempo de cada etapa da troca sai no console.
+
+**Falta.** O RF-06 está em parte: o medidor dá a volta no molhado sem bater, mas a uns 30 km/h, sem drift. As medidas de GPU dependem do PC do dono.
 
 **Metas de custo**
 
@@ -177,9 +181,14 @@ Alta · PJ-04 e PJ-14 · parte A depende da VIS-00; parte B, da VIS-01
 - O mapa de sombra anda em passos de 2 m. Um passo não dá um número inteiro de texels, então a borda pode tremer [H].
 
 **Requisitos, parte A**
-- [ ] RF-01 · Rua, calçada e terra do Farol recebem sombra, nos três presets.
-- [ ] RF-02 · Teste automático: todo piso, das duas áreas, recebe sombra. Foi assim que o defeito passou.
+- [x] RF-01 · Rua, calçada e terra do Farol recebem sombra, nos três presets.
+- [x] RF-02 · Teste automático: todo piso, das duas áreas, recebe sombra. Foi assim que o defeito passou.
 - [ ] RF-03 · Novas capturas A a D, que viram a referência da VIS-01. O dono vê a rua mais escura antes de seguir.
+
+![Seco: antes e depois](evidence/vis03a-seco.jpg)
+![Molhado: antes e depois](evidence/vis03a-molhado.jpg)
+
+**Entregue na parte A.** Cenas A a D, Alto, WebGL 2 em container sem placa de vídeo. No seco, a rua comercial (D) fica quase toda na sombra e azulada: é o ponto de partida da VIS-01. No molhado muda pouco. Falta o dono ver as capturas (RF-03) e medir o custo.
 
 **Requisitos, parte B**
 - [ ] RF-04 · Conferir cada pneu parado, freando e em drift, e separar erro de geometria de erro de sombra.
@@ -265,7 +274,7 @@ Baixa · PJ-03 e PJ-17 · depende do marco
 
 ## 6. Depende do dono
 - [x] Aprovar o Gate 3. Aprovado em 2026-12-26.
-- [ ] Aprovar esta spec e a nova ordem, com a sombra antes da luz.
+- [x] Aprovar esta spec e a nova ordem, com a sombra antes da luz. Aprovado em 2026-12-26.
 - [ ] Confirmar se as cenas A a D são os trechos da gravação.
 - [ ] Aceitar ou trocar as metas de custo e dizer se o iPhone fica em 60 ou 30 FPS.
 - [ ] Decidir a altura do sol: 13,8°, como está, ou de 8 a 12°, como na direção de arte.

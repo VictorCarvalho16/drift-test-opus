@@ -1,4 +1,6 @@
 // Página de desenvolvimento, fora do build: npx vite --port 5199, depois /dev/world.html
+// ?fixo congela mar, facho e sorteios, para duas capturas da mesma cena saírem iguais
+// __mundo.scene('A') abre uma cena de docs/VISUAL_SPEC.md; __mundo.only({ bloom: false }) desliga um efeito
 // ?area=farol|patio &clima=seco|molhado &q=alto|medio|baixo &backend=webgl|webgpu
 import { Object3D, type Quaternion, type Vector3 } from 'three/webgpu';
 import RAPIER from '@dimforge/rapier3d-deterministic-compat';
@@ -20,6 +22,24 @@ import { CAR, DriverAssist, DT, Simulation } from '../src/sim';
 import { FAROL, PATIO } from '../src/world';
 
 const q = new URLSearchParams(location.search);
+const frozen = q.has('fixo');
+if (frozen) performance.now = () => 20_000;
+/** Sorteio repetível: as partículas nascem iguais em toda captura. */
+const reseed = (): void => {
+  if (!frozen) return;
+  let n = 7;
+  Math.random = () => (n = (n * 16807) % 2147483647) / 2147483647;
+};
+reseed();
+let weather = (q.get('clima') ?? 'seco') as Weather;
+/** Cenas de teste da especificação visual: ponto no eixo (m), clima, velocidade (m/s) e tempo andando (s). */
+const SCENES = {
+  A: { s: 152, weather: 'seco', speed: 14, seconds: 0.5, input: { throttle: 0.4 } },
+  B: { s: 0, weather: 'molhado', speed: 6, seconds: 1.5, input: { throttle: 1 } },
+  C: { s: 205, weather: 'molhado', speed: 13, seconds: 0.5, input: { throttle: 0.5 } },
+  D: { s: 280, weather: 'molhado', speed: 12, seconds: 0.5, input: { throttle: 0.3 } },
+} as const;
+const ALL = { bloom: true, halos: true, shadow: true, reflection: true, particles: true };
 const areas = { farol: FAROL, patio: PATIO };
 let track = areas[(q.get('area') ?? 'farol') as keyof typeof areas];
 await RAPIER.init();
@@ -29,7 +49,7 @@ const make = (): Promise<GameView> =>
     quality: (q.get('q') ?? 'alto') as Quality,
     backend: (q.get('backend') ?? 'webgl') as Backend,
     track,
-    weather: (q.get('clima') ?? 'seco') as Weather,
+    weather,
     dims: {
       wheelbase: CAR.wheelbase,
       track: CAR.track,
@@ -39,7 +59,7 @@ const make = (): Promise<GameView> =>
     frontWeight: BASE_SETUP.frontWeight,
   });
 let view = await make();
-let sim = new Simulation(RAPIER, track, BASE_SETUP);
+let sim = new Simulation(RAPIER, track, BASE_SETUP, track.spawn, 0, 1, weather);
 const car = createSnapshot();
 sim.read(car);
 await view.warmUp(car, sim.props);
@@ -59,7 +79,7 @@ const api = {
   /** Coloca o carro numa pose, anda `steps` passos da física e desenha. */
   go(pose: Pose, speed = 0, steps = 0, input: Partial<DriverInput> = {}, mode: CameraMode = 'perseguicao') {
     Reflect.deleteProperty(view.camera, 'update');
-    sim.reset(BASE_SETUP, pose, speed, input.gear ?? 1);
+    sim.reset(BASE_SETUP, pose, speed, input.gear ?? 1, weather);
     sim.read(car);
     view.teleported(pose.heading);
     view.camera.mode = mode;
@@ -82,7 +102,7 @@ const api = {
     mode: CameraMode = 'perseguicao',
     gear = 2,
   ) {
-    sim.reset(BASE_SETUP, pose, speed, gear);
+    sim.reset(BASE_SETUP, pose, speed, gear, weather);
     sim.read(car);
     Reflect.deleteProperty(view.camera, 'update');
     view.teleported(pose.heading);
@@ -142,11 +162,24 @@ const api = {
     view.showGhost(shot, BASE_SETUP.frontWeight);
     draw();
   },
-  async change(area: keyof typeof areas, weather: Weather) {
+  /** Abre uma cena da especificação, no clima dela ou em outro. */
+  async scene(name: keyof typeof SCENES, other?: Weather) {
+    const c = SCENES[name];
+    await api.change('farol', other ?? c.weather);
+    reseed();
+    return api.go(api.pose(c.s), c.speed, Math.round(c.seconds / DT), { gear: 2, ...c.input });
+  },
+  /** Liga e desliga efeitos; o que não for citado volta a ligar. */
+  only(on: Partial<typeof ALL>) {
+    view.switches({ ...ALL, ...on });
+    draw();
+  },
+  async change(area: keyof typeof areas, next: Weather) {
     track = areas[area];
+    weather = next;
     view.change(track, weather);
     sim.dispose();
-    sim = new Simulation(RAPIER, track, BASE_SETUP);
+    sim = new Simulation(RAPIER, track, BASE_SETUP, track.spawn, 0, 1, weather);
     sim.read(car);
     await view.warmUp(car, sim.props);
     draw();

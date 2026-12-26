@@ -53,6 +53,10 @@ export class ChaseCamera {
   /** Quanto a pista vira logo à frente (rad, positivo para a esquerda); nulo fora de um circuito. */
   ahead: ((x: number, z: number, heading: number, speed: number) => number) | null = null;
   private bend = 0;
+  /** Empurrão da câmera nas batidas. Vem desligado. */
+  impact = false;
+  private kick = 0;
+  private hits = -1;
   private yaw = 0;
   private offset = 0;
   private look = 0;
@@ -78,7 +82,8 @@ export class ChaseCamera {
   }
   snap(heading: number): void {
     this.yaw = heading;
-    this.offset = this.look = this.bend = 0;
+    this.offset = this.look = this.bend = this.kick = 0;
+    this.hits = -1;
     this.free = 1;
     this.lift = 0;
     this.far = 0;
@@ -101,6 +106,10 @@ export class ChaseCamera {
 
     const cam = this.camera;
     const p = car.position;
+    const struck = this.hits >= 0 && s.body.hits > this.hits && !s.body.hitCone;
+    this.hits = s.body.hits;
+    if (struck && this.impact && !this.calm) this.kick = Math.min(1, s.body.hitSpeed / 12) * 0.35;
+    this.kick *= Math.pow(0.5, dt / 0.09);
     const turning = this.anticipate > 0 && this.ahead ? this.ahead(p.x, p.z, heading, s.speed) * moving : 0;
     const most = degToRad(this.calm ? 12 : 22);
     // Lenta de propósito: na troca de lado a câmera atravessa sem tranco
@@ -135,7 +144,9 @@ export class ChaseCamera {
       this.free = free < this.free ? free : this.free + (free - this.free) * ease(0.3, dt);
       const over = 1 - freeReach(this.lows, p.x, p.z, dx, dz);
       this.lift += (Math.max((1 - this.free) * 1.7, over * 1.5) - this.lift) * ease(0.15, dt);
-      cam.position.set(p.x + dx * this.free, p.y + 1.35 + this.lift, p.z + dz * this.free);
+      // Um só avanço e volta, na direção do carro: empurrão, não tremor
+      const push = 1 - this.kick / reach;
+      cam.position.set(p.x + dx * this.free * push, p.y + 1.35 + this.lift, p.z + dz * this.free * push);
       this.target.set(p.x + Math.sin(a) * 2, p.y + 0.42, p.z + Math.cos(a) * 2);
       cam.lookAt(this.target);
     }

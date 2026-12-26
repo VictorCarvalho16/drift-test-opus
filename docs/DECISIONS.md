@@ -75,6 +75,13 @@ Formato: decisão, motivo, alternativas. Mudança de contrato também entra aqui
 | 069 | Troca de lado usa os limites do Desafio (20°, 0,7 s, 15 m) no Treino Livre e no replay | Uma regra só para o jogador aprender | Tolerância de 0,6 a 1,0 s do relatório | Em vigor |
 | 070 | Nota por curva no replay usa os pesos da nota do Desafio | Explica a mesma nota por partes | Pesos do relatório | Em vigor |
 | 071 | As cinco marcas numeradas ficam só na lição 7, na primeira curva, e não mudam o critério | Ensinar a ordem sem tornar a lição mais difícil | Cobrar as cinco para concluir | Em vigor |
+| 072 | O medidor ganhou uma quinta medição, no Farol molhado, dirigindo a uns 30 km/h | É a cena mais pesada e nunca foi medida | Medir em drift (o piloto bate) | Em vigor; falta o dono rodar |
+| 073 | Fumaça e borrifo seguem a carga e a direção da roda, e ficam mais transparentes entre a câmera e a traseira | A traseira sumia no efeito | Menos partículas | Em vigor; falta o dono conferir |
+| 074 | Faíscas no raspão e na batida; o ponto é calculado pela parede mais próxima, só no desenho | A física não precisa mudar, e o replay já funciona | Gravar o ponto de contato na telemetria | Em vigor |
+| 075 | Empurrão de câmera nas batidas existe e vem desligado | Direção de arte, seção 5 | Ligado de fábrica | Em vigor |
+| 076 | O pneu canta mais forte por 0,35 s quando um eixo começa a escorregar | Marcar o começo da perda de aderência | Outra gravação | Em vigor; falta o dono ouvir |
+| 077 | Rua, calçada e terra do Farol recebem sombra, com teste que confere todo piso | Era defeito: o carro parecia flutuar no circuito | Só reforçar o retângulo escuro | Em vigor; falta o dono ver |
+| 078 | O medidor faz três medidas por configuração, com p95, e leva cerca de 3 minutos | A diferença entre as três mostra a margem de erro | Uma medida de 9 s | Em vigor |
 
 ## Suposições em vigor
 Chrome no Windows; dono iniciante em drift; física realista com assistências ligadas; orçamento zero para assets.

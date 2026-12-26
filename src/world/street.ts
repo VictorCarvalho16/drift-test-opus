@@ -460,6 +460,8 @@ function chevrons(stage: Stage): T.Object3D {
 
 export function createStreet(stage: Stage): T.Group {
   const g = new T.Group();
-  g.add(land(stage), sidewalks(stage), road(stage), barriers(stage), chevrons(stage));
+  // `passes` também faz o piso receber sombra: sem ele, o carro flutua na rua (VIS-03)
+  for (const floor of [land(stage), sidewalks(stage), road(stage)]) g.add(passes(floor, {}));
+  g.add(barriers(stage), chevrons(stage));
   return g;
 }

@@ -6,7 +6,7 @@ import { createSea } from './ground';
 import { createPatio, patioLamps, type Place } from './patio-scene';
 import { createReflection } from './paving';
 import { Cones } from './props';
-import { carUniform, GlowMap, passes, type Lamp, type Stage } from './stage';
+import { carUniform, GlowMap, LAYER, passes, type Lamp, type Stage } from './stage';
 
 export interface WorldOptions {
   renderer: T.WebGPURenderer;
@@ -65,6 +65,13 @@ export class World {
     for (const f of this.place.fields) f.update(camera.x, camera.z);
     if (this.place.beam) this.place.beam.rotation.y = performance.now() * 0.00045;
     this.stage.car.value.set(x, z, Math.sin(heading), Math.cos(heading));
+  }
+
+  /** Liga ou apaga o reflexo do chão, para comparar. Só a página de desenvolvimento usa. */
+  mirror(camera: T.Camera, on: boolean): void {
+    const layers = this.stage.reflection?.reflector.getVirtualCamera(camera).layers;
+    if (on) layers?.set(LAYER.reflection);
+    else layers?.disableAll();
   }
 
   dispose(): void {
