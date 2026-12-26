@@ -176,19 +176,28 @@ export class CarModel {
       Math.PI / 2,
     );
     const m = new T.Matrix4();
+    const body = pos.length / 3;
     for (const h of this.hubs)
       take(wheel, m.makeTranslation(h.x, this.dims.wheelRadius - this.dims.cgHeight, h.z));
     this.outline = new T.BufferGeometry();
     this.outline.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
     this.outline.computeVertexNormals();
-    const shade = new T.Mesh(this.outline, new T.MeshBasicMaterial());
+    // A sombra usa só a carroceria do contorno: as rodas dela esterçam e sobem com a suspensão (VIS-03)
+    const shell = new T.BufferGeometry();
+    shell.setAttribute('position', this.outline.getAttribute('position'));
+    shell.setDrawRange(0, body);
+    const shade = new T.Mesh(shell, new T.MeshBasicMaterial());
     shade.castShadow = true;
     shade.layers.set(LAYER.shadow);
     this.frame.add(shade);
     const rubber = new T.MeshStandardMaterial({ color: '#0c0c0d', roughness: 0.8 });
     for (const h of this.hubs) {
       const proxy = new T.Mesh(wheel, rubber);
+      // O conjunto da roda já traz a escala do modelo; o cilindro nasce em metros
+      proxy.scale.setScalar(1 / h.steer.scale.x);
       proxy.layers.set(LAYER.reflection);
+      proxy.layers.enable(LAYER.shadow);
+      proxy.castShadow = true;
       h.steer.add(proxy);
     }
   }
