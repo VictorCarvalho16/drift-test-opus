@@ -1,6 +1,6 @@
 # Plano
 
-Atualizado em 2026-12-25. Leia isto primeiro ao retomar o trabalho em outra sessão.
+Atualizado em 2026-12-26. Leia isto primeiro ao retomar o trabalho em outra sessão.
 
 ## Situação
 **Fase 2 pronta. Parado no Gate 3, à espera do playtest do dono.** Roteiro, medições e problemas conhecidos em [GATE3.md](GATE3.md). Gate 1 e Gate 2 aprovados em 2026-12-25.
@@ -47,6 +47,26 @@ Fora desta fase, de propósito: telemetria gravada, explicações, comparação 
 | A5 Áudio e assets | `src/audio/`, `public/assets/` | Motor, pneu, manifesto | **Integrada em 2026-12-25** |
 
 Ordem de integração: A1, A4, A2, A5, A3 (decisão 044; antes era A1, A2, A5, A3, A4). Todos os testes rodam após cada merge. A revisão final é de um agente que não implementou nada.
+
+## Fase 3: Acabamento
+**Não iniciada.** Só começa com a aprovação do dono no Gate 3.
+
+| # | Tarefa | Depende de |
+|---|---|---|
+| 3.1 | Corrigir o que vier do playtest. É a maior parte da fase | Análise do dono, pelo [roteiro do vídeo](VIDEO_SCRIPT.md) |
+| 3.2 | Ajustar o desempenho: 60 FPS em 1080p, com 1% low acima de 45 | Resultado de "Medir desempenho" no PC do dono (TODO-V2) |
+| 3.3 | Finalizar o README e a versão final | 3.1 e 3.2 |
+
+Publicar não faz parte da fase: exige autorização do dono.
+
+**Pendências anotadas, sem data.** O dono decide se entram nesta fase:
+- Carro mais detalhado, com o arquivo de 309 MB (TODO-E13).
+- Texturas reais no cenário (TODO-E11).
+- Calibrar atrito, molhado, pressão e LSD com fontes técnicas (TODO-E3 e TODO-E4).
+
+**Pontos que dependem da opinião do dono:** dificuldade das lições 5 e 7, sons, força da vibração, clareza dos textos e leitura da pista à noite. Detalhes em [GATE3.md](GATE3.md), "Problemas conhecidos".
+
+Ideias fora da versão 1 ficam em [BACKLOG.md](BACKLOG.md).
 
 ## Falta validar (TODO)
 ### No computador do dono
