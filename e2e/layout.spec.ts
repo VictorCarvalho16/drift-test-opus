@@ -90,3 +90,43 @@ test('menu: em nenhuma aba e nenhum tamanho algo sai pela lateral', async ({ pag
     }
   }
 });
+
+test('perfil do painel: esconde blocos, sobrevive a recarregar e a Telemetria devolve tudo', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    if (localStorage.getItem('porto-jacui.v1')) return;
+    localStorage.setItem(
+      'porto-jacui.v1',
+      JSON.stringify({
+        options: { quality: 'baixo', backend: 'webgl', volume: 0.6, calm: false, hudScale: 100 },
+      }),
+    );
+  });
+  const open = async (): Promise<void> => {
+    await page.goto('/?w=160&h=90&sempausa');
+    await page.getByRole('button', { name: 'Entendi, vamos dirigir' }).click({ timeout: 60_000 });
+  };
+  const choose = async (profile: string): Promise<void> => {
+    await page.keyboard.press('Escape');
+    await page.getByRole('tab', { name: 'Opções' }).click();
+    await page.getByLabel('Perfil do painel').selectOption(profile);
+    await page.keyboard.press('Escape');
+  };
+  const shows = async (angle: boolean, tires: boolean): Promise<void> => {
+    await expect(page.locator('.hud-speed')).toBeVisible();
+    await expect(page.locator('.hud-angle')).toBeVisible({ visible: angle });
+    await expect(page.locator('.hud-tires')).toBeVisible({ visible: tires });
+    await expect(page.locator('.hud-input')).toBeVisible({ visible: tires });
+  };
+  await open();
+  await shows(true, true);
+  await choose('imersivo');
+  await shows(false, false);
+  await open();
+  await shows(false, false);
+  await choose('padrao');
+  await shows(true, false);
+  await choose('telemetria');
+  await shows(true, true);
+});

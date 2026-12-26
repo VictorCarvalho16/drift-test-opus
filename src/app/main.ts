@@ -346,6 +346,7 @@ async function boot(): Promise<void> {
     const o = menu.options;
     view.camera.calm = o.calm;
     hud.scale(o.hudScale);
+    hud.profile(o.hudProfile);
     hud.steady(o.steady);
     sound.setVolume(muted ? 0 : o.volume);
     input.deadzone = o.deadzone;

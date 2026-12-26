@@ -18,6 +18,8 @@ import type { Action } from '../input';
 
 export type Tab = 'modos' | 'ajustes' | 'replay' | 'comparar' | 'ajudas' | 'opcoes';
 export type LabLevel = 'basico' | 'avancado' | 'salvos';
+/** Quanto o painel mostra: só o básico, o básico com ângulo e objetivo, ou tudo. */
+export type HudProfile = 'imersivo' | 'padrao' | 'telemetria';
 export interface Options {
   quality: Quality;
   backend: Backend;
@@ -25,6 +27,7 @@ export interface Options {
   /** Menos movimento de câmera. */
   calm: boolean;
   hudScale: number;
+  hudProfile: HudProfile;
   /** Desenhos parados e telas sem transição. */
   still: boolean;
   /** Avisos do painel sem troca rápida de cor. */

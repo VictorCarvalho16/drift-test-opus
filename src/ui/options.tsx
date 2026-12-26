@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'preact/hooks';
 import type { AssistId, AssistPreset, Backend, Quality } from '../contracts';
 import { ASSIST_NAMES, nf, SIMPLIFICATIONS } from './setup-info';
-import type { MenuActions, MenuState } from './state';
+import type { HudProfile, MenuActions, MenuState } from './state';
 
 interface Props {
   s: MenuState;
@@ -284,6 +284,21 @@ export function OptionsTab({ s, a }: Props) {
             onInput={(e) => a.option({ hudScale: Number(e.currentTarget.value) })}
           />
           <small>Ele para de crescer antes de um bloco cobrir o outro.</small>
+        </label>
+        <label>
+          Perfil do painel
+          <select
+            id="hud-profile"
+            value={o.hudProfile}
+            onChange={(e) => a.option({ hudProfile: e.currentTarget.value as HudProfile })}
+          >
+            <option value="imersivo">Imersivo</option>
+            <option value="padrao">Padrão</option>
+            <option value="telemetria">Telemetria</option>
+          </select>
+          <small>
+            Imersivo: velocidade, marcha e giro. Padrão: mais ângulo e objetivo. Telemetria: tudo.
+          </small>
         </label>
       </div>
       <h3>Conforto</h3>

@@ -461,6 +461,12 @@ u.mark {
   right: 18px;
   text-align: right;
 }
+/* Perfis do painel. A demonstração da Escola sempre mostra o bloco, que tem o botão de pular */
+#hud[data-profile='imersivo'] :is(.hud-angle, .hud-tires, .hud-input, .hud-keys, .hud-setup),
+#hud[data-profile='imersivo']:not(.demo) :is(.hud-mode, .hud-ab),
+#hud[data-profile='padrao'] :is(.hud-tires, .hud-input, .hud-keys, .hud-setup) {
+  display: none;
+}
 .hud-toast {
   position: absolute;
   left: 50%;
