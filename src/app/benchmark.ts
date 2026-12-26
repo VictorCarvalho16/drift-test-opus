@@ -1,10 +1,13 @@
+import type { RouteLine } from '../modes';
 import { radToDeg, type Backend, type CarSnapshot, type Quality, type RawControls } from '../contracts';
 
-export const BENCH_STEPS: [Backend, Quality][] = [
+/** O terceiro campo marca a cena mais pesada, o Farol Velho molhado; sem ele, o Pátio seco. */
+export const BENCH_STEPS: [Backend, Quality, 'farol'?][] = [
   ['webgpu', 'alto'],
   ['webgpu', 'medio'],
   ['webgpu', 'baixo'],
   ['webgl', 'alto'],
+  ['webgpu', 'alto', 'farol'],
 ];
 const KEY = 'porto-jacui.bench';
 const WARMUP = 5;
@@ -60,6 +63,18 @@ export class Benchmark {
     private readonly scale = 1,
   ) {}
 
+  /** No circuito: segue o eixo a uns 30 km/h, sem bater, para a cena passar inteira pela câmera. */
+  follow(raw: RawControls, s: CarSnapshot, route: RouteLine): void {
+    route.follow(s.position.x, s.position.z);
+    const ahead = route.pose(route.s + 7);
+    const bearing = Math.atan2(ahead.x - s.position.x, ahead.z - s.position.z);
+    const off = Math.atan2(Math.sin(bearing - s.heading), Math.cos(bearing - s.heading));
+    raw.steer = Math.max(-1, Math.min(1, off * 3));
+    raw.throttle = s.speed < 9 ? 0.5 : 0;
+    raw.brake = s.speed > 11 ? 0.5 : 0;
+    raw.handbrake = raw.clutch = raw.shift = 0;
+  }
+
   /** Larga, puxa o freio de mão e segura um drift em volta de 32°. */
   drive(raw: RawControls, s: CarSnapshot): void {
     const a = radToDeg(s.driftAngle);
@@ -104,7 +119,7 @@ export class Benchmark {
     const r: BenchResult = {
       valido: problems.length === 0,
       problemas: problems,
-      pedido: `${backend} ${quality}`,
+      pedido: `${backend} ${quality}${BENCH_STEPS[this.step][2] ? ' farol molhado' : ''}`,
       backend: view.backend,
       resolucao: `${stats.width}x${stats.height}`,
       segundos: MEASURE * this.scale,

@@ -171,7 +171,15 @@ async function boot(): Promise<void> {
   const bench =
     benchStep !== null && !benchDone ? new Benchmark(benchStep, Number(query.get('escala') ?? 1)) : null;
   const [backend, quality] = bench ? BENCH_STEPS[benchStep!] : [menu.options.backend, menu.options.quality];
-  if (benchStep !== null) menu.place = { mode: 'livre', area: PATIO.id, weather: 'seco', lesson: 0 };
+  const heavy = bench !== null && BENCH_STEPS[benchStep!][2] === 'farol';
+  if (benchStep !== null)
+    menu.place = {
+      mode: 'livre',
+      area: heavy ? FAROL.id : PATIO.id,
+      weather: heavy ? 'molhado' : 'seco',
+      lesson: 0,
+    };
+  const benchRoute = heavy ? new RouteLine(FAROL.route!) : null;
   const setup = (): SetupParams => (bench ? BASE_SETUP : menu.applied);
   const assists = (): AssistConfig => (bench ? ASSIST_PRESETS.iniciante : menu.assists);
   const w = Number(query.get('w'));
@@ -910,7 +918,8 @@ async function boot(): Promise<void> {
   };
 
   function tick(): void {
-    if (bench) bench.drive(session.raw, session.cur);
+    if (bench && benchRoute) bench.follow(session.raw, session.cur, benchRoute);
+    else if (bench) bench.drive(session.raw, session.cur);
     session.tick();
     view.mark(session.cur);
   }

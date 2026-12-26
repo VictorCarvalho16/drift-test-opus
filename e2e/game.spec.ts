@@ -130,7 +130,7 @@ test('dados salvos corrompidos não impedem o jogo de abrir', async ({ page }) =
   expect(await game(page, (g) => g.ajuste().powerCv)).toBe(270);
 });
 
-test('medidor percorre as quatro configurações e marca como inválido o que não rodou como pedido', async ({
+test('medidor percorre as cinco configurações e marca como inválido o que não rodou como pedido', async ({
   page,
 }) => {
   await page.goto('/?bench=0&escala=0.08&w=160&h=90');
@@ -144,7 +144,13 @@ test('medidor percorre as quatro configurações e marca como inválido o que n�
         quadros: number;
       }[],
   );
-  expect(results.map((r) => r.pedido)).toEqual(['webgpu alto', 'webgpu medio', 'webgpu baixo', 'webgl alto']);
+  expect(results.map((r) => r.pedido)).toEqual([
+    'webgpu alto',
+    'webgpu medio',
+    'webgpu baixo',
+    'webgl alto',
+    'webgpu alto farol molhado',
+  ]);
   for (const r of results) {
     expect(r.quadros).toBeGreaterThan(0);
     if (r.backend !== r.pedido.split(' ')[0]) expect(r.valido).toBe(false);
