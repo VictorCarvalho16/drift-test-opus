@@ -25,6 +25,25 @@ export const SOUND_CREDITS =
 const slide = (w: WheelState): number =>
   clamp((w.peakUse - 0.9) / 1.5, 0, 1) * clamp(w.slipSpeed / 7, 0, 1) * clamp(w.load / 4000, 0, 1.3);
 
+/** Quanto o reforço do começo do escorregamento dura (s). */
+const ONSET = 0.35;
+
+/**
+ * Marca o instante em que um eixo que estava preso começa a escorregar: o canto do pneu entra mais
+ * forte e depois assenta. Devolve o reforço, de 1 a 0.
+ */
+export class Onset {
+  private held = 1;
+  private left = 0;
+
+  step(slip: number, dt: number): number {
+    this.left = Math.max(0, this.left - dt);
+    if (slip > 0.12 && this.held >= 0.4) this.left = ONSET;
+    this.held = slip < 0.05 ? this.held + dt : 0;
+    return this.left / ONSET;
+  }
+}
+
 /**
  * Motor, pneu e batidas vêm de gravações reais; turbo, vento e mar são sintetizados.
  * Só começa após um gesto do jogador. O turbo é enfeite sonoro: a física não simula o atraso dele.
@@ -50,6 +69,7 @@ export class CarSound {
   private water!: Voice;
   private sea!: Band;
   private wet = false;
+  private readonly breaks = [new Onset(), new Onset()];
   private roar!: Band;
   private wind!: Band;
   private volume = 0.6;
@@ -221,12 +241,15 @@ export class CarSound {
     const rear = Math.max(slide(wheels[2]), slide(wheels[3]));
     const pace = clamp(s.speed / 25, 0, 1);
     const sing = this.wet ? 0.02 : 0.19;
-    ease(this.squeal[0].gain, front * sing * 0.7, 0.05);
-    ease(this.squeal[1].gain, rear * sing, 0.05);
+    const [lostFront, lostRear] = [this.breaks[0].step(front, dt), this.breaks[1].step(rear, dt)];
+    // O começo da perda de aderência entra acima do canto sustentado, mesmo com a roda ainda escorregando pouco
+    ease(this.squeal[0].gain, front * sing * 0.7 + sing * 0.3 * lostFront, 0.02);
+    ease(this.squeal[1].gain, rear * sing + sing * 0.45 * lostRear, 0.02);
     ease(this.squeal[0].rate, 0.9 + 0.2 * pace + 0.08 * front, 0.1);
     ease(this.squeal[1].rate, 0.76 + 0.2 * pace + 0.1 * rear, 0.1);
     const slip = Math.max(front, rear);
-    ease(this.water.gain, this.wet ? 0.11 * pace + 0.16 * slip * (0.3 + 0.7 * pace) : 0, 0.08);
+    const lost = Math.max(lostFront, lostRear);
+    ease(this.water.gain, this.wet ? 0.11 * pace + 0.16 * slip * (0.3 + 0.7 * pace) + 0.12 * lost : 0, 0.04);
     ease(this.water.rate, 0.75 + 0.35 * pace, 0.1);
     ease(this.roar.gain.gain, slip * (this.wet ? 0.2 : 0.4) + clamp(s.speed / 60, 0, 0.35), 0.06);
     // Ondas: sobem e descem devagar, em dois ritmos que não coincidem

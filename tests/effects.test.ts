@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import { Onset } from '../src/audio/sound';
 import { createSnapshot } from '../src/contracts';
 import { contactPoint, emission, sparkCount } from '../src/render/effects';
 
@@ -32,5 +33,20 @@ describe('contatos (PJ-10)', () => {
     expect(p.z).toBeCloseTo(0);
     s.position.x = -10;
     expect(contactPoint(wall, s)).toBeNull();
+  });
+});
+
+describe('som do começo da derrapagem (PJ-08)', () => {
+  test('reforça só a saída da aderência, e não o drift sustentado', () => {
+    const onset = new Onset();
+    const dt = 1 / 60;
+    expect(onset.step(0, dt)).toBe(0);
+    expect(onset.step(0.5, dt)).toBe(1);
+    let last = 1;
+    for (let i = 0; i < 60; i++) last = onset.step(0.5, dt);
+    expect(last).toBe(0);
+    // Um instante preso no meio do drift não conta como novo começo
+    onset.step(0, dt);
+    expect(onset.step(0.5, dt)).toBe(0);
   });
 });

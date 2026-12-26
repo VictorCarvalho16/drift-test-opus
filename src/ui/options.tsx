@@ -394,7 +394,7 @@ export function OptionsTab({ s, a }: Props) {
         <>
           <h3>Desempenho</h3>
           <p>
-            Mede o jogo dirigindo sozinho, em quatro configurações, por cerca de 1 minuto. Deixe a janela
+            Mede o jogo dirigindo sozinho, em cinco configurações, por cerca de 1 minuto e meio. Deixe a janela
             visível até o fim.
           </p>
           <button id="bench" onClick={a.benchmark}>
