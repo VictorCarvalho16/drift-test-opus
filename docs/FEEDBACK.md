@@ -1,6 +1,6 @@
 # Requisitos do relatório de gameplay
 
-Registrado em 2026-12-26. Estado: **proposta; nada implementado**. É a entrada da tarefa 3.1 do [plano](PLAN.md).
+Registrado em 2026-12-26. Estado: **lote 1 implementado; lotes 2 e 3 são proposta**. É a entrada da tarefa 3.1 do [plano](PLAN.md).
 
 **Origem:** relatório crítico feito sobre uma gravação de 2min15s, em treino livre, no seco e no molhado. Quem o escreveu não teve acesso ao código, aos controles, à Escola nem ao Desafio. Aqui cada item foi confrontado com o código. A gravação não foi vista: os tempos citados vêm do relatório.
 
@@ -112,7 +112,7 @@ Só o mar se move. Foi para o [backlog](BACKLOG.md).
 | 3. Acabamento | PJ-08, PJ-09, PJ-10, PJ-11, PJ-14, PJ-15, tempo do PJ-13 | Medição de FPS e avaliação do dono |
 
 ## Depende do dono
-- [ ] Aprovar o Gate 3. O relatório não substitui essa decisão.
+- [x] Aprovar o Gate 3. Aprovado em 2026-12-26.
 - [ ] Medir o FPS no Farol molhado, antes do lote 3. O Pátio seco já foi medido: 60 FPS, com 1% low de 58 ou mais. O medidor do jogo só roda lá; falta uma opção para o Farol.
 - [ ] Dizer o nível de ajuda e o câmbio usados na gravação (PJ-01).
 - [ ] Confirmar o que ficou de fora: PJ-16, PJ-17 e a troca dos pesos da nota.

@@ -9,6 +9,7 @@ import {
   type ModeView,
   type RawControls,
 } from '../contracts';
+import type { HudProfile } from './state';
 
 /** O que o painel mostra além do carro. Objeto reaproveitado. */
 export interface HudExtra {
@@ -109,6 +110,10 @@ export class Hud {
   scale(percent: number): void {
     this.root.style.setProperty('--hud', String(percent / 100));
   }
+  /** O que fica na tela; o corte é feito no CSS. */
+  profile(v: HudProfile): void {
+    this.root.dataset.profile = v;
+  }
   /** Sem troca de cor: o aviso fica só no texto. */
   steady(v: boolean): void {
     this.root.classList.toggle('steady', v);
@@ -185,7 +190,7 @@ export class Hud {
         : abs < BAND[0]
           ? 'Pouco'
           : abs <= BAND[1]
-            ? 'Boa faixa'
+            ? 'Ângulo bom'
             : abs < 90
               ? 'Demais'
               : 'Rodou';

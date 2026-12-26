@@ -15,7 +15,7 @@ import { ChallengeMode } from './score';
 import { SchoolMode } from './school';
 import type { LessonOptions } from './lessons';
 
-export { coach, CoachSession } from '../coach';
+export { coach, CoachSession, withGoal } from '../coach';
 export { compareRuns, measureRun, MIN_RUNS, positionsOf, RunTracker, type RunContext } from './compare';
 export { LESSON_COUNT, listLessons, type Question, type QuizView } from './lessons';
 export { createFrame, Recorder } from './recorder';

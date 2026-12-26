@@ -87,7 +87,7 @@ for (const [name, size] of [
     // O polegar direito vai do freio de mão para o acelerador
     await press(page, cdp, 'Virar à esquerda', 'Acelerar');
     await until(page, '(s) => s.driftAngle > 0.35');
-    await expect(page.locator('[data-id=verdict]')).toHaveText('Boa faixa');
+    await expect(page.locator('[data-id=verdict]')).toHaveText('Ângulo bom');
     // O painel só calcula a média das ajudas depois de 1 s de drift
     const drifting = await page.evaluate(
       () => (globalThis as unknown as { __jogo: Game }).__jogo.estado().time,

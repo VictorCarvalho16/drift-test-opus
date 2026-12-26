@@ -66,7 +66,7 @@ test('mostra o aviso, dirige, entra em drift e volta à largada', async ({ page 
     null,
     { timeout: 40_000 },
   );
-  await expect(page.locator('[data-id=verdict]')).toHaveText('Boa faixa');
+  await expect(page.locator('[data-id=verdict]')).toHaveText('Ângulo bom');
   await page.keyboard.up('w');
   await page.keyboard.up('a');
   await page.keyboard.press('r');

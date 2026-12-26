@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, test } from 'vitest';
 import { ASSIST_PRESETS, BASE_SETUP, type CoachMessage, type SetupParams } from '../src/contracts';
-import { coach, CoachSession } from '../src/coach';
+import { coach, CoachSession, withGoal } from '../src/coach';
 import { Recorder } from '../src/modes';
 import { CircleDemo } from '../src/modes/lessons/circle';
 import { PATIO } from '../src/world/patio';
@@ -268,5 +268,36 @@ describe('uma mensagem por tentativa', () => {
     const m = s.add([msg('R10')], { ...BASE_SETUP, powerCv: 300, massKg: 1100 });
     expect(m.rule).toBe('R23');
     expect(m.text).toMatch(/2 ajustes/);
+  });
+});
+
+describe('sem causa, o treinador dá uma meta (PJ-05)', () => {
+  const sliding = (angle: (t: number) => number) =>
+    synthetic(8, (t, f) => void (f.car.driftAngle = (angle(t) * Math.PI) / 180));
+  const message = (rule: string): CoachMessage => ({ rule, time: 0, title: 't', text: 'x', evidence: [] });
+
+  test('sem dados: diz o que tentar, sem inventar conquista', () => {
+    const goal = withGoal(
+      message('sem-causa'),
+      synthetic(1, () => {}),
+    ).goal!;
+    expect(goal.done).toBeUndefined();
+    expect(goal.next).toMatch(/2 segundos/);
+  });
+  test('válida sem diagnóstico: separa a maior sequência do tempo total', () => {
+    // 3 s na faixa, 1 s reto, 2 s na faixa
+    const log = sliding((t) => (t < 3 || (t >= 4 && t < 6) ? 30 : 0));
+    const goal = withGoal(message('sem-causa'), log).goal!;
+    expect(goal.done).toMatch(/3,0 s seguidos.*5,0 s na faixa/);
+    expect(goal.next).toMatch(/4 s seguidos/);
+  });
+  test('erro confirmado: fica só a explicação do erro', () => {
+    const m = message('R1');
+    expect(
+      withGoal(
+        m,
+        sliding(() => 30),
+      ),
+    ).toBe(m);
   });
 });

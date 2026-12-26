@@ -70,5 +70,7 @@ export interface CoachMessage {
   text: string;
   evidence: Evidence[];
   suggestion?: { param: ParamId; direction: 'aumentar' | 'diminuir' };
+  /** Só sem causa: o que a tentativa conseguiu e o próximo passo. */
+  goal?: { done?: string; next: string };
 }
 export type Coach = (log: TelemetryLog, setup: SetupParams) => CoachMessage[];
