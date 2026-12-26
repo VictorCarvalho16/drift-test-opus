@@ -28,6 +28,9 @@ const HEADLIGHT = 34;
 /** Brilho das lanternas: posição e freio. */
 const TAIL = 1.1;
 const BRAKE = 4;
+/** Quanto a inclinação da carroceria é ampliada na tela, e o máximo a mais (rad). */
+const LEAN = 1.5;
+const LEAN_MAX = degToRad(2.5);
 
 interface Hub {
   steer: T.Group;
@@ -42,6 +45,10 @@ export class CarModel {
   readonly root = new T.Group();
   /** Tudo o que se vê. Desliza quando a distribuição de peso muda o centro de gravidade de lugar. */
   private readonly frame = new T.Group();
+  /** Carroceria e faróis, sem as rodas: é o que se inclina a mais. */
+  private readonly body = new T.Group();
+  /** Ampliar a inclinação na tela. A física não muda. */
+  lean = true;
   private readonly hubs: Hub[] = [];
   private readonly q2 = new T.Quaternion();
   private readonly euler = new T.Euler(0, 0, 0, 'YZX');
@@ -76,7 +83,8 @@ export class CarModel {
       spot.layers.enable(LAYER.reflection);
       this.night.add(spot, spot.target);
     }
-    this.frame.add(this.night);
+    this.frame.add(this.body);
+    this.body.add(this.night);
     this.night.visible = false;
   }
 
@@ -137,7 +145,7 @@ export class CarModel {
     car.scale.set((dims.track / asset.track) * 1.02, wheelScale, sz);
     const zf = dims.wheelbase * (1 - frontWeight);
     car.position.set(0, -dims.cgHeight, zf - frontZ * sz);
-    model.frame.add(car);
+    model.body.add(car);
     model.placeHubs();
     model.addProxies(car);
     return model;
@@ -275,6 +283,14 @@ export class CarModel {
       this.lightFromStreet();
       for (const l of this.lamps) if (l.tail) l.mat.emissiveIntensity = b.input.brake > 0.05 ? BRAKE : TAIL;
     }
+    // Chão plano: a inclinação do carro já é a da carroceria sobre as molas
+    this.euler.setFromQuaternion(this.root.quaternion);
+    const extra = this.lean ? LEAN : 0;
+    this.body.rotation.set(
+      clamp(this.euler.x * extra, -LEAN_MAX, LEAN_MAX),
+      0,
+      clamp(this.euler.z * extra, -LEAN_MAX, LEAN_MAX),
+    );
     for (let i = 0; i < 4; i++) {
       const h = this.hubs[i];
       const w0 = a.wheels[i];

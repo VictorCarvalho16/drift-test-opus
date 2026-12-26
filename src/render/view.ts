@@ -221,6 +221,11 @@ export class GameView {
     this.camera.snap(heading);
   }
 
+  /** Amplia na tela a inclinação da carroceria. */
+  lean(on: boolean): void {
+    this.car.lean = on;
+  }
+
   /** Chamar sempre que o ajuste mudar: rodas no chão e carroceria no lugar. */
   fit(frontWeight: number, cgHeight: number): void {
     this.car.fit(frontWeight, cgHeight);

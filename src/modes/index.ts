@@ -45,3 +45,4 @@ export function createMode(id: ModeView['mode'], o: ModeOptions): GameMode {
   if (id === 'desafio') return new ChallengeMode(o.track, o.best);
   return new FreeMode();
 }
+export { cornerGrades, curveAhead, TransitionMeter, transitionsOf, type CornerGrade } from './analysis';

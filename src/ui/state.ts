@@ -1,3 +1,4 @@
+import type { CornerGrade } from '../modes';
 import type {
   AssistConfig,
   AssistId,
@@ -28,6 +29,10 @@ export interface Options {
   calm: boolean;
   hudScale: number;
   hudProfile: HudProfile;
+  /** Câmera que antecipa a curva, de 0 a 1. */
+  lookAhead: number;
+  /** Inclinação da carroceria ampliada na tela. */
+  lean: boolean;
   /** Desenhos parados e telas sem transição. */
   still: boolean;
   /** Avisos do painel sem troca rápida de cor. */
@@ -101,6 +106,10 @@ export interface ReplayState {
   mark: number | null;
   /** Presente quando há fantasma. */
   align: Align | null;
+  /** Instantes das trocas de lado controladas. */
+  swaps: number[];
+  /** Nota de cada curva percorrida inteira. */
+  corners: CornerGrade[];
 }
 /** Posição do cursor do replay. Os gráficos escutam sem redesenhar a tela inteira. */
 export class Cursor {

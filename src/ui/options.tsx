@@ -302,7 +302,28 @@ export function OptionsTab({ s, a }: Props) {
         </label>
       </div>
       <h3>Conforto</h3>
+      <div class="fields">
+        <label>
+          Câmera antecipa a curva: {o.lookAhead > 0 ? `${nf(o.lookAhead * 100)}%` : 'desligado'}
+          <input
+            id="look-ahead"
+            type="range"
+            min={0}
+            max={1}
+            step={0.25}
+            value={o.lookAhead}
+            onInput={(e) => a.option({ lookAhead: Number(e.currentTarget.value) })}
+          />
+          <small>Só nos circuitos. A câmera olha um pouco para onde a pista vai.</small>
+        </label>
+      </div>
       <div class="switches">
+        <Check
+          on={o.lean}
+          set={(lean) => a.option({ lean })}
+          name="Carroceria inclina mais"
+          note="Amplia na tela o peso indo para os lados, a frente e a traseira. O carro dirige igual."
+        />
         <Check
           on={o.calm}
           set={(calm) => a.option({ calm })}

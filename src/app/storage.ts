@@ -44,6 +44,8 @@ export const defaults = (touch = false, calm = false): Saved => ({
     calm,
     hudScale: 100,
     hudProfile: 'telemetria',
+    lookAhead: 0,
+    lean: true,
     still: calm,
     steady: false,
     deadzone: STEER_DEADZONE,
@@ -82,6 +84,8 @@ const OptionsSchema = v.object({
   steady: v.optional(v.boolean(), false),
   deadzone: v.optional(within(0, 0.3), STEER_DEADZONE),
   rumble: v.optional(within(0, 1), 0.7),
+  lookAhead: v.optional(within(0, 1), 0),
+  lean: v.optional(v.boolean(), true),
   hudProfile: v.optional(v.picklist(['imersivo', 'padrao', 'telemetria'] as const), 'telemetria'),
 });
 const Codes = v.pipe(v.array(v.pipe(v.string(), v.maxLength(30))), v.maxLength(2));

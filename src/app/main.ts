@@ -25,7 +25,18 @@ import {
   type MenuMove,
   type TapAction,
 } from '../input';
-import { coach, CoachSession, withGoal, lanesOf, linkedCorners, listLessons } from '../modes';
+import {
+  coach,
+  CoachSession,
+  cornerGrades,
+  curveAhead,
+  RouteLine,
+  transitionsOf,
+  withGoal,
+  lanesOf,
+  linkedCorners,
+  listLessons,
+} from '../modes';
 import { CAR_ASSET, GameView } from '../render';
 import { CAR, cgHeight, DT, SETUP_PRESETS } from '../sim';
 import {
@@ -180,6 +191,9 @@ async function boot(): Promise<void> {
           if (said) hud.toast(said, 5);
           extra.ab = ab.hint(here());
         },
+        onTransition(count) {
+          hud.toast(count > 1 ? `✓ Troca de lado: ${count} seguidas` : '✓ Troca de lado controlada', 2);
+        },
         onPractice() {
           placeCar();
           pad?.show(true);
@@ -298,6 +312,8 @@ async function boot(): Promise<void> {
   /** As faixas que contam para a lição 7 e para os pontos ficam pintadas na pista. */
   function paintLanes(): void {
     const { track, place } = session;
+    const route = track.route ? new RouteLine(track.route) : null;
+    view.camera.ahead = route && ((x, z, heading, speed) => curveAhead(route, x, z, heading, speed));
     const lesson = place.mode === 'escola' && place.lesson === 7;
     const only = lesson ? linkedCorners(track)?.corners : undefined;
     view.paintLanes(lesson || place.mode === 'desafio' ? lanesOf(track, only) : []);
@@ -346,6 +362,8 @@ async function boot(): Promise<void> {
   function applyOptions(): void {
     const o = menu.options;
     view.camera.calm = o.calm;
+    view.camera.anticipate = o.lookAhead;
+    view.lean(o.lean);
     hud.scale(o.hudScale);
     hud.profile(o.hudProfile);
     hud.steady(o.steady);
@@ -426,6 +444,8 @@ async function boot(): Promise<void> {
       series: replay.series,
       mark: !other && time >= 0 && time <= replay.seconds ? time : null,
       align: other ? replay.align : null,
+      swaps: transitionsOf(main.log),
+      corners: cornerGrades(main.log, session.track),
     };
     fitCar(main.setup);
     seek(0);
