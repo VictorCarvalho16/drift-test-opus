@@ -281,7 +281,7 @@ export class LabDemo extends Pilot {
   }
 }
 const WATCH =
-  'Repare: direção toda virada, acelerador no fundo e controle de giro ligado. Este carro abre e quase não fica de lado. Com as mesmas teclas e ajudas, o Equilibrado derrapa.';
+  'O defeito é deste carro, de propósito. Repare: direção toda virada, acelerador no fundo, e ele abre a curva em vez de derrapar. Com as mesmas teclas e ajudas, o Equilibrado derrapa. Descobrir a causa é a sua tarefa.';
 
 export function labLesson(context: () => RunContext): Lesson & { check: LabCheck } {
   return { def, check: new LabCheck(context), demo: new LabDemo(), watch: WATCH };

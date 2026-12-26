@@ -18,10 +18,10 @@ const ring = (x: number, z: number, r: number, n: number): { x: number; z: numbe
   }));
 
 export const CIRCLE = { x: 55, z: 12, inner: 11, outer: 19 };
-/** Oito: dois pontos de giro a 30 m um do outro. */
+/** Oito: dois pontos de giro a 46 m um do outro, para caber uma volta de 16 m de raio em cada um. */
 export const EIGHT = [
-  { x: -55, z: -3 },
-  { x: -55, z: 27 },
+  { x: -55, z: -11 },
+  { x: -55, z: 35 },
 ];
 
 export const PATIO: TrackDef = {

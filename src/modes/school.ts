@@ -8,7 +8,14 @@ import {
   type TelemetryFrame,
 } from '../contracts';
 import { DriftMeter } from './drift';
-import { createLesson, LabCheck, type Lesson, type LessonOptions, type QuizView } from './lessons';
+import {
+  createLesson,
+  LabCheck,
+  type Lesson,
+  type LessonCheck,
+  type LessonOptions,
+  type QuizView,
+} from './lessons';
 
 /** As demonstrações foram ajustadas com estas ajudas; com outras, podem não cumprir o critério. */
 export const DEMO_ASSISTS: AssistConfig = ASSIST_PRESETS.iniciante;
@@ -25,7 +32,8 @@ export class SchoolMode implements GameMode {
     private readonly options: LessonOptions,
   ) {
     this.lesson = createLesson(number, options);
-    const { def, check, demo, watch } = this.lesson;
+    const { def, demo, watch } = this.lesson;
+    const check = (demo && this.lesson.demoCheck) || this.lesson.check;
     this.shown = {
       def,
       phase: demo ? 'demonstracao' : 'pratica',
@@ -35,6 +43,11 @@ export class SchoolMode implements GameMode {
     this.view = { mode: 'escola', lesson: this.shown };
   }
 
+  /** Critério em uso: a demonstração pode ter um mais curto. */
+  private get check(): LessonCheck {
+    const { check, demoCheck } = this.lesson;
+    return this.shown.phase === 'demonstracao' && demoCheck ? demoCheck : check;
+  }
   /** Quem dirige agora; `null` quando é a vez do jogador. */
   get demo(): DemoDriver | null {
     return this.shown.phase === 'demonstracao' ? this.lesson.demo : null;
@@ -71,16 +84,17 @@ export class SchoolMode implements GameMode {
 
   reset(): void {
     this.drift.reset();
-    this.lesson.check.restart();
+    this.check.restart();
     this.show();
   }
   step(frame: TelemetryFrame): void {
     this.drift.step(frame.car);
-    this.lesson.check.step(frame, this.drift);
+    this.check.step(frame, this.drift);
     this.show();
   }
   private show(): void {
-    const { check, watch } = this.lesson;
+    const { check } = this;
+    const { watch } = this.lesson;
     this.shown.progress = check.progress;
     this.shown.feedback = this.shown.phase === 'demonstracao' && watch ? watch : check.feedback;
     if (check.done && this.shown.phase === 'pratica') this.shown.phase = 'concluida';

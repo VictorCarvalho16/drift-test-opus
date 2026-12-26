@@ -1,8 +1,9 @@
 import { beforeAll, describe, expect, test } from 'vitest';
-import { ASSIST_PRESETS, BASE_SETUP, type DemoDriver, type SetupParams } from '../src/contracts';
+import { ASSIST_PRESETS, BASE_SETUP, radToDeg, type DemoDriver, type SetupParams } from '../src/contracts';
 import { createMode, listLessons, RouteLine, type SchoolMode } from '../src/modes';
 import { CircleDemo, RING } from '../src/modes/lessons/circle';
 import { EIGHT } from '../src/modes/lessons/eight';
+import { StartsDemo, type StartsCheck } from '../src/modes/lessons/starts';
 import { BAD_SETUP, QUESTIONS } from '../src/modes/lessons/lab';
 import { SETUP_PRESETS } from '../src/sim';
 import { PATIO } from '../src/world/patio';
@@ -73,6 +74,60 @@ describe('a demonstração cumpre o próprio critério na física real', () => {
     mode.practice();
     expect(mode.demo).toBeNull();
     expect(mode.view.lesson).toMatchObject({ phase: 'pratica', progress: 0 });
+  });
+  test.each([2, 3, 4, 5, 6])('lição %i: acerta de primeira e não derruba cone', (lesson) => {
+    const said = new Set<string>();
+    let hits = 0;
+    const { mode, seconds } = attend(lesson, 60, {
+      each: (car, m) => {
+        said.add(m.view.lesson.feedback);
+        hits = car.body.hits;
+      },
+    });
+    expect(mode.view.lesson.progress).toBe(1);
+    expect(seconds).toBeLessThan(50);
+    expect(hits).toBe(0);
+    for (const s of said) expect(s).not.toMatch(/acabou|rodou|faltou|só abriu|Isso foi|demorou|não soltou/);
+  });
+  test('a do oito contorna os dois cones, um de cada lado do drift', () => {
+    const around: { near: number; far: number }[] = [];
+    let side = 0;
+    let flat = 0;
+    attend(5, 90, {
+      each: ({ driftAngle, position }) => {
+        const a = radToDeg(driftAngle);
+        if (Math.abs(a) > 15 && Math.sign(a) !== side) {
+          side = Math.sign(a);
+          around.push({ near: Infinity, far: 0 });
+        }
+        if (side === 0) return;
+        // Drift para a direita no primeiro cone, para a esquerda no segundo
+        const cone = EIGHT[side < 0 ? 0 : 1];
+        // Metade de fora do oito: longe do cruzamento
+        if ((position.z - cone.z) * -side > 0) return;
+        if (Math.abs(a) < 15) flat++;
+        const r = Math.hypot(position.x - cone.x, position.z - cone.z);
+        const last = around[around.length - 1];
+        last.near = Math.min(last.near, r);
+        last.far = Math.max(last.far, r);
+      },
+    });
+    expect(around.length).toBeGreaterThanOrEqual(4);
+    console.log(
+      around.map((r) => `${r.near.toFixed(1)} a ${r.far.toFixed(1)} m`).join('; '),
+      `sem drift: ${(flat / 60).toFixed(1)} s`,
+    );
+    expect(flat / 60).toBeLessThan(1);
+    for (const r of around.slice(0, 4)) {
+      expect(r.near).toBeGreaterThan(10);
+      expect(r.far).toBeLessThan(22);
+    }
+  });
+  test('o critério inteiro da lição 6, três de cada, também se cumpre dirigindo', () => {
+    const { mode } = attend(6, 150, {
+      driver: (m) => new StartsDemo(m['lesson'].check as StartsCheck, false),
+    });
+    expect(mode.view.lesson).toMatchObject({ phase: 'concluida', progress: 1 });
   });
   test('a da lição 6 no toque não usa embreagem', () => {
     const mode = createMode('escola', { track: PATIO, context, lesson: 6, touch: true });

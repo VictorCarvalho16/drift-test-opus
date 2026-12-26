@@ -32,7 +32,7 @@ const def: LessonDef = {
     'Três entradas certas nas últimas 5: chegar a 40-55 km/h, puxar por 0,2 a 0,8 s, passar de 20° e manter o drift por 2 s depois de soltar.',
   trackId: 'patio-da-salina',
   weather: 'seco',
-  spawn: { x: 28, z: -75, heading: 0 },
+  spawn: { x: 20, z: -75, heading: 0 },
 };
 
 const READY = 'Chegue reto entre 40 e 55 km/h, vire e puxe o freio de mão.';

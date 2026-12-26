@@ -6,8 +6,8 @@ import { Pilot, type Orbit } from './pilot';
 
 /** Os dois cones do oito no pátio. Um teste confere que são os mesmos do mundo. */
 export const EIGHT = [
-  { x: -55, z: -3 },
-  { x: -55, z: 27 },
+  { x: -55, z: -11 },
+  { x: -55, z: 35 },
 ] as const;
 const SWAPS = 4;
 const SIDE = 15;
@@ -41,7 +41,7 @@ const def: LessonDef = {
     'Dois oitos seguidos (4 trocas): 15° ou mais de cada lado, até 1,8 s por troca, no máximo 0,8 s com o carro reto e um cone contornado de cada vez.',
   trackId: 'patio-da-salina',
   weather: 'seco',
-  spawn: { x: -41.4, z: -72, heading: 0 },
+  spawn: { x: -37, z: -72, heading: 0 },
 };
 
 const START = 'Comece o drift em volta do primeiro cone.';
@@ -130,12 +130,19 @@ export class EightCheck implements LessonCheck {
   }
 }
 
-/** Valores achados por varredura na simulação. O raio pedido é menor que o que o carro faz (14 a 18 m). */
-const ORBIT: Orbit = { radius: 11.8, look: 0.1, angle: 35.3, least: 29, gain: 1.9, speed: 14, ease: 0.05 };
-/** Troca quando o outro cone fica a este ângulo para dentro da próxima curva (graus). */
-const TURN_IN = 6.6;
+/** Valores achados por varredura na simulação: o carro contorna cada cone a 14 a 21 m, sem perder o drift. */
+const ORBIT: Orbit = { radius: 16, look: 0.6, angle: 34, least: 18, gain: 1.7, speed: 13, ease: 0.1 };
+/** Só troca depois de contornar este tanto do cone (rad): o outro cone já aparece à frente antes disso. */
+const LAP = 2.6;
+/** Troca quando a reta do rumo atual passa a esta distância do outro cone (m). */
+const TURN_IN = 15;
+/** Ângulo do lado novo em que volta a seguir o contorno do cone (graus). */
+const CAUGHT = 22;
 class EightDemo extends Pilot {
   private cone = 0;
+  /** Quanto já contornou o cone atual (rad). */
+  private swept = 0;
+  private bearing = 0;
   private side = -1;
   constructor(private readonly check: EightCheck) {
     super();
@@ -143,10 +150,14 @@ class EightDemo extends Pilot {
   protected decide(car: CarSnapshot): boolean {
     if (this.check.done || this.clock > 90) return false;
     const here = EIGHT[this.cone];
+    const bearing = Math.atan2(car.position.x - here.x, car.position.z - here.z);
+    this.swept += wrap(bearing - this.bearing) * this.side;
+    this.bearing = bearing;
     if (this.phase === 0) {
+      this.swept = 0;
       this.pace(car, 14);
-      this.aimAt(car, here.x + 13.6, here.z);
-      if (car.position.z > here.z - 15) this.go(1);
+      this.aimAt(car, here.x + 18, here.z);
+      if (car.position.z > here.z - 6) this.go(1);
     } else if (this.phase === 1) {
       this.pull(this.side);
       if (this.angle * this.side > 19) this.go(2);
@@ -156,18 +167,20 @@ class EightDemo extends Pilot {
       const dx = next.x - car.position.x;
       const dz = next.z - car.position.z;
       const course = Math.atan2(car.velocity.x, car.velocity.z);
-      const off = (wrap(Math.atan2(dx, dz) - course) * 180) / Math.PI;
       // O outro cone tem de ficar do lado de dentro do próximo drift
-      const inside = -off * this.side;
-      if (this.inPhase > 1 && inside > TURN_IN && inside < 60) {
+      const inside = wrap(course - Math.atan2(dx, dz)) * this.side;
+      const clear = inside > 0 && inside < 1.4 ? Math.hypot(dx, dz) * Math.sin(inside) : 0;
+      if (this.swept > LAP && clear > TURN_IN) {
         this.cone = 1 - this.cone;
         this.side = -this.side;
+        this.swept = 0;
+        this.bearing = Math.atan2(-dx, -dz);
         this.go(3);
       } else if (this.angle * this.side < 8 && this.inPhase > 0.5 && car.speed > 11.5) this.go(1);
     } else {
       this.keys.steer = this.side;
       this.keys.throttle = 1;
-      if (this.angle * this.side > 34) this.go(2);
+      if (this.angle * this.side > CAUGHT) this.go(2);
       else if (this.inPhase > 2.5) this.go(1);
     }
     return true;

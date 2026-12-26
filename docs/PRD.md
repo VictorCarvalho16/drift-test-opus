@@ -13,7 +13,7 @@ Prioridade em conflitos: física correta, aprendizado claro, sensação de dirig
 ## 2. Jogador e contexto
 | Item | Valor | Origem |
 |---|---|---|
-| Computador | "RTX 4060s", Ryzen 7, 32 GB de RAM (modelo exato da GPU a confirmar) | Resposta do dono |
+| Computador | RTX 4070 SUPER, Ryzen 7, 32 GB de RAM | Medidor do jogo (placa) e resposta do dono |
 | Controle principal | Teclado; gamepad também funciona | Resposta do dono |
 | Uso | Só local, sem comercializar | Resposta do dono |
 | Carro | Modelo realista; licenças NC aceitas | Resposta do dono |

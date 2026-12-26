@@ -143,11 +143,14 @@ export class CircleCheck implements LessonCheck {
 
 /** Valores achados por varredura na simulação, no meio de uma região ampla que funciona. */
 const ORBIT: Orbit = { radius: 16, look: 0.8, angle: 36.5, least: 20, gain: 2, speed: 12.6, ease: 0.2 };
+/** Um pouco mais de ângulo: com a linha acima, o drift da demonstração caía a 9° do fim da volta. */
+const SHOW: Orbit = { ...ORBIT, angle: 38 };
 /** Dá voltas no círculo até `check.done` ou o prazo. Também serve para medir ajustes. */
 export class CircleDemo extends Pilot {
   constructor(
     private readonly check: { done: boolean },
     private readonly limit = 60,
+    private readonly line = ORBIT,
   ) {
     super();
   }
@@ -155,13 +158,13 @@ export class CircleDemo extends Pilot {
     if (this.check.done || this.clock > this.limit) return false;
     if (this.phase === 0) {
       this.pace(car, 14);
-      this.aimAt(car, RING.x - ORBIT.radius, RING.z);
+      this.aimAt(car, RING.x - this.line.radius, RING.z);
       if (car.position.z > RING.z - 6) this.go(1);
     } else if (this.phase === 1) {
       this.pull(1);
       if (this.angle > 21) this.go(2);
     } else {
-      this.orbit(car, RING.x, RING.z, 1, ORBIT);
+      this.orbit(car, RING.x, RING.z, 1, this.line);
       // Perdeu o drift: puxa de novo assim que tiver velocidade
       if (this.angle < 8 && this.inPhase > 0.5 && car.speed > 11.5) this.go(1);
     }
@@ -171,5 +174,5 @@ export class CircleDemo extends Pilot {
 
 export function circleLesson(): Lesson {
   const check = new CircleCheck();
-  return { def, check, demo: new CircleDemo(check) };
+  return { def, check, demo: new CircleDemo(check, 60, SHOW) };
 }

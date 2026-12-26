@@ -63,6 +63,7 @@ Formato: decisão, motivo, alternativas. Mudança de contrato também entra aqui
 | 057 | O controle vibra a partir da física: motor leve = traseira escorregando; pesado = batida, raspão e frente escorregando; gatilhos (só onde o navegador deixa) = roda patinando e ABS. Força em Opções, de 0 a 100% | O dono pediu. Vibrar por animação enganaria quem está aprendendo | Vibração fixa por evento | Em vigor |
 | 058 | No menu, o controle leva o foco ao item mais próximo na direção apertada | Usa os mesmos botões do teclado e do mouse, sem lista à parte para manter | Ordem fixa por tela | Em vigor |
 | 059 | Motor em giro baixo refeito: marcha lenta gravada em 900 e 1.300 rpm, e timbre igualado ao do giro médio. Completa a 035 | O dono achou o giro baixo esquisito. Medido: entre 2.100 e 2.900 rpm o som perdia 6,4 dB com o giro subindo, e o trecho de 1.250 rpm repetia 2 ciclos. Agora a maior queda é de 0,5 dB | Outra gravação; voltar à síntese | Em vigor; falta o dono ouvir |
+| 060 | Demonstrações da Escola refeitas: cones do oito de 30 para 46 m; a da lição 6 mostra cada jeito uma vez (`demoCheck`); largadas das lições 4 e 6 sem cones no caminho | O dono achou a do oito errada, e estava: o carro faz voltas de 14 a 21 m e, com cones a 30 m, girava ao lado deles. Os testes só olhavam o critério. Agora também conferem o contorno, os cones derrubados e se acerta de primeira. O critério da prática não mudou |
 
 ## Suposições em vigor
 Chrome no Windows; dono iniciante em drift; física realista com assistências ligadas; orçamento zero para assets.

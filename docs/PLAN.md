@@ -54,7 +54,7 @@ Ordem de integração: A1, A4, A2, A5, A3 (decisão 044; antes era A1, A2, A5, A
 | # | Tarefa | Depende de |
 |---|---|---|
 | 3.1 | Corrigir o que vier do playtest. É a maior parte da fase | Análise do dono, pelo [roteiro do vídeo](VIDEO_SCRIPT.md) |
-| 3.2 | Ajustar o desempenho: 60 FPS em 1080p, com 1% low acima de 45 | Resultado de "Medir desempenho" no PC do dono (TODO-V2) |
+| 3.2 | Ajustar o desempenho: 60 FPS em 1080p, com 1% low acima de 45 | Pátio seco no PC do dono já cumpre: 60 e 58 ou mais. Falta o Farol molhado e o iPhone |
 | 3.3 | Finalizar o README e a versão final | 3.1 e 3.2 |
 
 Publicar não faz parte da fase: exige autorização do dono.
@@ -70,8 +70,8 @@ Ideias fora da versão 1 ficam em [BACKLOG.md](BACKLOG.md).
 
 ## Falta validar (TODO)
 ### No computador do dono
-- [ ] TODO-V1: confirmar o modelo da GPU em `chrome://gpu`. "RTX 4060s" pode ser 4060 ou 4060 Ti.
-- [ ] TODO-V2: rodar o medidor no jogo (O, Opções, "Medir desempenho") e colar o resultado. Decide renderizador, reflexo e presets.
+- [x] TODO-V1: a placa é uma RTX 4070 SUPER, segundo o medidor do jogo (2026-12-26).
+- [x] TODO-V2: medidor rodado pelo dono em 2026-12-26, no Pátio seco. As quatro configurações deram 60 FPS e 1% low de 58 ou mais. Números em [GATE3.md](GATE3.md).
 - [ ] TODO-V3: dirigir no Pátio da Salina e dizer o que achou. Sensação só vale por playtest.
 - [ ] TODO-V4: testar o teclado: seta + espaço + W ao mesmo tempo.
 - [ ] TODO-V5: `Ctrl+W` em tela cheia fecha a aba?

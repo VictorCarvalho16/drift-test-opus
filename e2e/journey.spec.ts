@@ -188,7 +188,7 @@ test('lição 8: a demonstração mostra o sintoma e, no fim, abre as perguntas'
   await page.getByRole('radio', { name: /Escola de Drift/ }).click();
   await page.getByRole('button', { name: /^8/ }).click();
   await page.getByRole('button', { name: 'Ver a demonstração' }).click();
-  await expect(page.locator('#hud')).toContainText('quase não fica de lado');
+  await expect(page.locator('#hud')).toContainText('O defeito é deste carro, de propósito');
   await game(page, (g) => g.avancar(25, () => undefined));
   const question = page.getByRole('heading', { name: /Pergunta 1 de/ });
   await expect(question).toBeVisible();

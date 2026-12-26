@@ -6,7 +6,6 @@ import { Tries, type Lesson, type LessonCheck } from './lesson';
 import { Pilot } from './pilot';
 
 type Asked = Exclude<Technique, 'freio-de-mao'>;
-const NEED = 3;
 /** Quanto da curva o drift precisa segurar depois da entrada (graus). */
 const HOLD = 60;
 const GAP = 0.4;
@@ -49,7 +48,7 @@ const def: LessonDef = {
     'O jogo não simula o desgaste: na vida real, o tranco gasta embreagem e câmbio. No toque, o freio de mão faz o papel da embreagem.',
   trackId: 'patio-da-salina',
   weather: 'seco',
-  spawn: { x: 28, z: -75, heading: 0 },
+  spawn: { x: -40, z: -75, heading: 0 },
 };
 
 /** Duas de cada; no fim, uma de cada em ordem que muda. */
@@ -85,8 +84,8 @@ export class StartsCheck implements LessonCheck {
   private gap = 0;
   private trying = 0;
 
-  constructor(seed = 1) {
-    this.list = order(seed);
+  constructor(list: Asked[] = order(1)) {
+    this.list = list;
   }
   get asked(): Asked {
     return this.list[Math.min(this.stage, this.list.length - 1)];
@@ -174,14 +173,14 @@ export class StartsCheck implements LessonCheck {
       this.stage++;
     }
     this.done = this.stage === this.list.length;
-    this.progress = this.stage / (3 * NEED);
+    this.progress = this.stage / this.list.length;
     this.feedback = this.done
       ? `${said} Você já sabe começar o drift de três jeitos.`
       : `${said} ${ASK[this.asked]}`;
   }
 }
 
-class StartsDemo extends Pilot {
+export class StartsDemo extends Pilot {
   private side = 0;
   constructor(
     private readonly check: StartsCheck,
@@ -221,7 +220,8 @@ class StartsDemo extends Pilot {
 }
 
 /** `touch` só muda a demonstração: usa o freio de mão no lugar da embreagem. */
-export function startsLesson(touch = false, seed?: number): Lesson {
-  const check = new StartsCheck(seed);
-  return { def, check, demo: new StartsDemo(check, touch) };
+export function startsLesson(touch = false, seed = 1): Lesson {
+  // Uma de cada: repetir três vezes levaria quase dois minutos
+  const demoCheck = new StartsCheck(['power-over', 'feint', 'tranco']);
+  return { def, check: new StartsCheck(order(seed)), demoCheck, demo: new StartsDemo(demoCheck, touch) };
 }

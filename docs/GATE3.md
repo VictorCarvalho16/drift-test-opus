@@ -25,7 +25,9 @@ Feitas em container sem placa de vídeo (Xeon 2,1 GHz, 4 núcleos, Chromium do P
 | Qualidade Baixa | Pátio seco: 77 e 215 mil. Farol molhado: 104 e 258 mil | sem meta |
 | Trocar de área e clima 8 vezes | A memória da cena não cresce | não crescer |
 | Treinador em execuções novas | 97,3% de causas certas, 88,7% de cobertura, nenhum alarme falso em 100 | dizer "não sei" sem evidência |
-| FPS em 1080p | **não medido** | 60, com 1% low acima de 45 |
+| FPS no PC do dono, 1920 × 911, Pátio seco (2026-12-26) | WebGPU alto: 60, 1% low 59,2. Médio: 60 e 58. Baixo: 60 e 58,7. WebGL alto: 60 e 58,5 | 60, com 1% low acima de 45 |
+
+O FPS foi medido pelo dono numa RTX 4070 SUPER, Chrome 159, Windows, 9 s por configuração. O limite de 60 vem da tela: a placa gasta de 4,3 a 7,1 ms por quadro. Não vale para outra placa, nem foi medido no Farol molhado, a cena mais pesada.
 
 O treinador foi medido com pilotos automáticos, em roteiros parecidos com os da calibração. Não prova acerto com gente jogando.
 
@@ -48,10 +50,10 @@ O treinador foi medido com pilotos automáticos, em roteiros parecidos com os da
 
 ## Problemas conhecidos
 **Precisam do seu teste**
-- FPS na placa de vídeo real, no PC e no iPhone, e WebGPU.
+- FPS no Farol molhado, em tela cheia, e no iPhone. O Pátio seco no PC já cumpriu a meta.
 - Controle real. A vibração e o menu pelo controle passam com um controle simulado; a força de cada efeito foi escolhida no papel, sem sentir na mão. O navegador não dá acesso à resistência dos gatilhos do DualSense. No Firefox o controle não vibra. Dar nome a um ajuste e escolher arquivo ainda pedem teclado e mouse.
 - **Lição 7.** O piloto automático conclui, mas ele foi ajustado por busca e só passa em condições exatas. Não sei se uma pessoa consegue; se não der, afrouxo o critério.
-- Lição 5: com reação de 0,2 s, o piloto não concluiu em 150 s. Pode estar difícil.
+- Lição 5 (Oito): com reação de 0,2 s, o piloto não concluiu em 150 s. Pode estar difícil. Medido antes de os cones passarem de 30 para 46 m entre si; não repeti a medida.
 
 **Limitações**
 - Pátio, Treino Livre e Desafio: dar uma volta e andar 48 m reto, repetindo, rende pontos sem teto. Segue a regra escrita e exige dirigir.

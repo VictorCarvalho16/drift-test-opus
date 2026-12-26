@@ -2,6 +2,7 @@ import {
   ASSIST_PRESETS,
   BASE_SETUP,
   type AssistConfig,
+  type CarSnapshot,
   type DemoDriver,
   type SetupParams,
   type TrackDef,
@@ -21,7 +22,10 @@ export function attend(
   lesson: number,
   seconds: number,
   o: {
-    driver?: DemoDriver;
+    /** Recebe a lição já na prática: serve para pôr um piloto no lugar do jogador. */
+    driver?: DemoDriver | ((mode: SchoolMode) => DemoDriver);
+    /** Chamado a cada quadro, depois da lição. */
+    each?: (car: CarSnapshot, mode: SchoolMode) => void;
     touch?: boolean;
     assist?: AssistConfig;
     track?: TrackDef;
@@ -41,6 +45,7 @@ export function attend(
     ...(o.seed === undefined ? {} : { seed: o.seed }),
   });
   if (o.driver) mode.practice();
+  const player = typeof o.driver === 'function' ? o.driver(mode) : o.driver;
   const { def } = mode.view.lesson;
   const rig = new Rig({
     track,
@@ -52,9 +57,10 @@ export function attend(
   mode.reset();
   let n = 0;
   for (; n < seconds * 60; n++) {
-    const driver = o.driver ?? mode.demo;
+    const driver = player ?? mode.demo;
     if (!driver || !rig.tick(driver)) break;
     mode.step(rig.frame);
+    o.each?.(rig.frame.car, mode);
     if (mode.view.lesson.progress === 1) break;
   }
   rig.dispose();

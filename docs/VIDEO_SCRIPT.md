@@ -140,10 +140,10 @@ Depois ande por todas as abas do menu só com o controle.
 |---|---|---|---|---|
 | 1. O peso do carro ★ | 3 acertos seguidos freando, acelerando e virando | | | |
 | 2. Zerinho | 2 voltas em drift no mesmo lugar | | | |
-| 3. Três jeitos de começar | 3 entradas certas de cada jeito, nas últimas 5 | | | |
+| 3. Círculo constante | 1 volta na faixa, de 18° a 40° | | | |
 | 4. Freio de mão ★ | 3 entradas certas, nas últimas 5 | | | |
-| 5. Círculo constante | 1 volta na faixa, de 18° a 40° | | | |
-| 6. Oito | 2 oitos seguidos | | | |
+| 5. Oito | 2 oitos seguidos | | | |
+| 6. Três jeitos de começar | 3 entradas certas de cada jeito, nas últimas 5 | | | |
 | 7. Curvas ligadas ★ | Emendar as curvas do circuito pelas faixas pintadas | | | |
 | 8. Laboratório | 4 de 5 perguntas, e consertar o carro | | | |
 
