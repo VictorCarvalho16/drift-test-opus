@@ -70,7 +70,6 @@ Ordem de integração: A1, A4, A2, A5, A3 (decisão 044; antes era A1, A2, A5, A
 Publicar não faz parte da fase: exige autorização do dono.
 
 **Pendências anotadas, sem data.** O dono decide se entram nesta fase:
-- Carro mais detalhado, com o arquivo de 309 MB (TODO-E13).
 - Texturas reais no cenário (TODO-E11).
 - Calibrar atrito, molhado, pressão e LSD com fontes técnicas (TODO-E3 e TODO-E4).
 
@@ -93,7 +92,7 @@ Ideias fora da versão 1 ficam em [BACKLOG.md](BACKLOG.md).
 ### Pela equipe
 - [x] TODO-E12: carro JDM conferido, limpo de marcas e no jogo.
 - [x] TODO-V10: iPhone testado pelo dono em 2026-12-25: abriu, rodou bem, drift com ajudas. Era para conferir: abre, tem som, dá para fazer drift com os botões, em pé e deitado, e se roda liso. Só foi testado em iPhone emulado, sem placa de vídeo.
-- [ ] TODO-E13: **trocar por uma versão melhor do carro**, com o glTF de 309 MB baixado no PC do dono. Colocar o arquivo na pasta do projeto, fora do Git, e adaptar `tools/car-jdm/`.
+- [x] TODO-E13: carro trocado pela versão do GLB original (texturas de 4096 px reduzidas para 1024 e 512), com `tools/car-jdm/` adaptado. Falta a avaliação do dono, inclusive no celular.
 - [x] TODO-E14: motor trocado por gravação CC0 de um 6 em linha turbo (`ASSETS_LICENSES.md`, som-01).
 - [ ] TODO-E1: licenças. ambientCG e Kenney já conferidos na origem; Poly Haven com autor, data e tamanho conferidos. Faltam a página de licença do Poly Haven, os sons (Freesound, OpenGameArt) e tudo do Sketchfab. Ver `discovery/assets.md`, seção 12.
 - [x] TODO-E2: entardecer seco feito no pátio. Falta a avaliação do dono.

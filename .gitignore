@@ -165,3 +165,6 @@ dist-artifact/
 
 # Worktrees das frentes da Fase 2
 .claude/worktrees/
+
+# Originais grandes dos assets
+.tmp/

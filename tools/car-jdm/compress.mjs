@@ -1,10 +1,11 @@
-// Uso: node compress.mjs <pasta do usdz2gltf.py>/car.gltf <saida.glb>
+// Uso: node compress.mjs <pasta do glb2gltf.py>/car.gltf <saida.glb>
 // Simplifica as peças pesadas, acerta os materiais e comprime. Usa as dependências de spikes/ (cd spikes && npm ci).
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
+import { pathToFileURL } from 'node:url';
 const require = createRequire(new URL('../../spikes/package.json', import.meta.url));
 const load = async (n) => {
-  const m = await import(require.resolve(n));
+  const m = await import(pathToFileURL(require.resolve(n)).href);
   return m.default?.__esModule || !m.NodeIO ? { ...m.default, ...m } : m;
 };
 const { NodeIO } = await load('@gltf-transform/core');
