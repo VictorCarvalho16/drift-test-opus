@@ -271,3 +271,41 @@ export function createLanes(lanes: readonly Lane[], night: boolean): T.Mesh {
   mesh.frustumCulled = false;
   return mesh;
 }
+
+/** Números pintados no chão, deitados e de frente para quem chega. */
+export function createMarks(
+  marks: readonly { number: number; x: number; z: number; heading: number }[],
+  night: boolean,
+): T.Group {
+  const group = new T.Group();
+  const plane = new T.PlaneGeometry(2.4, 2.4).rotateX(-Math.PI / 2);
+  for (const m of marks) {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 128;
+    const c = canvas.getContext('2d')!;
+    c.beginPath();
+    c.arc(64, 64, 58, 0, Math.PI * 2);
+    c.fillStyle = '#0c4b4d';
+    c.fill();
+    c.lineWidth = 8;
+    c.strokeStyle = '#ffffff';
+    c.stroke();
+    c.fillStyle = '#ffffff';
+    c.font = 'bold 84px sans-serif';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillText(String(m.number), 64, 70);
+    const map = new T.CanvasTexture(canvas);
+    map.colorSpace = T.SRGBColorSpace;
+    const material = new T.MeshBasicNodeMaterial({ map, transparent: true, depthWrite: false });
+    material.color.setScalar(night ? 1.1 : 0.9);
+    material.polygonOffset = true;
+    material.polygonOffsetFactor = -2;
+    material.polygonOffsetUnits = -2;
+    const mesh = new T.Mesh(plane, material);
+    mesh.position.set(m.x, 0.015, m.z);
+    mesh.rotation.y = m.heading + Math.PI;
+    group.add(mesh);
+  }
+  return group;
+}

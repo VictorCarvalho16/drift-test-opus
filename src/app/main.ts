@@ -31,6 +31,7 @@ import {
   cornerGrades,
   curveAhead,
   RouteLine,
+  sectorMarks,
   transitionsOf,
   withGoal,
   lanesOf,
@@ -316,7 +317,10 @@ async function boot(): Promise<void> {
     view.camera.ahead = route && ((x, z, heading, speed) => curveAhead(route, x, z, heading, speed));
     const lesson = place.mode === 'escola' && place.lesson === 7;
     const only = lesson ? linkedCorners(track)?.corners : undefined;
-    view.paintLanes(lesson || place.mode === 'desafio' ? lanesOf(track, only) : []);
+    view.paintLanes(
+      lesson || place.mode === 'desafio' ? lanesOf(track, only) : [],
+      only ? sectorMarks(track, only[0]) : [],
+    );
   }
   const fitCar = (p: SetupParams): void => view.fit(p.frontWeight, cgHeight(p));
   /** O carro voltou à largada, ou voltou do replay: câmera, rodas e resumo no lugar. */

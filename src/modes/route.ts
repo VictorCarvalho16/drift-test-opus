@@ -192,3 +192,45 @@ export function linkedCorners(track: TrackDef, most = 5): Stretch | null {
   if (best.length < 3) best = corners.slice(0, 3).map((_, i) => i);
   return { corners: best, from: corners[best[0]].from, to: corners[best[best.length - 1]].to };
 }
+
+/** As cinco referências de uma curva, na ordem em que o carro passa por elas. */
+export const SECTORS = ['entrada', 'por fora', 'por dentro', 'troca de lado', 'saída'] as const;
+
+export interface SectorMark {
+  number: number;
+  x: number;
+  z: number;
+  heading: number;
+}
+/** Espaço depois da curva onde ficam a troca de lado e a saída (m). */
+export function exitSpan(corners: readonly CornerDef[], i: number): number {
+  const next = corners[i + 1];
+  return next ? Math.min(40, Math.max(10, next.from - corners[i].to)) : 30;
+}
+export function sectorMarks(track: TrackDef, i: number): SectorMark[] {
+  const corner = track.corners?.[i];
+  if (!track.route || !corner) return [];
+  const route = new RouteLine(track.route);
+  const length = corner.to - corner.from;
+  const span = exitSpan(track.corners!, i);
+  const inner = corner.side === 'esquerda' ? 1 : -1;
+  // Posição ao longo do eixo e, em fração da largura, quanto para dentro da curva
+  const spots = [
+    [corner.from, -0.2],
+    [corner.from + length / 5, -0.3],
+    [corner.from + length / 2, 0.28],
+    [corner.to + span * 0.2, 0],
+    [corner.to + span * 0.8, -0.1],
+  ];
+  return spots.map(([s, aside], n) => {
+    const p = route.pose(s);
+    route.locate(p.x, p.z);
+    const out = aside * route.width * inner;
+    return {
+      number: n + 1,
+      x: p.x + Math.cos(p.heading) * out,
+      z: p.z - Math.sin(p.heading) * out,
+      heading: p.heading,
+    };
+  });
+}

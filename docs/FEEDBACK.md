@@ -1,6 +1,6 @@
 # Requisitos do relatório de gameplay
 
-Registrado em 2026-12-26. Estado: **lote 1 implementado; lotes 2 e 3 são proposta**. É a entrada da tarefa 3.1 do [plano](PLAN.md).
+Registrado em 2026-12-26. Estado: **lotes 1 e 2 implementados; lote 3 é proposta**. É a entrada da tarefa 3.1 do [plano](PLAN.md).
 
 **Origem:** relatório crítico feito sobre uma gravação de 2min15s, em treino livre, no seco e no molhado. Quem o escreveu não teve acesso ao código, aos controles, à Escola nem ao Desafio. Aqui cada item foi confrontado com o código. A gravação não foi vista: os tempos citados vêm do relatório.
 
