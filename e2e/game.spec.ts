@@ -130,11 +130,13 @@ test('dados salvos corrompidos não impedem o jogo de abrir', async ({ page }) =
   expect(await game(page, (g) => g.ajuste().powerCv)).toBe(270);
 });
 
-test('medidor percorre as cinco configurações e marca como inválido o que não rodou como pedido', async ({
+test('medidor percorre as seis configurações e marca como inválido o que não rodou como pedido', async ({
   page,
 }) => {
+  // Abre o jogo seis vezes, e sem placa de vídeo cada abertura leva mais de 10 s
+  test.setTimeout(170_000);
   await page.goto('/?bench=0&escala=0.03&w=160&h=90');
-  await expect(page.locator('#bench-result')).toBeVisible({ timeout: 80_000 });
+  await expect(page.locator('#bench-result')).toBeVisible({ timeout: 150_000 });
   const results = await page.evaluate(
     () =>
       JSON.parse(sessionStorage.getItem('porto-jacui.bench')!) as {
@@ -149,6 +151,7 @@ test('medidor percorre as cinco configurações e marca como inválido o que nã
     'webgpu medio',
     'webgpu baixo',
     'webgl alto',
+    'webgpu alto farol seco',
     'webgpu alto farol molhado',
   ]);
   for (const r of results) {

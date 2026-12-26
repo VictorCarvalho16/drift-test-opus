@@ -171,15 +171,15 @@ async function boot(): Promise<void> {
   const bench =
     benchStep !== null && !benchDone ? new Benchmark(benchStep, Number(query.get('escala') ?? 1)) : null;
   const [backend, quality] = bench ? BENCH_STEPS[benchStep!] : [menu.options.backend, menu.options.quality];
-  const heavy = bench !== null && BENCH_STEPS[benchStep!][2] === 'farol';
+  const circuit = bench ? BENCH_STEPS[benchStep!][2] : undefined;
   if (benchStep !== null)
     menu.place = {
       mode: 'livre',
-      area: heavy ? FAROL.id : PATIO.id,
-      weather: heavy ? 'molhado' : 'seco',
+      area: circuit ? FAROL.id : PATIO.id,
+      weather: circuit ?? 'seco',
       lesson: 0,
     };
-  const benchRoute = heavy ? new RouteLine(FAROL.route!) : null;
+  const benchRoute = circuit ? new RouteLine(FAROL.route!) : null;
   const setup = (): SetupParams => (bench ? BASE_SETUP : menu.applied);
   const assists = (): AssistConfig => (bench ? ASSIST_PRESETS.iniciante : menu.assists);
   const w = Number(query.get('w'));

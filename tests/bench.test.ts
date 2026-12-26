@@ -8,8 +8,8 @@ import { initPhysics, makeSim, setupWith } from './helpers/drive';
 
 beforeAll(initPhysics);
 
-test('o medidor dirige um minuto no Farol molhado sem bater', () => {
-  const sim = makeSim({}, 0, 1, FAROL, 'molhado');
+test.each(['seco', 'molhado'] as const)('o medidor dirige um minuto no Farol %s sem bater', (weather) => {
+  const sim = makeSim({}, 0, 1, FAROL, weather);
   const bench = new Benchmark(0);
   const route = new RouteLine(FAROL.route!);
   const help = new DriverAssist();

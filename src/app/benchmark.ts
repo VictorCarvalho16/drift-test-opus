@@ -1,13 +1,21 @@
 import type { RouteLine } from '../modes';
-import { radToDeg, type Backend, type CarSnapshot, type Quality, type RawControls } from '../contracts';
+import {
+  radToDeg,
+  type Backend,
+  type CarSnapshot,
+  type Quality,
+  type RawControls,
+  type Weather,
+} from '../contracts';
 
-/** O terceiro campo marca a cena mais pesada, o Farol Velho molhado; sem ele, o Pátio seco. */
-export const BENCH_STEPS: [Backend, Quality, 'farol'?][] = [
+/** O terceiro campo leva a medida ao Farol Velho, naquele clima; sem ele, é o Pátio seco. */
+export const BENCH_STEPS: [Backend, Quality, Weather?][] = [
   ['webgpu', 'alto'],
   ['webgpu', 'medio'],
   ['webgpu', 'baixo'],
   ['webgl', 'alto'],
-  ['webgpu', 'alto', 'farol'],
+  ['webgpu', 'alto', 'seco'],
+  ['webgpu', 'alto', 'molhado'],
 ];
 const KEY = 'porto-jacui.bench';
 const WARMUP = 5;
@@ -122,7 +130,7 @@ export class Benchmark {
     problems: string[];
     stats: { width: number; height: number; drawCalls: number; triangles: number };
   }): void {
-    const [backend, quality] = BENCH_STEPS[this.step];
+    const [backend, quality, farol] = BENCH_STEPS[this.step];
     const { avg, low } = frameStats(this.frames);
     const problems = [...view.problems];
     if (view.backend !== backend) problems.push(`O navegador não abriu em ${backend}.`);
@@ -132,7 +140,7 @@ export class Benchmark {
     const r: BenchResult = {
       valido: problems.length === 0,
       problemas: problems,
-      pedido: `${backend} ${quality}${BENCH_STEPS[this.step][2] ? ' farol molhado' : ''}`,
+      pedido: `${backend} ${quality}${farol ? ` farol ${farol}` : ''}`,
       backend: view.backend,
       resolucao: `${stats.width}x${stats.height}`,
       segundos: MEASURE * RUNS * this.scale,
