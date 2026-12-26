@@ -13,6 +13,12 @@ export function CoachCard({ m, a, open }: { m: CoachMessage; a: MenuActions; ope
       </p>
       <h3>{m.title}</h3>
       <p>{m.text}</p>
+      {m.goal && (
+        <p class="coach-goal">
+          {m.goal.done && <>{m.goal.done} </>}
+          <b>{m.goal.next}</b>
+        </p>
+      )}
       {none && open && (
         <p class="simplified">
           O treinador só explica quando os números mostram a causa. Ele não dá palpite.

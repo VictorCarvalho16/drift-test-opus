@@ -60,4 +60,5 @@ function tidy(found: Finding[]): CoachMessage[] {
     }));
 }
 
+export { withGoal } from './goal';
 export { CoachSession } from './session';

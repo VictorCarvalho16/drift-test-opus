@@ -25,7 +25,7 @@ import {
   type MenuMove,
   type TapAction,
 } from '../input';
-import { coach, CoachSession, lanesOf, linkedCorners, listLessons } from '../modes';
+import { coach, CoachSession, withGoal, lanesOf, linkedCorners, listLessons } from '../modes';
 import { CAR_ASSET, GameView } from '../render';
 import { CAR, cgHeight, DT, SETUP_PRESETS } from '../sim';
 import {
@@ -325,7 +325,8 @@ async function boot(): Promise<void> {
     const { recorder } = session;
     const used = { ...session.setup };
     attempt = { log: recorder.copy(), setup: used };
-    menu.coach = coaching.add(coach(recorder.copy(recorder.length - fresh), used), used);
+    const last = recorder.copy(recorder.length - fresh);
+    menu.coach = withGoal(coaching.add(coach(last, used), used), last);
     analysed = session.driven;
   }
   function keepBest(): void {
