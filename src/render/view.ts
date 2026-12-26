@@ -15,7 +15,7 @@ import { CAR_ASSET, CarModel } from './car-model';
 import { ChaseCamera } from './chase-camera';
 import { createLanes, createMarks, SkidMarks, Smoke, Sparks, type Lane } from './effects';
 import { Ghost } from './ghost';
-import { shadowCenter } from './shadow';
+import { shadowCenter, softShadow } from './shadow';
 
 /** Meio tamanho da área coberta pela sombra do sol (m), vista da luz. */
 const SHADOW = { x: 42, y: 30 };
@@ -94,6 +94,7 @@ class Scene {
     sh.bias = -0.0004;
     sh.normalBias = 0.03;
     sh.camera.layers.set(LAYER.shadow);
+    if (quality === 'alto') sh.filterNode = softShadow(259, q.shadowMap);
     // Uma sombra por quadro, dividida entre a imagem e o reflexo
     sh.autoUpdate = false;
     const ambient = (this.ambient = new T.HemisphereLight(
