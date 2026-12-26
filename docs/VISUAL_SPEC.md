@@ -264,7 +264,7 @@ Baixa · PJ-03 e PJ-17 · depende do marco
 | Agradar em imagem parada e atrapalhar dirigindo | Captura aprovada, replay reprovado | O aceite exige os dois |
 
 ## 6. Depende do dono
-- [ ] Aprovar o Gate 3. Sem isso a Fase 3 não começa.
+- [x] Aprovar o Gate 3. Aprovado em 2026-12-26.
 - [ ] Aprovar esta spec e a nova ordem, com a sombra antes da luz.
 - [ ] Confirmar se as cenas A a D são os trechos da gravação.
 - [ ] Aceitar ou trocar as metas de custo e dizer se o iPhone fica em 60 ou 30 FPS.

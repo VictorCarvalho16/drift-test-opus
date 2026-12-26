@@ -65,6 +65,11 @@ Formato: decisão, motivo, alternativas. Mudança de contrato também entra aqui
 | 059 | Motor em giro baixo refeito: marcha lenta gravada em 900 e 1.300 rpm, e timbre igualado ao do giro médio. Completa a 035 | O dono achou o giro baixo esquisito. Medido: entre 2.100 e 2.900 rpm o som perdia 6,4 dB com o giro subindo, e o trecho de 1.250 rpm repetia 2 ciclos. Agora a maior queda é de 0,5 dB | Outra gravação; voltar à síntese | Em vigor; falta o dono ouvir |
 | 060 | Demonstrações da Escola refeitas: cones do oito de 30 para 46 m; a da lição 6 mostra cada jeito uma vez (`demoCheck`); largadas das lições 4 e 6 sem cones no caminho | O dono achou a do oito errada, e estava: o carro faz voltas de 14 a 21 m e, com cones a 30 m, girava ao lado deles. Os testes só olhavam o critério. Agora também conferem o contorno, os cones derrubados e se acerta de primeira. O critério da prática não mudou |
 | 061 | Carro gerado do GLB original, com texturas de 1024 px nas peças vistas de perto e 512 nas outras. Revisa a 029 | O GLB chegou ao PC do dono; a geometria é a mesma do USDZ, o ganho está nas texturas | Manter 4096 px (memória de vídeo demais para celular) | Em vigor |
+| 062 | A marcha automática não reduz com a traseira patinando, nem até 1,5 s depois de subir sem o freio | No Intermediário no molhado a marcha ia e voltava em 24 de 72 arrancadas | Aumentar o intervalo mínimo entre trocas | Em vigor |
+| 063 | Metro com a carroceria raspando (acima de 1 m/s) não paga ponto | Apoiar no muro rendia igual a passar limpo | Derrubar o combo | Em vigor |
+| 064 | Perfis do painel: Imersivo, Padrão e Telemetria. O de fábrica é Telemetria | Nada some sem o jogador escolher, e as lições contam com o painel inteiro | Padrão de fábrica | Em vigor; o dono pode trocar |
+| 065 | "Boa faixa" virou "Ângulo bom" | Fala só do ângulo, não da manobra | Manter o texto | Em vigor |
+| 066 | Sem causa clara, o treinador mostra a maior sequência entre 20° e 45° da tentativa e a próxima meta | Dar um próximo passo sem inventar causa | Meta somando várias tentativas | Em vigor |
 
 ## Suposições em vigor
 Chrome no Windows; dono iniciante em drift; física realista com assistências ligadas; orçamento zero para assets.
