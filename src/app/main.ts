@@ -450,6 +450,13 @@ async function boot(): Promise<void> {
     closeReplay();
     busy = true;
     running = input.driving = false;
+    // Tempo de cada etapa da troca, para saber onde a espera está (PJ-13)
+    const steps: string[] = [];
+    let mark = performance.now();
+    const timed = (name: string): void => {
+      steps.push(`${name} ${Math.round(performance.now() - mark)} ms`);
+      mark = performance.now();
+    };
     const old = session.place;
     const moved = old.area !== place.area || old.weather !== place.weather;
     Object.assign(menu, {
@@ -459,6 +466,7 @@ async function boot(): Promise<void> {
     if (moved) {
       paint();
       await nextPaint();
+      timed('aviso');
     }
     if (place.mode === 'escola') {
       own ??= { applied: menu.applied, previous: menu.previous };
@@ -475,13 +483,19 @@ async function boot(): Promise<void> {
     started = celebrated = false;
     finishIn = 0;
     forget();
-    if (moved) view.change(session.track, place.weather);
+    if (moved) {
+      timed('física');
+      view.change(session.track, place.weather);
+      timed('cena');
+    }
     paintLanes();
     placeCar();
     if (moved) {
       sound.setWeather(place.weather);
       await view.warmUp(session.cur, session.sim.props);
       view.teleported(session.cur.heading);
+      timed('materiais');
+      console.info(`Troca para ${place.area}, ${place.weather}: ${steps.join(', ')}`);
     }
     persist();
     busy = false;
