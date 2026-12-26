@@ -164,16 +164,23 @@ Alta · PJ-11 e PJ-15 · depende da VIS-01
 - A aderência é uma só para a pista inteira: a poça é **só visual**.
 
 **Requisitos**
-- [ ] RF-01 · Úmido e poça claramente diferentes: mais borrado e fraco no úmido, nítido só na poça. Ajustar primeiro os números atuais.
-- [ ] RF-02 · Uma máscara larga de umidade, separada da máscara de poças, para o asfalto não brilhar por igual.
+- [x] RF-01 · Úmido e poça claramente diferentes: mais borrado e fraco no úmido, nítido só na poça. Ajustar primeiro os números atuais.
+- [x] RF-02 · Uma máscara larga de umidade, separada da máscara de poças, para o asfalto não brilhar por igual.
 - [ ] RF-03 · Pilotar em uma quadra, de 280 a 320 m, e só então levar à volta inteira.
 - [ ] RF-04 · Juntas, reparos e borracha em escalas diferentes. Conferir primeiro o que falta; pode ser só contraste.
-- [ ] RF-05 · No Baixo, sem espelho, a diferença aparece pelo brilho e pela cor.
-- [ ] RNF-01 · Sem textura baixada e sem passagem nova. Texturas reais continuam no TODO-E11.
+- [x] RF-05 · No Baixo, sem espelho, a diferença aparece pelo brilho e pela cor.
+- [x] RNF-01 · Sem textura baixada e sem passagem nova. Texturas reais continuam no TODO-E11.
 
 **Aceite.** Em C e D, uma pessoa aponta as poças em captura parada. As marcas não deslizam nem a textura distante cintila, em replay. A trajetória com os mesmos comandos é idêntica (teste 3 da [física](PHYSICS_SPEC.md)).
 
 **Risco.** Poça bem visível sugere menos aderência, e isso o jogo não simula. Dizer isso na tela de simplificações ou aceitar: decisão do dono.
+
+**Entregue.** Antes e depois em [vis02-piso.jpg](evidence/vis02-piso.jpg) (Alto) e [vis02-baixo.jpg](evidence/vis02-baixo.jpg).
+- Úmido mais borrado e mais fraco; poça mais nítida e escura.
+- Máscara larga de umidade: onde ela é baixa, o asfalto fica quase seco e fosco.
+- No Baixo, a poça se separa pelo brilho e pela cor.
+
+**Falta.** RF-03: os números foram ajustados olhando a cena D (280 m) e valem para a volta inteira; só B, C e D foram conferidas. RF-04: juntas, reparos e borracha não mudaram. Aceite em replay e o aviso sobre a aderência dependem do dono.
 
 ---
 
@@ -198,14 +205,22 @@ Alta · PJ-04 e PJ-14 · parte A depende da VIS-00; parte B, da VIS-01
 **Entregue na parte A.** Cenas A a D, Alto, WebGL 2 em container sem placa de vídeo. No seco, a rua comercial (D) fica quase toda na sombra e azulada: é o ponto de partida da VIS-01. No molhado muda pouco. O dono aprovou as capturas. Falta medir o custo.
 
 **Requisitos, parte B**
-- [ ] RF-04 · Conferir cada pneu parado, freando e em drift, e separar erro de geometria de erro de sombra.
-- [ ] RF-05 · Se a sombra das rodas descolar, fazer as rodas da silhueta seguirem as de verdade.
-- [ ] RF-06 · Reduzir o retângulo escuro no seco, para não somar com a sombra no mesmo ponto. À noite ele continua: os postes não projetam sombra.
+- [x] RF-04 · Conferir cada pneu parado, freando e em drift, e separar erro de geometria de erro de sombra.
+- [x] RF-05 · Se a sombra das rodas descolar, fazer as rodas da silhueta seguirem as de verdade.
+- [x] RF-06 · Reduzir o retângulo escuro no seco, para não somar com a sombra no mesmo ponto. À noite ele continua: os postes não projetam sombra.
 - [ ] RF-07 · Penumbra mais suave longe do carro, sem perder a borda perto dos pneus.
-- [ ] RF-08 · Junção de fachada com calçada: escurecimento no próprio material, sem passagem nova. Oclusão de tela (`GTAONode` ou `SSAONode`) só se sobrar falha visível.
+- [x] RF-08 · Junção de fachada com calçada: escurecimento no próprio material, sem passagem nova. Oclusão de tela (`GTAONode` ou `SSAONode`) só se sobrar falha visível.
 - [ ] RNF-01 · Parte A: até 0,5 ms a mais de GPU na mediana [H]. O mapa já é desenhado hoje; muda só a leitura.
 
 **Aceite.** Em A e B, pneu apoiado não parece flutuar. Em C, não há halo escuro em volta do carro, nem sombra deslocada na troca de lado. A sombra não treme com o carro a 30 km/h.
+
+**Entregue na parte B.** Antes e depois em [vis03b-pneus.jpg](evidence/vis03b-pneus.jpg): parado, freando e em drift.
+- As rodas da sombra são as mesmas do reflexo: esterçam e acompanham a suspensão. Custa 4 desenhos a mais por quadro.
+- A área da sombra anda em texels inteiros, vista da luz, com teste automático. Antes, 2 m davam um número quebrado de texels.
+- No seco, o escuro debaixo do carro cai para 75% da força. Menos que isso, o carro flutua na rua sombreada.
+- A calçada escurece junto às fachadas. A base das fachadas já escurecia.
+
+**Falta.** RF-07, a penumbra que cresce com a distância: pede mais leituras da sombra por pixel, então espera a medição no PC do dono (RNF-01). O tremor a 30 km/h foi testado só pela conta, não em vídeo.
 
 ---
 

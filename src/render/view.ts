@@ -15,6 +15,10 @@ import { CAR_ASSET, CarModel } from './car-model';
 import { ChaseCamera } from './chase-camera';
 import { createLanes, createMarks, SkidMarks, Smoke, Sparks, type Lane } from './effects';
 import { Ghost } from './ghost';
+import { shadowCenter } from './shadow';
+
+/** Meio tamanho da área coberta pela sombra do sol (m), vista da luz. */
+const SHADOW = { x: 42, y: 30 };
 
 export interface ViewOptions {
   canvas: HTMLCanvasElement;
@@ -79,7 +83,14 @@ class Scene {
     this.sun.castShadow = true;
     const sh = this.sun.shadow;
     sh.mapSize.setScalar(q.shadowMap);
-    Object.assign(sh.camera, { left: -42, right: 42, top: 30, bottom: -30, near: 1, far: 260 });
+    Object.assign(sh.camera, {
+      left: -SHADOW.x,
+      right: SHADOW.x,
+      top: SHADOW.y,
+      bottom: -SHADOW.y,
+      near: 1,
+      far: 260,
+    });
     sh.bias = -0.0004;
     sh.normalBias = 0.03;
     sh.camera.layers.set(LAYER.shadow);
@@ -162,10 +173,10 @@ class Scene {
   render(heading: number): void {
     const p = this.car.root.position;
     this.world.update(this.camera.position, p.x, p.z, heading);
-    // Anda em passos inteiros para a sombra não tremer
     const { target } = this.sun;
-    target.position.set(Math.round(p.x / 2) * 2, 0, Math.round(p.z / 2) * 2);
-    this.sun.position.copy(this.world.atmosphere.light).multiplyScalar(120).add(target.position);
+    const { light } = this.world.atmosphere;
+    shadowCenter(target.position.set(p.x, 0, p.z), light, SHADOW, this.sun.shadow.mapSize.x);
+    this.sun.position.copy(light).multiplyScalar(120).add(target.position);
     this.sun.shadow.needsUpdate = true;
     this.pipeline.render();
   }

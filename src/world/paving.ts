@@ -54,7 +54,9 @@ export interface Paving {
 export function pave(m: T.MeshStandardNodeMaterial, p: Paving, stage: Stage): void {
   const contact = underCar(stage);
   if (!stage.night) {
-    m.colorNode = p.color.mul(contact);
+    // Um pouco mais fraco que à noite, para não somar com a sombra do sol. Zero não serve: na rua já
+    // sombreada pelos prédios, só isto prende o carro no chão
+    m.colorNode = p.color.mul(mix(float(1), contact, 0.75));
     m.roughnessNode = p.rough;
     m.normalNode = bumpMap(p.height, float(1));
     return;
@@ -65,7 +67,9 @@ export function pave(m: T.MeshStandardNodeMaterial, p: Paving, stage: Stage): vo
     .add(p.hollow ?? 0);
   const mirror = p.plain ? null : stage.reflection;
   const puddle = smoothstep(mirror ? 0.16 : 0.08, mirror ? 0.34 : 0.5, pool);
-  const albedo = p.color.mul(mix(float(0.36), float(0.2), puddle)).mul(contact);
+  // Umidade: manchas largas, independentes das poças. Onde é baixa, o asfalto está quase seco e fosco
+  const damp = max(smoothstep(-0.3, 0.35, mx_noise_float(xz.mul(0.045).add(57)).add(pool.mul(0.35))), puddle);
+  const albedo = p.color.mul(mix(mix(float(0.52), float(0.34), damp), float(0.15), puddle)).mul(contact);
   const toEye = cameraPosition.sub(positionWorld);
   const grazing = float(1).sub(saturate(normalize(toEye).y));
   const fresnel = pow(grazing, 5).mul(0.8).add(0.035);
@@ -79,14 +83,18 @@ export function pave(m: T.MeshStandardNodeMaterial, p: Paving, stage: Stage): vo
     const grain = shake.mul(vec2(0.012, 0.05));
     const smear =
       stage.quality === 'alto'
-        ? read(grain.add(vec2(0, 0.035)), 3.2)
-            .add(read(grain, 3))
-            .add(read(grain.sub(vec2(0, 0.035)), 3.2))
+        ? read(grain.add(vec2(0, 0.05)), 4.4)
+            .add(read(grain, 4.2))
+            .add(read(grain.sub(vec2(0, 0.05)), 4.4))
             .div(3)
-        : read(grain, 2.6);
+        : read(grain, 3.6);
     const sharp = read(shake.mul(0.0035), 0);
-    shine = mix(smear.mul(fresnel).mul(0.62), sharp.mul(fresnel.mul(1.15)), puddle);
-    m.roughnessNode = float(0.75);
+    shine = mix(
+      smear.mul(fresnel).mul(mix(float(0.18), float(0.5), damp)),
+      sharp.mul(fresnel.mul(1.15)),
+      puddle,
+    );
+    m.roughnessNode = mix(float(0.88), float(0.72), damp);
   } else {
     // Sem espelho: a luz dos postes é procurada onde o raio refletido passaria a 7 m de altura
     const reach = toEye.xz.negate().div(max(toEye.y, 0.3)).mul(7);
@@ -96,8 +104,8 @@ export function pave(m: T.MeshStandardNodeMaterial, p: Paving, stage: Stage): vo
       .mul(0.2)
       .mul(fresnel)
       .mul(smoothstep(4, 14, toEye.length()))
-      .mul(mix(float(0.55), float(1), puddle));
-    m.roughnessNode = mix(float(0.5), float(0.18), puddle);
+      .mul(mix(mix(float(0.15), float(0.4), damp), float(1.2), puddle));
+    m.roughnessNode = mix(mix(float(0.75), float(0.5), damp), float(0.12), puddle);
   }
   streetLit(m, albedo, stage, shine.mul(contact));
   m.normalNode = bumpMap(p.height.mul(puddle.oneMinus()), float(1));

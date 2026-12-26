@@ -231,7 +231,12 @@ function sidewalks(stage: Stage): T.Object3D {
   );
   const concrete = mix(color('#8d877d'), color('#a59d90'), plate).mul(joint.mul(-0.5).add(1));
   const seaside = step(st.y, 0).mul(max(step(st.x, 235), step(AXIS.length - 40, st.x)));
-  const c = mix(concrete, wave, seaside).mul(fine.mul(0.22).add(0.95));
+  // Canto com a fachada: a luz do céu chega menos ali (VIS-03)
+  const nook = smoothstep(0.9, 0, abs(out.sub(SIDEWALK)))
+    .mul(seaside.oneMinus())
+    .mul(0.35)
+    .oneMinus();
+  const c = mix(concrete, wave, seaside).mul(fine.mul(0.22).add(0.95)).mul(nook);
   const m = new T.MeshStandardNodeMaterial();
   pave(
     m,

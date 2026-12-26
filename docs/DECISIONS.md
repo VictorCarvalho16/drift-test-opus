@@ -86,6 +86,9 @@ Formato: decisão, motivo, alternativas. Mudança de contrato também entra aqui
 | 080 | No seco, a rua na sombra é iluminada pelo céu, não pela exposição | Mais exposição estouraria o que está ao sol | Subir a exposição; tirar a sombra | Em vigor |
 | 081 | AgX com saturação 1,18 continua | O ACES tem mais contraste, mas escurece as ruas na sombra | ACES, com e sem saturação | Em vigor |
 | 082 | No Alto, o halo das lâmpadas aparece só no reflexo | O bloom já faz esse brilho na imagem; os dois somavam | Baixar os dois | Em vigor |
+| 083 | No molhado, a umidade tem máscara própria, separada das poças | Com uma só, o asfalto comum refletia quase como poça | Só baixar o reflexo | Em vigor |
+| 084 | A sombra das rodas usa as rodas simples do reflexo | Esterçam e sobem com as de verdade, por 4 desenhos | Manter rodas fixas no contorno | Em vigor |
+| 085 | A área da sombra anda em texels inteiros, vista da luz | Um passo fixo em metros faz a borda tremer | Passo de 2 m | Em vigor |
 
 ## Suposições em vigor
 Chrome no Windows; dono iniciante em drift; física realista com assistências ligadas; orçamento zero para assets.
