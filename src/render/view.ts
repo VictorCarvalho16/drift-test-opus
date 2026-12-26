@@ -13,7 +13,7 @@ import {
 import { LAYER, World } from '../world';
 import { CAR_ASSET, CarModel } from './car-model';
 import { ChaseCamera } from './chase-camera';
-import { createLanes, SkidMarks, Smoke, type Lane } from './effects';
+import { createLanes, createMarks, SkidMarks, Smoke, type Lane } from './effects';
 import { Ghost } from './ghost';
 
 export interface ViewOptions {
@@ -40,6 +40,7 @@ class Scene {
   private readonly glow: ReturnType<typeof bloom> | null;
   private readonly sun: T.DirectionalLight;
   private lanes: T.Mesh | null = null;
+  private numbers: T.Group | null = null;
   private readonly night: boolean;
 
   constructor(
@@ -88,7 +89,18 @@ class Scene {
     this.pipeline.outputNode = saturation(this.glow ? color.add(this.glow) : color, 1.18);
   }
 
-  paint(lanes: readonly Lane[]): void {
+  paint(lanes: readonly Lane[], marks: Parameters<typeof createMarks>[0] = []): void {
+    if (this.numbers) {
+      this.numbers.removeFromParent();
+      for (const o of this.numbers.children as T.Mesh[]) {
+        const m = o.material as T.MeshBasicMaterial;
+        m.map?.dispose();
+        m.dispose();
+        o.geometry.dispose();
+      }
+      this.numbers = null;
+    }
+    if (marks.length) this.scene.add((this.numbers = createMarks(marks, this.night)));
     if (this.lanes) {
       this.lanes.removeFromParent();
       this.lanes.geometry.dispose();
@@ -190,8 +202,8 @@ export class GameView {
   }
 
   /** Pinta no chão as faixas por onde passar; uma lista vazia apaga. Trocar de área também apaga. */
-  paintLanes(lanes: readonly Lane[]): void {
-    this.scene.paint(lanes);
+  paintLanes(lanes: readonly Lane[], marks?: Parameters<Scene['paint']>[1]): void {
+    this.scene.paint(lanes, marks);
   }
 
   private resize(): void {
@@ -219,6 +231,11 @@ export class GameView {
     this.scene.marks.lift();
     this.scene.smoke.clear();
     this.camera.snap(heading);
+  }
+
+  /** Amplia na tela a inclinação da carroceria. */
+  lean(on: boolean): void {
+    this.car.lean = on;
   }
 
   /** Chamar sempre que o ajuste mudar: rodas no chão e carroceria no lugar. */

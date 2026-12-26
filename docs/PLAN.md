@@ -3,7 +3,7 @@
 Atualizado em 2026-12-26. Leia isto primeiro ao retomar o trabalho em outra sessão.
 
 ## Situação
-**Fase 3 em andamento: lote 1 da tarefa 3.1 feito.** Gate 3 aprovado pelo dono em 2026-12-26; medições e problemas conhecidos em [GATE3.md](GATE3.md). Gate 1 e Gate 2 aprovados em 2026-12-25.
+**Fase 3 em andamento: lotes 1 e 2 da tarefa 3.1 feitos.** Gate 3 aprovado pelo dono em 2026-12-26; medições e problemas conhecidos em [GATE3.md](GATE3.md). Gate 1 e Gate 2 aprovados em 2026-12-25.
 
 | Fase | Estado |
 |---|---|
@@ -62,7 +62,7 @@ Ordem de integração: A1, A4, A2, A5, A3 (decisão 044; antes era A1, A2, A5, A
 | Lote | Itens | Estado |
 |---|---|---|
 | 1. Correções rápidas | Marcha no molhado (PJ-01), perfis do painel (PJ-02), treinador com meta (PJ-05), barra de carregamento (PJ-13), raspão na nota (PJ-07) | Feito; falta o dono conferir |
-| 2. Sensação e leitura | Câmera (PJ-03), transferência de peso (PJ-04), transições (PJ-06), referências na curva (PJ-12), nota por curva (PJ-07) | Não iniciado |
+| 2. Sensação e leitura | Câmera (PJ-03), transferência de peso (PJ-04), transições (PJ-06), referências na curva (PJ-12), nota por curva (PJ-07) | Feito; falta o dono comparar |
 | 3. Acabamento | Sons (PJ-08), fumaça (PJ-09), contatos (PJ-10), asfalto (PJ-11), fachadas e setores (PJ-14 e PJ-15), tempo de carregamento (PJ-13) | Não iniciado; fachadas e setores dependem da 3.2 |
 
 **Parte visual dos lotes 2 e 3:** especificação e ordem em [VISUAL_SPEC.md](VISUAL_SPEC.md), à espera da aprovação do dono.

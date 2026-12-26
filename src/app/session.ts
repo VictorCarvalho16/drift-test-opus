@@ -22,6 +22,7 @@ import {
   Recorder,
   RunTracker,
   SchoolMode,
+  TransitionMeter,
 } from '../modes';
 import { DriverAssist, DT, Simulation } from '../sim';
 import type { Place, RunSummary } from '../ui';
@@ -37,6 +38,8 @@ export interface SessionPort {
   onRun(run: Run): void;
   /** A demonstração acabou e o carro voltou à largada da lição. */
   onPractice(): void;
+  /** No Treino Livre, uma troca de lado controlada acabou de ser reconhecida. */
+  onTransition(count: number): void;
 }
 
 /** Uma área, um clima e um modo em andamento: física, ajudas, telemetria e regras. Não conhece a tela. */
@@ -47,6 +50,7 @@ export class Session {
   readonly raw: RawControls = neutralControls();
   readonly driver = new DriverAssist();
   readonly recorder = new Recorder();
+  private readonly transitions = new TransitionMeter();
   readonly run: RunSummary = { maxAngle: 0, bandSeconds: 0, throttleCut: null };
   sim: Simulation;
   runs: RunTracker;
@@ -131,6 +135,7 @@ export class Session {
     this.mode.reset(this.cur);
     this.recorder.clear();
     this.runs.reset();
+    this.transitions.reset();
     this.sub = this.flipped = this.driven = 0;
   }
   /** Zera o resumo mostrado no Laboratório: o ajuste mudou. */
@@ -172,6 +177,8 @@ export class Session {
     if (demo) return;
     this.driven++;
     this.recorder.push(frame);
+    if (this.place.mode === 'livre' && this.transitions.step(frame.car))
+      this.port.onTransition(this.transitions.count);
     const run = this.runs.step(frame);
     if (run) this.port.onRun(run);
   }

@@ -73,6 +73,34 @@ export function ReplayTab({ s, a, cursor }: { s: MenuState; a: MenuActions; curs
         </div>
       )}
       {r.source === 'ultima' && s.coach && <CoachCard m={s.coach} a={a} open />}
+      {r.swaps.length > 0 && (
+        <>
+          <h3>Trocas de lado controladas: {r.swaps.length}</h3>
+          <div class="actions">
+            {r.swaps.map((t) => (
+              <button key={t} onClick={() => a.seek(t)}>
+                {nf(t, 1)} s
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+      {r.corners.length > 0 && (
+        <>
+          <h3>Nota por curva</h3>
+          <ul class="simple-list corner-grades">
+            {r.corners.map((c) => (
+              <li key={c.time}>
+                <button onClick={() => a.seek(c.time)}>
+                  {c.name}: {c.grade} de 100
+                </button>{' '}
+                linha {nf(c.line * 100)}%, ângulo {nf(c.angle * 100)}%, fluidez {nf(c.flow * 100)}%,
+                velocidade {nf(c.speed * 100)}%
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
       <div class="plots">
         {r.series.map((x) => (
           <Plot

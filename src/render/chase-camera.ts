@@ -48,6 +48,11 @@ export function freeReach(boxes: readonly BoxDef[], x: number, z: number, dx: nu
 export class ChaseCamera {
   mode: CameraMode = 'perseguicao';
   calm = false;
+  /** Quanto a câmera antecipa a curva, de 0 (desligado) a 1. */
+  anticipate = 0;
+  /** Quanto a pista vira logo à frente (rad, positivo para a esquerda); nulo fora de um circuito. */
+  ahead: ((x: number, z: number, heading: number, speed: number) => number) | null = null;
+  private bend = 0;
   private yaw = 0;
   private offset = 0;
   private look = 0;
@@ -73,7 +78,7 @@ export class ChaseCamera {
   }
   snap(heading: number): void {
     this.yaw = heading;
-    this.offset = this.look = 0;
+    this.offset = this.look = this.bend = 0;
     this.free = 1;
     this.lift = 0;
     this.far = 0;
@@ -96,6 +101,10 @@ export class ChaseCamera {
 
     const cam = this.camera;
     const p = car.position;
+    const turning = this.anticipate > 0 && this.ahead ? this.ahead(p.x, p.z, heading, s.speed) * moving : 0;
+    const most = degToRad(this.calm ? 12 : 22);
+    // Lenta de propósito: na troca de lado a câmera atravessa sem tranco
+    this.bend += (clamp(turning * 0.45, -most, most) * this.anticipate - this.bend) * ease(0.45, dt);
     if (this.mode === 'aerea') {
       cam.position.set(p.x, 34, p.z - 0.01);
       cam.up.set(0, 0, 1);
@@ -114,7 +123,7 @@ export class ChaseCamera {
       cam.lookAt(this.target);
     } else {
       cam.up.set(0, 1, 0);
-      const a = this.yaw + this.offset + this.look + (back ? Math.PI : 0);
+      const a = this.yaw + this.offset + this.bend + this.look + (back ? Math.PI : 0);
       // Em pé a tela é estreita: afasta conforme o carro fica de lado, para ele caber inteiro
       const narrow = clamp((1 - cam.aspect) * 2, 0, 1);
       this.far += (narrow * Math.abs(Math.sin(heading - a)) - this.far) * ease(0.25, dt);

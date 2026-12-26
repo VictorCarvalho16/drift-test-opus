@@ -1,6 +1,15 @@
 import type { LessonDef, TelemetryFrame, TrackDef } from '../../contracts';
 import { FRAME, type DriftMeter } from '../drift';
-import { inZone, linkedCorners, RouteLine, zonesOf, type Stretch, type Zone } from '../route';
+import {
+  exitSpan,
+  inZone,
+  linkedCorners,
+  RouteLine,
+  SECTORS,
+  zonesOf,
+  type Stretch,
+  type Zone,
+} from '../route';
 import { nf } from '../text';
 import type { Lesson, LessonCheck } from './lesson';
 import { RoutePilot, type Turn } from './route-pilot';
@@ -31,6 +40,11 @@ const defFor = (track: TrackDef, route: RouteLine, stretch: Stretch): LessonDef 
       keys: 'Antes do fim da curva, segure a tecla contrária (A ou D) para já chegar de lado na próxima.',
       touch: 'Antes do fim da curva, segure a seta contrária (◀ ou ▶) para já chegar de lado na próxima.',
     },
+    {
+      keys: 'A primeira curva tem cinco marcas: 1 entrada, 2 por fora, 3 por dentro, 4 troca de lado, 5 saída.',
+      touch:
+        'A primeira curva tem cinco marcas: 1 entrada, 2 por fora, 3 por dentro, 4 troca de lado, 5 saída.',
+    },
   ],
   criterion:
     'Em uma passada: 75% da distância das curvas em drift, 60% das faixas de dentro cumpridas, no máximo uma endireitada de mais de 1 s e nenhuma rodada.',
@@ -56,6 +70,8 @@ export class LinkedCheck implements LessonCheck {
   private flat = 0;
   private flats = 0;
   private spins = 0;
+  /** Quais das cinco referências da primeira curva esta passada cumpriu. */
+  private readonly sectors = [false, false, false, false, false];
 
   constructor(
     private readonly track: TrackDef,
@@ -88,6 +104,7 @@ export class LinkedCheck implements LessonCheck {
       this.flat = this.flats = this.spins = 0;
       this.zoned.fill(0);
       this.drifted.fill(0);
+      this.sectors.fill(false);
     }
     this.at += moved;
     if (Math.abs(moved) > 10 || this.at < -10)
@@ -105,12 +122,39 @@ export class LinkedCheck implements LessonCheck {
       for (let i = 0; i < this.zones.length; i++)
         if (inZone(this.zones[i], s, route.offset, route.width)) this.zoned[i] += fresh;
     }
+    this.mark(s, drift);
     if (drift.abs < FLAT) {
       this.flat += FRAME;
       if (this.flat >= LONG && this.flat - FRAME < LONG) this.flats++;
     } else this.flat = 0;
     this.progress = Math.min(0.99, Math.max(0, this.best / (stretch.to - stretch.from)));
     if (this.at >= stretch.to - stretch.from) this.judge();
+  }
+
+  /** Confere as referências numeradas da primeira curva. */
+  private mark(s: number, drift: DriftMeter): void {
+    const i = this.stretch.corners[0];
+    const c = this.track.corners![i];
+    const side = c.side === 'esquerda' ? 1 : -1;
+    const span = exitSpan(this.track.corners!, i);
+    const length = c.to - c.from;
+    const { route, sectors } = this;
+    const from = s - c.from;
+    if (drift.drifting && from >= 0 && from < 5) sectors[0] = true;
+    if (drift.drifting && from >= 0 && from < length / 3 && route.offset * side < 0) sectors[1] = true;
+    if (this.zones[0] && this.zoned[0] >= (this.zones[0].to - this.zones[0].from) / 2) sectors[2] = true;
+    if (from > (length * 2) / 3 && s <= c.to + span && drift.angle * side < -FLAT) sectors[3] = true;
+    if (
+      drift.drifting &&
+      s > c.to + span * 0.6 &&
+      s <= c.to + span &&
+      Math.abs(route.offset) <= route.width / 2
+    )
+      sectors[4] = true;
+  }
+  private report(): string {
+    const name = this.track.corners![this.stretch.corners[0]].name;
+    return `Marcas em ${name}: ${SECTORS.map((t, i) => `${i + 1} ${t} ${this.sectors[i] ? '✓' : '✗'}`).join(', ')}.`;
   }
 
   restart(): void {
@@ -154,12 +198,14 @@ export class LinkedCheck implements LessonCheck {
     this.done = true;
     this.progress = 1;
     this.inside = false;
-    this.feedback = `Trecho ligado: ${nf(drifted * 100)}% das curvas em drift e ${hit} de ${this.zones.length} faixas de dentro.`;
+    this.feedback = `Trecho ligado: ${nf(drifted * 100)}% das curvas em drift e ${hit} de ${this.zones.length} faixas de dentro. ${this.report()}`;
   }
   private end(feedback: string): void {
     this.inside = false;
     this.progress = 0;
-    this.feedback = feedback;
+    // Saiu antes do fim da primeira curva: as marcas ainda não dizem nada
+    const c = this.track.corners![this.stretch.corners[0]];
+    this.feedback = this.best + this.stretch.from > c.to ? `${feedback} ${this.report()}` : feedback;
   }
 }
 

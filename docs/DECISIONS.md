@@ -70,6 +70,11 @@ Formato: decisão, motivo, alternativas. Mudança de contrato também entra aqui
 | 064 | Perfis do painel: Imersivo, Padrão e Telemetria. O de fábrica é Telemetria | Nada some sem o jogador escolher, e as lições contam com o painel inteiro | Padrão de fábrica | Em vigor; o dono pode trocar |
 | 065 | "Boa faixa" virou "Ângulo bom" | Fala só do ângulo, não da manobra | Manter o texto | Em vigor |
 | 066 | Sem causa clara, o treinador mostra a maior sequência entre 20° e 45° da tentativa e a próxima meta | Dar um próximo passo sem inventar causa | Meta somando várias tentativas | Em vigor |
+| 067 | Câmera que antecipa a curva vem desligada, com intensidade em Opções | O dono compara antes de decidir | Ligar de fábrica | Em vigor; falta o dono comparar |
+| 068 | A carroceria inclina na tela 2,5 vezes o que a física manda, no máximo 2,5° a mais; vem ligada | A inclinação real (até 1,7°) quase não se vê. Rodas e trajetória não mudam | Amolecer a suspensão | Em vigor; falta o dono comparar |
+| 069 | Troca de lado usa os limites do Desafio (20°, 0,7 s, 15 m) no Treino Livre e no replay | Uma regra só para o jogador aprender | Tolerância de 0,6 a 1,0 s do relatório | Em vigor |
+| 070 | Nota por curva no replay usa os pesos da nota do Desafio | Explica a mesma nota por partes | Pesos do relatório | Em vigor |
+| 071 | As cinco marcas numeradas ficam só na lição 7, na primeira curva, e não mudam o critério | Ensinar a ordem sem tornar a lição mais difícil | Cobrar as cinco para concluir | Em vigor |
 
 ## Suposições em vigor
 Chrome no Windows; dono iniciante em drift; física realista com assistências ligadas; orçamento zero para assets.

@@ -187,6 +187,12 @@ describe('lição 7, em um circuito sintético', () => {
   }
   const linked: GhostPlan = { speed: 13, angle: (s) => 30 * sideAt(s), offset: (s) => 3 * sideAt(s) };
 
+  test('diz quais das cinco marcas da primeira curva foram cumpridas (PJ-12)', () => {
+    const { feedback } = run(linked).view.lesson;
+    expect(feedback).toMatch(
+      /Marcas em Curva 2: 1 entrada ✓, 2 por fora ✗, 3 por dentro ✓, 4 troca de lado ✓/,
+    );
+  });
   test('usa as curvas alternadas e larga 70 m antes', () => {
     const { def, phase } = createMode('escola', { track: LOOP, context, lesson: 7 }).view.lesson;
     expect(phase).toBe('pratica');

@@ -1,6 +1,16 @@
 import { beforeAll, describe, expect, test } from 'vitest';
 import { ASSIST_PRESETS, createSnapshot, type TrackDef } from '../src/contracts';
-import { ChallengeMode, createFrame, RouteLine, SCORE, ScoreKeeper } from '../src/modes';
+import {
+  ChallengeMode,
+  cornerGrades,
+  createFrame,
+  curveAhead,
+  Recorder,
+  RouteLine,
+  SCORE,
+  ScoreKeeper,
+  transitionsOf,
+} from '../src/modes';
 import { angleFactor, flowBonus, grade, points } from '../src/modes/score';
 import { CircleDemo } from '../src/modes/lessons/circle';
 import { PATIO } from '../src/world/patio';
@@ -303,5 +313,57 @@ describe('com a física real no pátio', () => {
     const all = keeper.view.total + keeper.view.combo;
     console.log(`20 s girando no lugar: ${all.toFixed(0)} pontos, ${rig.car.speed.toFixed(1)} m/s`);
     expect(all).toBeLessThan(700);
+  });
+});
+
+describe('trocas de lado (PJ-06) e nota por curva (PJ-07)', () => {
+  /** Grava o fantasma andando `metres` com o plano dado. */
+  function tape(parts: [number, Parameters<Ghost['step']>[0]][], start = 0): Recorder {
+    const rec = new Recorder(120);
+    const ghost = new Ghost(route, start);
+    for (const [metres, plan] of parts)
+      for (let i = 0; i < Math.round((metres / plan.speed) * 60); i++) rec.push(ghost.step(plan));
+    return rec;
+  }
+  const at = (deg: number) => ({ speed: 15, angle: () => deg });
+
+  test('a troca controlada conta', () => {
+    expect(
+      transitionsOf(
+        tape([
+          [30, at(30)],
+          [30, at(-30)],
+          [30, at(30)],
+        ]),
+      ),
+    ).toHaveLength(2);
+  });
+  test('reta longa, rodada e zigue-zague curto não contam', () => {
+    const straight = tape([
+      [30, at(30)],
+      [40, at(0)],
+      [30, at(-30)],
+    ]);
+    const spin = tape([
+      [30, at(30)],
+      [15, at(150)],
+      [30, at(-30)],
+    ]);
+    const zigzag = tape(Array.from({ length: 10 }, (_, i) => [6, at(i % 2 ? 30 : -30)] as const) as never);
+    for (const log of [straight, spin, zigzag]) expect(transitionsOf(log)).toEqual([]);
+  });
+  test('cada curva percorrida ganha uma nota, e de lado vale mais que reto', () => {
+    const drift = cornerGrades(tape([[520, at(38)]]), LOOP);
+    const flat = cornerGrades(tape([[520, at(0)]]), LOOP);
+    expect(drift.map((c) => c.name)).toEqual(LOOP.corners!.map((c) => c.name));
+    drift.forEach((c, i) => expect(c.grade).toBeGreaterThan(flat[i].grade));
+  });
+  test('a câmera só olha adiante no sentido da volta', () => {
+    const corner = LOOP.corners![0];
+    const line = new RouteLine(LOOP.route!);
+    const p = line.pose(corner.from);
+    line.locate(p.x, p.z);
+    expect(curveAhead(line, p.x, p.z, p.heading, 15)).not.toBe(0);
+    expect(curveAhead(line, p.x, p.z, p.heading + Math.PI, 15)).toBe(0);
   });
 });

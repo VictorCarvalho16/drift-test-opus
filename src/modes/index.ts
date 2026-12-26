@@ -19,7 +19,18 @@ export { coach, CoachSession, withGoal } from '../coach';
 export { compareRuns, measureRun, MIN_RUNS, positionsOf, RunTracker, type RunContext } from './compare';
 export { LESSON_COUNT, listLessons, type Question, type QuizView } from './lessons';
 export { createFrame, Recorder } from './recorder';
-export { lanesOf, linkedCorners, RouteLine, ZONE_BAND, zonesOf, type LanePoint, type Zone } from './route';
+export {
+  lanesOf,
+  linkedCorners,
+  RouteLine,
+  sectorMarks,
+  SECTORS,
+  type SectorMark,
+  ZONE_BAND,
+  zonesOf,
+  type LanePoint,
+  type Zone,
+} from './route';
 export { DEMO_ASSISTS, SchoolMode } from './school';
 export { ChallengeMode, SCORE, ScoreKeeper } from './score';
 export { sectionFor, type Section } from './section';
@@ -45,3 +56,4 @@ export function createMode(id: ModeView['mode'], o: ModeOptions): GameMode {
   if (id === 'desafio') return new ChallengeMode(o.track, o.best);
   return new FreeMode();
 }
+export { cornerGrades, curveAhead, TransitionMeter, transitionsOf, type CornerGrade } from './analysis';

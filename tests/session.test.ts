@@ -29,6 +29,7 @@ const port: SessionPort = {
   touch: false,
   onRun: (r) => runs.push(r),
   onPractice: () => practiced++,
+  onTransition: () => {},
 };
 const place = (p: Partial<Place> = {}): Place => ({
   mode: 'livre',
