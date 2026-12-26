@@ -133,7 +133,7 @@ test('dados salvos corrompidos não impedem o jogo de abrir', async ({ page }) =
 test('medidor percorre as cinco configurações e marca como inválido o que não rodou como pedido', async ({
   page,
 }) => {
-  await page.goto('/?bench=0&escala=0.08&w=160&h=90');
+  await page.goto('/?bench=0&escala=0.03&w=160&h=90');
   await expect(page.locator('#bench-result')).toBeVisible({ timeout: 80_000 });
   const results = await page.evaluate(
     () =>
