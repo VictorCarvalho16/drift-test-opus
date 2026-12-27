@@ -14,7 +14,17 @@ import {
   type Weather,
 } from '../contracts';
 import { wheelCamber, wheelSteer, wheelToe } from './rest';
-import { CAR, cgHeight, DT, gearRatio, rideOffset, SUBSTEPS } from './spec';
+import {
+  boostTarget,
+  CAR,
+  cgHeight,
+  DT,
+  gearRatio,
+  rideOffset,
+  SUBSTEPS,
+  TURBOS,
+  type TurboSpec,
+} from './spec';
 import {
   buildTire,
   camberLatFactor,
@@ -95,6 +105,9 @@ export class Car {
   private gear = 1;
   private shiftTimer = 0;
   private limiter = false;
+  private readonly turbo: TurboSpec;
+  /** Quanto o turbo está cheio (0 a 1). */
+  private boost = 0;
   private wheelPower = 0;
   private stepCount = 0;
   private readonly peakTorque: number;
@@ -111,6 +124,7 @@ export class Car {
     weather: Weather = 'seco',
   ) {
     const m = setup.massKg;
+    this.turbo = TURBOS[setup.turbo];
     this.cg = cgHeight(setup);
     this.bumpTravel = CAR.bumpTravel + rideOffset(setup);
     const desc = rapier.RigidBodyDesc.dynamic()
@@ -209,11 +223,21 @@ export class Car {
     }
     this.gear = gear;
     this.shiftTimer = 0;
+    this.boost = 0;
     this.engine = Math.max(rpmToRads(CAR.idleRpm), (speed / CAR.wheelRadius) * this.ratio());
   }
 
   private ratio(): number {
     return (this.gear < 0 ? -CAR.reverse : gearRatio(this.setup, this.gear)) * this.setup.finalDrive;
+  }
+
+  /** O escape empurra a turbina: com pouco giro ela enche mais devagar. Soltar o pedal esvazia. */
+  private spool(throttle: number): void {
+    const t = this.turbo;
+    const rpm = radsToRpm(this.engine);
+    const target = boostTarget(t, rpm, throttle);
+    const tau = target > this.boost ? t.fill * clamp(t.full / rpm, 0.6, 2) : t.drain;
+    this.boost += (target - this.boost) * (1 - Math.exp(-DT / tau));
   }
 
   private engineTorque(throttle: number): number {
@@ -222,7 +246,11 @@ export class Car {
     const drag = 18 + 0.035 * this.engine;
     if (this.limiter) return -2 * drag;
     const idle = rpm < CAR.idleRpm + 50 ? (CAR.idleRpm + 50 - rpm) * 0.5 : 0;
-    return this.peakTorque * torqueShape(rpm / CAR.powerPeakRpm) * throttle - drag * (1 - throttle) + idle;
+    const { turbo } = this;
+    const filled = turbo.base + (1 - turbo.base) * this.boost;
+    return (
+      this.peakTorque * filled * torqueShape(rpm / CAR.powerPeakRpm) * throttle - drag * (1 - throttle) + idle
+    );
   }
 
   /** Aplica as forças de um passo de 1/240 s. Quem chama avança o mundo em seguida. */
@@ -368,6 +396,7 @@ export class Car {
     const ratio = this.ratio();
     const shifting = this.shiftTimer > 0;
     this.shiftTimer = Math.max(0, this.shiftTimer - DT);
+    this.spool(shifting || this.limiter ? 0 : input.throttle);
     const rl = this.corners[2];
     const rr = this.corners[3];
     const s = this.setup;
@@ -479,6 +508,7 @@ export class Car {
     out.rpm = radsToRpm(this.engine);
     out.gear = this.gear;
     out.limiter = this.limiter;
+    out.boost = this.boost;
     out.wheelPower = this.wheelPower;
     Object.assign(out.input, this.last);
     for (let i = 0; i < 4; i++) {

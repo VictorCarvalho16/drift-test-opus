@@ -84,6 +84,7 @@ const dampers: Shot = { ...BOTH, parts: ['molasD', 'molasT'] };
 
 export const SHOTS: Record<ParamId, Shot> = {
   powerCv: engine,
+  turbo: engine,
   diff: { ...end('diferencial', false, 14), yaw: 155 },
   finalDrive: { parts: ['diferencial', 'cardan'], yaw: 130, pitch: 24, at: [0, 0.4, -0.8], radius: 1.7 },
   gear1: gearbox,

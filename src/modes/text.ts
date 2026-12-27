@@ -5,6 +5,7 @@ export { nf } from '../coach/text';
 /** Nome de cada ajuste no meio de uma frase. */
 export const PARAM_NAMES: Record<ParamId, string> = {
   powerCv: 'a potência',
+  turbo: 'o turbo',
   massKg: 'a massa',
   frontWeight: 'a distribuição de peso',
   camberFrontDeg: 'o camber dianteiro',

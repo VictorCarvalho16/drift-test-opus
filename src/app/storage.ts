@@ -8,6 +8,7 @@ import {
   type SetupParams,
   type Weather,
 } from '../contracts';
+import { LESSON_COUNT } from '../modes';
 import { ACTIONS, DEFAULT_BINDINGS, STEER_DEADZONE, type Bindings } from '../input';
 import type { LabLevel, Options } from '../ui';
 
@@ -110,7 +111,7 @@ const Place = v.object({
   weather: v.picklist(['seco', 'molhado'] as const),
 });
 
-const doc = (params: SetupParams, name = 'Meu ajuste'): SetupDoc => ({ schema: 2, name, params });
+const doc = (params: SetupParams, name = 'Meu ajuste'): SetupDoc => ({ schema: 3, name, params });
 
 function readBindings(data: unknown, base: Bindings): Bindings {
   const raw = typeof data === 'object' && data ? (data as Record<string, unknown>) : {};
@@ -152,7 +153,9 @@ export function decode(text: string | null, touch = false, calm = false): Saved 
       .filter((x) => x !== null)
       .slice(0, GARAGE_LIMIT),
     school: [
-      ...new Set(pick(v.array(v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(8))), d.school, [])),
+      ...new Set(
+        pick(v.array(v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(LESSON_COUNT))), d.school, []),
+      ),
     ],
     best: pick(v.record(v.string(), within(0, 1e9)), d.best, {}),
     bindings: readBindings(d.bindings, base.bindings),

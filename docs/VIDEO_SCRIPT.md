@@ -21,7 +21,7 @@ Não precisa gastar tempo do vídeo pedindo isto.
 - Texturas reais no cenário.
 - Calibrar atrito, pressão, molhado e diferencial com fontes técnicas.
 
-**Ideias fora da versão 1. Só entram se você decidir:** mais carros e pistas, trocar o carro pelo menu, volante com force feedback, temperatura e desgaste do pneu, chuva ao vivo, turbo na física, modo foto, fantasma compartilhado e exportar a telemetria. Se uma delas fizer muita falta, diga qual: isso muda a prioridade.
+**Ideias fora da versão 1. Só entram se você decidir:** mais carros e pistas, trocar o carro pelo menu, volante com force feedback, temperatura e desgaste do pneu, chuva ao vivo, modo foto, fantasma compartilhado e exportar a telemetria. Se uma delas fizer muita falta, diga qual: isso muda a prioridade.
 
 **Continue comentando, mesmo que pareça óbvio:** sensação de dirigir, dificuldade das lições 5 e 7, sons, força da vibração, clareza dos textos, leitura da pista à noite e qualquer defeito. Nada disso tem solução decidida: depende da sua opinião.
 
@@ -105,7 +105,7 @@ De preferência com fone. Fique em silêncio alguns segundos em cada item, para 
 | Encoste e depois bata no muro | A batida fraca soa diferente da forte? |
 | Derrube um cone | Soa como cone? |
 
-**Fale:** o motor e o pneu são gravações reais; o turbo é só som e não muda a potência.
+**Fale:** o motor e o pneu são gravações reais; o turbo do carro de fábrica é só som; o Médio e o Grande, no Laboratório, atrasam a força.
 
 ## Bloco 4. Controle e vibração ★ (3 min)
 **Faça:** no Pátio, acelere com o gatilho pela metade e depois no fundo. Entre em um drift, passe do limite e bata.

@@ -4,7 +4,7 @@ Jogo de drift 3D para navegador que ensina setup de carro: ajustar, dirigir, ver
 
 ![Volta do Farol Velho no molhado, em drift](docs/evidence/vis00-percurso-molhado.jpg)
 
-- **Escola de Drift:** 8 lições. **Treino Livre:** sem regras. **Desafio:** pontos por ângulo, velocidade e linha.
+- **Escola de Drift:** 9 lições. **Treino Livre:** sem regras. **Desafio:** pontos por ângulo, velocidade e linha.
 - **Duas áreas:** Pátio da Salina e o circuito Volta do Farol Velho, no seco ao entardecer ou molhado à noite.
 - **Laboratório:** 5 controles no Básico, 30 no Avançado, seis ajustes prontos, ajustes salvos e troca por arquivo.
 - **Depois de dirigir:** replay de 30 s, com desfoque de movimento opcional, gráficos, treinador por regras e comparação A/B com carro fantasma.

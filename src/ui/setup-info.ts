@@ -5,6 +5,7 @@ import {
   type DiffType,
   type ParamId,
   type SetupParams,
+  type TurboSize,
 } from '../contracts';
 
 export const nf = (v: number, d = 0): string =>
@@ -91,6 +92,24 @@ export const PARAMS: readonly ParamInfo[] = [
     good: [180, 280],
     goodText: 'De 180 a 280 cv.',
     masks: ['spinControl', 'angleLimit'],
+  },
+  {
+    id: 'turbo',
+    group: 'motor',
+    title: 'Turbo',
+    phrase: 'Quanto maior o turbo, mais a força demora a chegar.',
+    feel: 'Você pisa e a força vem depois, de uma vez. Se soltar o acelerador no drift, ela demora a voltar.',
+    cost: 'Em giro baixo o motor fica fraco. É preciso acelerar antes da curva e manter o giro alto.',
+    show: (p) => TURBO_NAMES[p.turbo],
+    choices: [
+      { value: 0, name: 'Original', note: 'A força chega na hora.' },
+      { value: 1, name: 'Médio', note: 'Atraso curto; fica cheio a partir de 3.000 rpm.' },
+      { value: 2, name: 'Grande', note: 'Atraso longo; só fica cheio a partir de 3.800 rpm.' },
+    ],
+    goodText: 'Original para aprender; Médio para sentir o atraso.',
+    masks: ['spinControl'],
+    simplified:
+      'O turbo não muda a potência máxima, só quando ela chega. No Original o atraso não é simulado. Os números são estimados.',
   },
   {
     id: 'diff',
@@ -429,6 +448,13 @@ export const PARAMS: readonly ParamInfo[] = [
     masks: ['driftSteer', 'spinControl'],
   },
 ];
+/** Força com o turbo vazio (0 a 1) e tempo de enchimento (s), para o desenho. Um teste confere com a física. */
+export const TURBO_CURVES: Record<TurboSize, { base: number; fill: number }> = {
+  0: { base: 1, fill: 0.45 },
+  1: { base: 0.7, fill: 0.3 },
+  2: { base: 0.5, fill: 0.6 },
+};
+const TURBO_NAMES: Record<TurboSize, string> = { 0: 'Original', 1: 'Médio', 2: 'Grande' };
 export const DIFFS: { id: DiffType; name: string }[] = [
   { id: 'open', name: 'Aberto' },
   { id: 'lsd', name: 'Autoblocante (LSD)' },
@@ -604,5 +630,5 @@ export const SIMPLIFICATIONS: readonly string[] = [
   'Volta da direção: muda a rapidez, não uma força no volante.',
   'Diferencial LSD: bloqueio fixo de 60% acelerando e 40% no freio-motor.',
   'Sem temperatura nem desgaste do pneu, sem peso separado das rodas, sem apoio do ar e sem torção do chassi.',
-  'O turbo existe só no som: a potência não tem atraso.',
+  'Turbo: o Médio e o Grande atrasam a força, com tempos estimados. No Original, ele existe só no som.',
 ];

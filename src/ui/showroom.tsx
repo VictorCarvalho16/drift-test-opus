@@ -19,6 +19,7 @@ const weight: Part = { name: 'Centro do peso', note: 'A bola mostra onde o peso 
 
 const PART_NAMES: Record<ParamId, Part> = {
   powerCv: { name: 'Motor' },
+  turbo: { name: 'Turbo', note: 'Fica no motor, em destaque.' },
   diff: { name: 'Diferencial e semieixos', note: DRAWN },
   finalDrive: { name: 'Diferencial e cardã', note: DRAWN },
   gear1: gearbox,

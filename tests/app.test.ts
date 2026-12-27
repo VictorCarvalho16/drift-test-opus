@@ -49,9 +49,9 @@ describe('salvamento', () => {
   test('uma parte estragada não leva as outras', () => {
     const s = defaults();
     s.school = [1, 2];
-    s.garage = [{ schema: 2, name: 'Chuva', params: { ...BASE_SETUP, powerCv: 220 } }];
+    s.garage = [{ schema: 3, name: 'Chuva', params: { ...BASE_SETUP, powerCv: 220 } }];
     const raw = JSON.parse(encode(s));
-    raw.garage.push({ schema: 2, name: 'quebrado' }, 7);
+    raw.garage.push({ schema: 3, name: 'quebrado' }, 7);
     raw.bindings = { throttle: ['KeyI'], brake: ['KeyI'], pause: [], left: 'x' };
     raw.place = { mode: 'corrida' };
     const r = decode(JSON.stringify(raw));
@@ -70,7 +70,7 @@ describe('importar e exportar', () => {
   test('ida e volta', () => {
     const params = { ...BASE_SETUP, powerCv: 333, diff: 'open' as const };
     const r = importSetup(exportSetup('Meu "drift" ç', params));
-    expect(r).toEqual({ ok: true, doc: { schema: 2, name: 'Meu "drift" ç', params }, clamped: 0 });
+    expect(r).toEqual({ ok: true, doc: { schema: 3, name: 'Meu "drift" ç', params }, clamped: 0 });
   });
   test.each(['', '   ', '{', '[]', '3', '{"schema":2}', '{"schema":2,"name":"x","params":{"powerCv":"a"}}'])(
     'recusa %s e diz que nada mudou',

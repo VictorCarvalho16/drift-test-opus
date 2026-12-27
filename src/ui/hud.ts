@@ -71,7 +71,9 @@ const TEMPLATE = `
 </div>
 <div class="hud-speed panel">
   <div><b data-id="speed">0</b><small>km/h</small></div><div class="gear" data-id="gear">1ª</div>
-  <div class="rpm"><i data-id="rpm"></i></div><p class="speed-foot"><span data-id="rpmtext">900 rpm</span><span class="hud-fps" data-id="fps" hidden></span></p>
+  <div class="rpm"><i data-id="rpm"></i></div>
+  <div class="boost" data-id="turbo" role="img" aria-label="Pressão do turbo" hidden><span>Turbo</span><div><i data-id="boost"></i></div></div>
+  <p class="speed-foot"><span data-id="rpmtext">900 rpm</span><span class="hud-fps" data-id="fps" hidden></span></p>
 </div>
 <div class="hud-input panel">
   <h3>Comandos</h3>
@@ -132,8 +134,10 @@ export class Hud {
     this.root.classList.toggle('detailed', this.detailed);
     return this.detailed;
   }
-  setup(text: string): void {
+  /** `lag`: o turbo do ajuste tem atraso, e vale mostrar quanto ele está cheio. */
+  setup(text: string, lag: boolean): void {
     this.el.setup.textContent = text;
+    hide(this.el.turbo, !lag);
   }
   keys(text: string): void {
     this.el.keys.textContent = text;
@@ -158,6 +162,7 @@ export class Hud {
     el.brk.style.width = `${(s.input.brake * 100).toFixed(0)}%`;
     el.rpm.style.width = `${clamp(s.rpm / 72, 0, 100).toFixed(1)}%`;
     el.rpm.classList.toggle('red', s.rpm > 6700);
+    el.boost.style.width = `${(s.boost * 100).toFixed(0)}%`;
     for (let i = 0; i < 4; i++)
       el[`fill${i}`].style.height = `${(clamp(s.wheels[i].peakUse, 0, 1) * 100).toFixed(0)}%`;
     const w0 = s.wheels[0];

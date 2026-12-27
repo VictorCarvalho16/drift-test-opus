@@ -8,8 +8,8 @@ import {
   type TelemetryLog,
 } from '../contracts';
 
-/** Números por quadro: carro 21, comando 6, batida 4, rodas 4 × 19, teclas 6 e ajudas 3. */
-export const FRAME_FLOATS = 21 + 6 + 4 + 4 * 19 + 6 + 3;
+/** Números por quadro: carro 22, comando 6, batida 4, rodas 4 × 19, teclas 6 e ajudas 3. */
+export const FRAME_FLOATS = 22 + 6 + 4 + 4 * 19 + 6 + 3;
 
 export const createFrame = (): TelemetryFrame => ({
   car: createSnapshot(),
@@ -97,6 +97,7 @@ function pack(f: TelemetryFrame, d: Float32Array, o: number): void {
   d[o++] = c.rpm;
   d[o++] = c.gear;
   d[o++] = c.limiter ? 1 : 0;
+  d[o++] = c.boost;
   d[o++] = c.wheelPower;
   d[o++] = c.input.throttle;
   d[o++] = c.input.brake;
@@ -163,6 +164,7 @@ function unpack(d: Float32Array, o: number, f: TelemetryFrame): void {
   c.rpm = d[o++];
   c.gear = d[o++];
   c.limiter = d[o++] === 1;
+  c.boost = d[o++];
   c.wheelPower = d[o++];
   c.input.throttle = d[o++];
   c.input.brake = d[o++];

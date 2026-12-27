@@ -73,6 +73,19 @@ Embreagem, diferencial e freios são **torque de acoplamento com limite**: o tor
 - Diferencial: aberto (~0), LSD (pré-carga + 60% em tração, 40% em freio-motor), soldado (sem limite).
 - O freio de mão abre a embreagem.
 
+**Turbo** (`turbo`, em `TURBOS` de `src/sim/spec.ts`): torque `= T(giro) · acelerador · (base + (1 − base)·p)`, com a pressão `p` de 0 a 1.
+- Alvo: `p* = clamp((giro − de)/(até − de)) · clamp(acelerador/0,7)`. Acima de 70% do pedal, a válvula de alívio segura a pressão [S, H].
+- Enche com constante de tempo `enche · até/giro` (fator de 0,6 a 2: com mais giro, mais rápido) e esvazia com `esvazia`. Troca de marcha e corte de giro contam como pedal solto. Embreagem aberta com o pé embaixo mantém a pressão.
+- `powerCv` é a potência com o turbo cheio: o tamanho muda quando a força chega, não a máxima (283,2 cv na roda nos três) [M].
+
+| Tamanho | base | de / até (rpm) | enche / esvazia (s) |
+|---|---|---|---|
+| 0 Original (fábrica) | 1,0 | 1800 / 4400 | 0,45 / 0,22 |
+| 1 Médio | 0,7 | 1500 / 3000 | 0,30 / 0,25 |
+| 2 Grande | 0,5 | 1800 / 3800 | 0,60 / 0,30 |
+
+Todos os números são hipóteses [H]. No Original, `base` 1 deixa a força imediata e a pressão só alimenta o som. De vazio a 60%, em 3ª a 70 km/h: 0,26 s no Médio e 1,21 s no Grande [M].
+
 ## 6. Direção e assistências
 **Autoalinhamento é física, não assistência:** com a direção solta, as rodas buscam `atan2(vy + a·r, vx)`. A rapidez segue o braço de alavanca: `g = (R·tan(cáster) + 0,02)/(R·tan(6,5°) + 0,02)`, com `g = 1` no ajuste base, 0,64 a 3° e 1,57 a 12° [C, com braço do pneu de 20 mm H]. Com a tecla apertada, o jogador é quem gira o volante e o cáster não entra; no direcional analógico, a mistura é proporcional. A força não depende da carga nem do piso [S].
 
@@ -148,6 +161,7 @@ O camber agora tem efeito mensurável, mas **pequeno**: 10% entre o melhor e o p
 | Parâmetro | Métrica | Degraus → valores | Direção |
 |---|---|---|---|
 | `powerCv` | T3 acelerador que solta a traseira | 270: 0,9594 · 350: 0,8052 · 450: 0,6771 · 600: 0,5531 | Cai |
+| `turbo` | T12 velocidade ganha em 1 s de pé embaixo, em 3ª a 70 km/h (km/h) | Original: 10,85 · Médio: 9,847 · Grande: 6,676 | Cai |
 | `massKg` | T4 potência na roda (cv) | 1000: 82,03 · 1200: 97,72 · 1400: 106,3 · 1600: 120 | Sobe |
 | `frontWeight` | T1 subesterço a 0,8 g (°) | 0,45: 1,7 · 0,5: 1,771 · 0,55: 1,869 · 0,6: 1,882 | Sobe |
 | `camberFrontDeg` | T4 aderência que o camber deixa na dianteira carregada | 0: 0,9113 · −2: 0,9577 · −4: 0,9873 · −6: 0,9997 · −8: 0,9936 | Sobe até −6 e cai |
@@ -230,5 +244,6 @@ Piloto de teclado, Iniciante, reação de 0,15 s [M]. Limite do teste: 5%.
 - **Altura** muda CG e curso; a geometria da suspensão e os centros de rolagem ficam fixos [S].
 - **Toe e Ackermann** constantes em todo o curso [S].
 - **Autoalinhamento** é rapidez de volta, não força no volante; não muda no molhado [S].
+- **Turbo**: pressão de 0 a 1 com atraso de primeira ordem; sem temperatura, contrapressão nem mudança da potência máxima. No Original o atraso não é simulado [S, H].
 - **LSD** com bloqueio fixo de 60% em tração e 40% em freio-motor [S].
 - Sem temperatura, desgaste, massa não suspensa, aerodinâmica de apoio nem flexão do chassi [S].
