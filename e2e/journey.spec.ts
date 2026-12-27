@@ -396,6 +396,58 @@ test('importa, recusa texto inválido, guarda e apaga ajustes', async ({ page })
   await healthy(page, problems);
 });
 
+test('importação com cota esgotada mantém o rascunho e avisa que não guardou', async ({ page }) => {
+  await open(page);
+  await start(page);
+  await page.keyboard.press('o');
+  await page.getByRole('button', { name: 'Prontos e salvos' }).click();
+  await page.getByRole('button', { name: /Muito ângulo/ }).click();
+  await page.getByRole('button', { name: 'Exportar o ajuste da tela' }).click();
+  const text = await page.locator('#export-text').inputValue();
+  await page.getByRole('button', { name: 'Desfazer', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Aplicar e ir à largada' })).toBeDisabled();
+  await page.evaluate(() => {
+    Storage.prototype.setItem = () => {
+      throw new DOMException('Cota cheia', 'QuotaExceededError');
+    };
+  });
+  await page.locator('#import-text').fill(text);
+  await page.getByRole('button', { name: 'Importar texto' }).click();
+  await expect(page.getByText(/importado.*não guardado.*Exportar/)).toBeVisible();
+  await expect(page.getByText('Você ainda não guardou nenhum.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Aplicar e ir à largada' })).toBeEnabled();
+  await page.reload();
+  await start(page);
+  await page.keyboard.press('o');
+  await expect(page.getByText('Você ainda não guardou nenhum.')).toBeVisible();
+});
+
+test('mudar volume numa segunda aba preserva o ajuste salvo na primeira', async ({ page, context }) => {
+  await open(page);
+  await start(page);
+  const other = await context.newPage();
+  await open(other);
+  await start(other);
+  await page.keyboard.press('o');
+  await page.getByRole('button', { name: 'Prontos e salvos' }).click();
+  await page.getByLabel('Nome do ajuste').fill('Curva');
+  await page.getByRole('button', { name: 'Guardar o ajuste da tela' }).click();
+  await expect(page.getByText('“Curva” guardado.')).toBeVisible();
+  await other.keyboard.press('o');
+  await tab(other, 'Opções');
+  await other.getByRole('slider', { name: /Volume/ }).press('Home');
+  await expect
+    .poll(() => other.evaluate(() => JSON.parse(localStorage.getItem('porto-jacui.v1')!).options.volume))
+    .toBe(0);
+  await page.reload();
+  await start(page);
+  await page.keyboard.press('o');
+  await page.getByRole('button', { name: 'Prontos e salvos' }).click();
+  await expect(page.getByRole('button', { name: 'Exportar Curva' })).toBeVisible();
+  await tab(page, 'Opções');
+  await expect(page.getByRole('slider', { name: /Volume/ })).toHaveValue('0');
+});
+
 test('troca de área e clima várias vezes sem erro e sem a memória crescer', async ({ page }) => {
   test.setTimeout(170_000);
   const problems = await open(page);
