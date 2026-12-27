@@ -11,6 +11,7 @@ import {
   inGear,
   launch,
   liftInCorner,
+  punch,
   recoverable,
   rollKick,
   stepSteer,
@@ -50,6 +51,13 @@ const rows: Row[] = [
     metric: 'T3 acelerador que solta a traseira',
     run: throttleToSlide,
     levels: [270, 350, 450, 600],
+    shape: 'cai',
+  },
+  {
+    id: 'turbo',
+    metric: 'T12 velocidade ganha em 1 s de pé embaixo, em 3ª a 70 km/h (km/h)',
+    run: punch,
+    levels: [0, 1, 2],
     shape: 'cai',
   },
   {

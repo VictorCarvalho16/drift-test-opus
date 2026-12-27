@@ -22,8 +22,8 @@ const context = () => ({
 
 describe('conteúdo', () => {
   const defs = listLessons(PATIO, LOOP);
-  test('são oito, com passos para teclado e para toque', () => {
-    expect(defs.map((d) => d.number)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+  test('são nove, com passos para teclado e para toque', () => {
+    expect(defs.map((d) => d.number)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
     for (const d of defs) {
       expect(d.steps.length).toBeGreaterThanOrEqual(2);
       expect(d.goal && d.criterion).toBeTruthy();
@@ -34,9 +34,9 @@ describe('conteúdo', () => {
       }
       expect(d.trackId).toBe(d.number === 7 ? LOOP.id : PATIO.id);
     }
-    expect(listLessons(PATIO, null).map((d) => d.number)).toEqual([1, 2, 3, 4, 5, 6, 8]);
+    expect(listLessons(PATIO, null).map((d) => d.number)).toEqual([1, 2, 3, 4, 5, 6, 8, 9]);
     expect(() => createMode('escola', { track: PATIO, context, lesson: 7 })).toThrow(/circuito/);
-    expect(() => createMode('escola', { track: PATIO, context, lesson: 9 })).toThrow(RangeError);
+    expect(() => createMode('escola', { track: PATIO, context, lesson: 10 })).toThrow(RangeError);
   });
   test('as medidas repetidas aqui são as do pátio de verdade', () => {
     expect(PATIO.circles).toContainEqual(expect.objectContaining(RING));
@@ -64,6 +64,7 @@ describe('a demonstração cumpre o próprio critério na física real', () => {
     [5, false, 90],
     [6, false, 150],
     [6, true, 150],
+    [9, false, 120],
   ])('lição %i (toque: %s)', (lesson, touch, limit) => {
     const { mode, seconds } = attend(lesson, limit, { touch });
     const { progress, feedback, phase } = mode.view.lesson;
@@ -75,7 +76,7 @@ describe('a demonstração cumpre o próprio critério na física real', () => {
     expect(mode.demo).toBeNull();
     expect(mode.view.lesson).toMatchObject({ phase: 'pratica', progress: 0 });
   });
-  test.each([2, 3, 4, 5, 6])('lição %i: acerta de primeira e não derruba cone', (lesson) => {
+  test.each([2, 3, 4, 5, 6, 9])('lição %i: acerta de primeira e não derruba cone', (lesson) => {
     const said = new Set<string>();
     let hits = 0;
     const { mode, seconds } = attend(lesson, 60, {
@@ -87,7 +88,10 @@ describe('a demonstração cumpre o próprio critério na física real', () => {
     expect(mode.view.lesson.progress).toBe(1);
     expect(seconds).toBeLessThan(50);
     expect(hits).toBe(0);
-    for (const s of said) expect(s).not.toMatch(/acabou|rodou|faltou|só abriu|Isso foi|demorou|não soltou/);
+    for (const s of said)
+      expect(s).not.toMatch(
+        /acabou|rodou|faltou|parou|durou|caiu para|saiu de lado|só abriu|Isso foi|demorou|não soltou/,
+      );
   });
   test('a do oito contorna os dois cones, um de cada lado do drift', () => {
     const around: { near: number; far: number }[] = [];
@@ -152,7 +156,7 @@ describe('não conclui sem fazer o que a lição pede', () => {
     script(60, (_, car) => ({ throttle: car.speed < 12 && car.position.z < 40 ? 0.5 : 0, brake: 0 }));
   const spinning = (): DemoDriver => script(60, () => ({ steer: 1, throttle: 1 }));
   const { iniciante, simulacao } = ASSIST_PRESETS;
-  test.each([1, 2, 3, 4, 5, 6])('lição %i: parado e em linha reta', (lesson) => {
+  test.each([1, 2, 3, 4, 5, 6, 9])('lição %i: parado e em linha reta', (lesson) => {
     for (const driver of [still(), straight()]) {
       const { mode } = attend(lesson, 25, { driver });
       expect(mode.view.lesson.phase).toBe('pratica');
@@ -160,7 +164,7 @@ describe('não conclui sem fazer o que a lição pede', () => {
     }
   });
   // A lição 2 pede justamente zerinhos
-  test.each([1, 3, 4, 5, 6])('lição %i: girando no lugar', (lesson) => {
+  test.each([1, 3, 4, 5, 6, 9])('lição %i: girando no lugar', (lesson) => {
     for (const assist of [iniciante, simulacao]) {
       const { mode } = attend(lesson, 25, { driver: spinning(), assist });
       expect(mode.view.lesson.phase).toBe('pratica');

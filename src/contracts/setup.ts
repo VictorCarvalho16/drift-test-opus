@@ -1,9 +1,13 @@
 import * as v from 'valibot';
 
 export type DiffType = 'open' | 'lsd' | 'welded';
+/** 0 original (força imediata), 1 médio, 2 grande. */
+export type TurboSize = 0 | 1 | 2;
 /** Todos os parâmetros do briefing. A interface só mostra um controle quando a física dele tem teste causal. */
 export interface SetupParams {
+  /** Potência máxima, com o turbo cheio. */
   powerCv: number;
+  turbo: TurboSize;
   massKg: number;
   /** Fração do peso na frente. */
   frontWeight: number;
@@ -41,7 +45,7 @@ export interface SetupParams {
 }
 export type ParamId = keyof SetupParams;
 export interface SetupDoc {
-  schema: 2;
+  schema: 3;
   name: string;
   params: SetupParams;
 }
@@ -80,6 +84,7 @@ export const RANGES = {
 /** Preset "Equilibrado". */
 export const BASE_SETUP: SetupParams = {
   powerCv: 270,
+  turbo: 0,
   massKg: 1280,
   frontWeight: 0.53,
   camberFrontDeg: -4,
@@ -121,6 +126,7 @@ const compound = v.picklist([1, 2, 3] as const);
 
 const ParamsSchema = v.strictObject({
   powerCv: ranged('powerCv'),
+  turbo: v.picklist([0, 1, 2] as const),
   massKg: ranged('massKg'),
   frontWeight: ranged('frontWeight'),
   camberFrontDeg: ranged('camberFrontDeg'),
@@ -152,7 +158,7 @@ const ParamsSchema = v.strictObject({
   handbrakeTorque: ranged('handbrakeTorque'),
 });
 const DocSchema = v.strictObject({
-  schema: v.literal(2),
+  schema: v.literal(3),
   name: v.pipe(v.string(), v.maxLength(60)),
   params: ParamsSchema,
 });
@@ -170,11 +176,15 @@ const ADDED_IN_2 = [
   'gear4',
   'gear5',
 ] as const satisfies ParamId[];
+/** Até a versão 2, o turbo era só som: entra o original, que dirige igual. */
+const ADDED_IN_3 = ['turbo'] as const satisfies ParamId[];
 function migrate(data: unknown): unknown {
   const doc = data as { schema?: unknown; params?: unknown } | null;
-  if (typeof doc !== 'object' || doc?.schema !== 1 || typeof doc.params !== 'object') return data;
-  const added = Object.fromEntries(ADDED_IN_2.map((id) => [id, BASE_SETUP[id]]));
-  return { ...doc, schema: 2, params: { ...added, ...doc.params } };
+  if (typeof doc !== 'object' || !doc || typeof doc.params !== 'object') return data;
+  if (doc.schema !== 1 && doc.schema !== 2) return data;
+  const ids: readonly ParamId[] = doc.schema === 1 ? [...ADDED_IN_2, ...ADDED_IN_3] : ADDED_IN_3;
+  const added = Object.fromEntries(ids.map((id) => [id, BASE_SETUP[id]]));
+  return { ...doc, schema: 3, params: { ...added, ...doc.params } };
 }
 
 /** Valida um documento vindo de fora e limita os números à faixa. Devolve `null` se o formato for inválido. */

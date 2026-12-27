@@ -8,7 +8,7 @@ interface Props {
   a: MenuActions;
 }
 const MODES = [
-  { id: 'escola', name: 'Escola de Drift', note: '8 lições curtas, com demonstração e critério claro.' },
+  { id: 'escola', name: 'Escola de Drift', note: '9 lições curtas, com demonstração e critério claro.' },
   { id: 'livre', name: 'Treino Livre', note: 'Sem regras. O melhor lugar para testar ajustes.' },
   {
     id: 'desafio',

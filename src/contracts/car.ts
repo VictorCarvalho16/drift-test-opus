@@ -95,6 +95,8 @@ export interface CarSnapshot {
   rpm: number;
   gear: number;
   limiter: boolean;
+  /** Quanto o turbo está cheio, de 0 a 1. Com o turbo original só serve ao som: a força não espera por ele. */
+  boost: number;
   /** Potência entregue às rodas traseiras (W). */
   wheelPower: number;
   input: DriverInput;
@@ -154,6 +156,7 @@ export const createSnapshot = (): CarSnapshot => ({
   rpm: 0,
   gear: 1,
   limiter: false,
+  boost: 0,
   wheelPower: 0,
   input: neutralInput(),
   body: { hits: 0, hitSpeed: 0, hitCone: false, scrape: 0 },

@@ -1,6 +1,6 @@
 import type { ComponentChildren } from 'preact';
 import type { ParamId, SetupParams } from '../contracts';
-import { nf } from './setup-info';
+import { nf, TURBO_CURVES } from './setup-info';
 
 /** Desenhos simples de cada ajuste. Reagem ao valor; ângulos pequenos são aumentados, e a legenda diz quanto. */
 const frac = (x: number, lo: number, hi: number): number => Math.min(1, Math.max(0, (x - lo) / (hi - lo)));
@@ -105,6 +105,37 @@ function power(p: SetupParams): Drawing {
         <path d="M 128 105 V 119" class="d-limit" />
         <Text x={132} y={16}>
           limite do pneu: traço claro
+        </Text>
+      </>
+    ),
+  };
+}
+function turbo(p: SetupParams): Drawing {
+  const t = TURBO_CURVES[p.turbo];
+  // Pé embaixo com o giro já alto: quanto da força chega em cada instante
+  const x = (s: number): number => 20 + s * 88;
+  const y = (k: number): number => 104 - k * 78;
+  const line = Array.from({ length: 49 }, (_, i) => {
+    const s = i / 20;
+    return `${i ? 'L' : 'M'} ${x(s).toFixed(1)} ${y(t.base + (1 - t.base) * (1 - Math.exp(-s / t.fill))).toFixed(1)}`;
+  }).join(' ');
+  return {
+    alt: 'Força do motor depois de pisar fundo, ao longo do tempo',
+    note:
+      t.base === 1
+        ? 'Toda a força chega assim que você pisa.'
+        : `Começa com ${nf(t.base * 100)}% da força e chega perto do total em ${nf(t.fill * 2.3, 1)} s, com o giro alto.`,
+    art: (
+      <>
+        <path d="M 20 104 H 232 M 20 104 V 14" class="d-ground" />
+        <path d={`M 20 ${y(1)} H 232`} class="d-limit" />
+        <path d={`M 20 104 V ${y(t.base)}`} class="d-line hot" />
+        <path d={line} class="d-line hot" style={{ fill: 'none' }} />
+        <Text x={74} y={16}>
+          força máxima
+        </Text>
+        <Text x={226} y={118} end>
+          tempo depois de pisar
         </Text>
       </>
     ),
@@ -504,6 +535,8 @@ export function drawingOf(id: ParamId, p: SetupParams): Drawing {
   switch (id) {
     case 'powerCv':
       return power(p);
+    case 'turbo':
+      return turbo(p);
     case 'diff':
       return diff(p);
     case 'compoundFront':

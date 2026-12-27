@@ -1,4 +1,4 @@
-import { BASE_SETUP, clamp, degToRad, type SetupParams } from '../contracts';
+import { BASE_SETUP, clamp, degToRad, type SetupParams, type TurboSize } from '../contracts';
 
 /** Dados fixos do carro (não ajustáveis). Os valores são hipóteses de um cupê fictício. */
 export const DT = 1 / 240;
@@ -47,6 +47,33 @@ export const CAR = {
   lsdDecel: 0.4,
   halfExtents: { x: 0.86, y: 0.3, z: 2.02 },
 } as const;
+
+export interface TurboSpec {
+  /** Parte do torque que o motor entrega com o turbo vazio. */
+  base: number;
+  /** Giro em que ele começa a encher e em que chega à pressão máxima (rpm). */
+  from: number;
+  full: number;
+  /** Tempo de enchimento a partir de `full` e de esvaziamento (constantes de tempo, s). */
+  fill: number;
+  drain: number;
+}
+/**
+ * Por tamanho; os números são hipóteses. No original, `base` 1 deixa a força imediata: é a condução que o dono
+ * aprovou, e a pressão só alimenta o som. A potência do ajuste é a máxima, com o turbo cheio: trocar o turbo muda
+ * quando a força chega, não quanto ela chega a ser.
+ */
+export const TURBOS: Record<TurboSize, TurboSpec> = {
+  0: { base: 1, from: 1800, full: 4400, fill: 0.45, drain: 0.22 },
+  1: { base: 0.7, from: 1500, full: 3000, fill: 0.3, drain: 0.25 },
+  2: { base: 0.5, from: 1800, full: 3800, fill: 0.6, drain: 0.3 },
+};
+/** Pedal que já pede a pressão máxima: dali para cima, a válvula de alívio segura. */
+const FULL_PEDAL = 0.7;
+/** Pressão (0 a 1) para onde o turbo vai neste giro e com este pedal. */
+export function boostTarget(t: TurboSpec, rpm: number, throttle: number): number {
+  return clamp((rpm - t.from) / (t.full - t.from), 0, 1) * clamp(throttle / FULL_PEDAL, 0, 1);
+}
 
 /** Quanto a carroceria está acima (+) ou abaixo (−) da altura do ajuste base (m). */
 export const rideOffset = (setup: SetupParams): number =>

@@ -343,7 +343,7 @@ async function boot(): Promise<void> {
     analysed = 0;
     fitCar(session.setup);
     view.teleported(session.cur.heading);
-    hud.setup(describeSetup(session.setup));
+    hud.setup(describeSetup(session.setup), session.setup.turbo > 0);
     extra.ab = ab.hint(here());
   }
   function restart(): void {
@@ -764,7 +764,7 @@ async function boot(): Promise<void> {
         return;
       }
       const replaced = list.length < menu.garage.length;
-      menu.garage = [...list, { schema: 2, name: clean, params: { ...menu.draft } }];
+      menu.garage = [...list, { schema: 3, name: clean, params: { ...menu.draft } }];
       persist();
       menu.notice = canSave
         ? { bad: false, text: `“${clean}” ${replaced ? 'atualizado' : 'guardado'}.` }

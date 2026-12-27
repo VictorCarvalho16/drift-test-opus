@@ -370,6 +370,17 @@ export function launch(t: Try = {}): number {
   return NaN;
 }
 
+/** T12: 1 s sem acelerar em 3ª a 70 km/h e, então, pé embaixo. Velocidade ganha em 1 s (km/h). */
+export function punch(t: Try = {}): number {
+  const { s, step, sim, input } = stage(t, 70 / 3.6, 3);
+  for (let i = 0; i < 240; i++) step();
+  const from = s.speed;
+  input.throttle = 1;
+  for (let i = 0; i < 240; i++) step();
+  sim.dispose();
+  return (s.speed - from) * 3.6;
+}
+
 /** Marcha engatada e acelerador parcial, sem patinar: giro e força nas rodas de trás em uma velocidade. */
 export function inGear(t: Try, gear: number, kmh: number, throttle = 0.4): { rpm: number; force: number } {
   const { s, step, sim, input } = stage(t, kmh / 3.6, gear);

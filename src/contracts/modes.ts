@@ -16,7 +16,7 @@ export interface ScoreView {
 }
 
 export interface LessonDef {
-  /** 1 a 8. */
+  /** 1 a 9. */
   number: number;
   title: string;
   goal: string;
@@ -29,7 +29,7 @@ export interface LessonDef {
   trackId: string;
   weather: Weather;
   spawn: Pose;
-  /** Ajuste próprio da lição (a 8 usa o Mal ajustado). */
+  /** Ajuste próprio da lição (a 8 usa o Mal ajustado; a 9, o turbo grande). */
   setup?: Partial<SetupParams>;
 }
 export interface LessonView {

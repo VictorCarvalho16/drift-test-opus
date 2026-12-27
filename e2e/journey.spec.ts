@@ -6,6 +6,7 @@ interface Car {
   speed: number;
   heading: number;
   driftAngle: number;
+  boost: number;
   position: { x: number; z: number };
   velocity: { x: number; z: number };
 }
@@ -18,7 +19,7 @@ interface Raw {
 type Pilot = (car: Car, raw: Raw) => void;
 interface Game {
   estado(): Car;
-  ajuste(): { powerCv: number };
+  ajuste(): { powerCv: number; turbo: number };
   lugar(): { mode: string; area: string; weather: string };
   modo(): { mode: string; lesson: { phase: string; progress: number; feedback: string } };
   comparacao(): {
@@ -195,6 +196,55 @@ test('lição 8: a demonstração mostra o sintoma e, no fim, abre as perguntas'
   await page.locator('.answers button').first().focus();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { name: /Pergunta \d de/ })).toBeVisible();
+  await healthy(page, problems);
+});
+
+test('turbo grande: escolhe no Laboratório, a barra enche ao dirigir e a escolha sobrevive a recarregar', async ({
+  page,
+}) => {
+  const problems = await open(page);
+  await start(page);
+  const bar = page.getByRole('img', { name: 'Pressão do turbo' });
+  await expect(bar).toBeHidden();
+  await page.keyboard.press('o');
+  await page.getByRole('button', { name: 'Avançado' }).click();
+  await page.getByRole('button', { name: /^Turbo/ }).click();
+  await page.getByRole('radio', { name: /Grande/ }).click();
+  await page.getByRole('button', { name: 'Aplicar e ir à largada' }).click();
+  await expect(bar).toBeVisible();
+  const boost = await game(page, (g) => {
+    const at: number[] = [];
+    g.avancar(0.5, (_, raw) => (raw.throttle = 1));
+    at.push(g.estado().boost);
+    g.avancar(4, (_, raw) => (raw.throttle = 1));
+    at.push(g.estado().boost);
+    g.avancar(1.5, (_, raw) => (raw.throttle = 0));
+    at.push(g.estado().boost);
+    return at;
+  });
+  expect(boost[0]).toBeLessThan(0.5);
+  expect(boost[1]).toBeGreaterThan(0.5);
+  expect(boost[2]).toBeLessThan(0.05);
+  await page.reload();
+  await start(page);
+  await expect(bar).toBeVisible();
+  expect(await game(page, (g) => g.ajuste().turbo)).toBe(2);
+  await healthy(page, problems);
+});
+
+test('lição 9: usa o carro com turbo grande, e a demonstração passa a vez ao jogador', async ({ page }) => {
+  const problems = await open(page);
+  await start(page);
+  await page.keyboard.press('o');
+  await tab(page, 'Modos');
+  await page.getByRole('radio', { name: /Escola de Drift/ }).click();
+  await page.getByRole('button', { name: /^9/ }).click();
+  await page.getByRole('button', { name: 'Ver a demonstração' }).click();
+  await expect(page.getByRole('img', { name: 'Pressão do turbo' })).toBeVisible();
+  expect(await game(page, (g) => g.ajuste())).toMatchObject({ turbo: 2, powerCv: 340 });
+  await game(page, (g) => g.avancar(60, () => undefined));
+  await expect(page.locator('[data-id=modetitle]')).toHaveText('Lição 9: Turbo: acelerar antes');
+  expect((await game(page, (g) => g.modo())).lesson.phase).toBe('pratica');
   await healthy(page, problems);
 });
 

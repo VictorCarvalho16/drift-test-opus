@@ -64,7 +64,7 @@ Mapa de telas e wireframes: `discovery/ux.md`, seções 6 e 9.
 ### Ensino
 | ID | Requisito | Aceite |
 |---|---|---|
-| E1 | 8 lições com objetivo, demonstração, prática, critério e feedback | Critérios numéricos em `discovery/setup-and-teaching.md`, 6.3 |
+| E1 | 9 lições com objetivo, demonstração, prática, critério e feedback | Critérios numéricos em `discovery/setup-and-teaching.md`, 6.3 |
 | E2 | Treinador por regras, sem IA generativa | Cada mensagem aponta instante e dados; sem evidência, diz que não identificou a causa |
 | E3 | Efeitos simplificados marcados na interface | Selo "simplificado" ligado à lista de `PHYSICS_SPEC.md` |
 | E4 | Aviso de segurança no início | Bloqueia o primeiro acesso até ser lido |

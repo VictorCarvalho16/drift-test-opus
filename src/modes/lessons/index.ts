@@ -8,12 +8,13 @@ import { labLesson } from './lab';
 import type { Lesson } from './lesson';
 import { linkedLesson } from './linked';
 import { startsLesson } from './starts';
+import { turboLesson } from './turbo';
 import { weightLesson } from './weight';
 
 export { LabCheck, QUESTIONS, type Question, type QuizView } from './lab';
 export type { Lesson, LessonCheck } from './lesson';
 
-export const LESSON_COUNT = 8;
+export const LESSON_COUNT = 9;
 export interface LessonOptions {
   /** Área da lição: o circuito na 7, o pátio nas outras. */
   track: TrackDef;
@@ -43,6 +44,8 @@ export function createLesson(number: number, o: LessonOptions): Lesson {
       return linkedLesson(o.track);
     case 8:
       return labLesson(o.context);
+    case 9:
+      return turboLesson();
     default:
       throw new RangeError(`Lição ${number} não existe`);
   }

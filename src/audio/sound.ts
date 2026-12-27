@@ -46,7 +46,7 @@ export class Onset {
 
 /**
  * Motor, pneu e batidas vêm de gravações reais; turbo, vento e mar são sintetizados.
- * Só começa após um gesto do jogador. O turbo é enfeite sonoro: a física não simula o atraso dele.
+ * Só começa após um gesto do jogador. O assobio e o alívio do turbo seguem a pressão que a física calcula.
  */
 export class CarSound {
   /** Trechos prontos; `null` até `prepare()` terminar. */
@@ -73,7 +73,6 @@ export class CarSound {
   private roar!: Band;
   private wind!: Band;
   private volume = 0.6;
-  private boost = 0;
   private lastThrottle = 0;
   private lastTime = 0;
   private lastVent = -1;
@@ -220,16 +219,13 @@ export class CarSound {
     ease(this.offBus.gain, (1 - throttle) * 0.5, 0.05);
     ease(this.engineBus.gain, 0.36 + 0.34 * rev, 0.05);
 
-    // Turbo: enche com carga e rotação, esvazia ao soltar
-    const target = throttle * clamp((s.rpm - 1800) / 2600, 0, 1);
-    this.boost += (target - this.boost) * (1 - Math.exp(-dt / (target > this.boost ? 0.45 : 0.22)));
-    ease(this.spool.tone.frequency, 1500 + 2600 * this.boost, 0.05);
-    ease(this.spool.gain.gain, 0.06 * this.boost ** 1.5, 0.05);
+    ease(this.spool.tone.frequency, 1500 + 2600 * s.boost, 0.05);
+    ease(this.spool.gain.gain, 0.06 * s.boost ** 1.5, 0.05);
 
     const lifted = this.lastThrottle > 0.6 && s.input.throttle < 0.25;
     if (s.input.throttle > 0.6 || lifted) this.lastThrottle = s.input.throttle;
     if (lifted && active) {
-      if (this.boost > 0.45 && t - this.lastVent > 0.5) this.vent(t, this.boost);
+      if (s.boost > 0.45 && t - this.lastVent > 0.5) this.vent(t, s.boost);
       this.overrun = s.rpm > 4200 ? 0.9 : 0;
     }
     if (s.input.throttle > 0.4) this.overrun = 0;
