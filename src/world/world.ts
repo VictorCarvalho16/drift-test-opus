@@ -7,6 +7,7 @@ import { createPatio, patioLamps, type Place } from './patio-scene';
 import { createReflection } from './paving';
 import { Cones } from './props';
 import { carUniform, GlowMap, LAYER, passes, sceneTime, type Lamp, type Stage } from './stage';
+import type { Surfaces } from './surface';
 
 export interface WorldOptions {
   renderer: T.WebGPURenderer;
@@ -14,6 +15,8 @@ export interface WorldOptions {
   track: TrackDef;
   weather: Weather;
   quality: Quality;
+  /** Quem cria a cena é o dono delas: `dispose` não as solta. */
+  surfaces: Surfaces;
   /** Falso: sem sombra do sol, e o escuro debaixo do carro compensa. */
   shadow: boolean;
 }
@@ -37,6 +40,7 @@ export class World {
     this.fog = createFog(o.weather);
     this.stage = {
       quality: o.quality,
+      surfaces: o.surfaces,
       weather: o.weather,
       night,
       shadow: o.shadow,

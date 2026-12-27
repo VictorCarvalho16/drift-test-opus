@@ -54,7 +54,7 @@ Ordem de integração: A1, A4, A2, A5, A3 (decisão 044; antes era A1, A2, A5, A
 | # | Tarefa | Depende de |
 |---|---|---|
 | 3.1 | Corrigir o que vier do playtest. É a maior parte da fase. Requisitos do primeiro relatório em [FEEDBACK.md](FEEDBACK.md) | Aprovação do dono e o que mais vier do [roteiro do vídeo](VIDEO_SCRIPT.md) |
-| 3.2 | Ajustar o desempenho: 60 FPS em 1080p, com 1% low acima de 45 | Pátio seco e Farol molhado cumpriram no PC do dono em 2026-12-26. Falta repetir com a sombra suave e o cenário novo, e medir no iPhone |
+| 3.2 | Ajustar o desempenho: 60 FPS em 1080p, com 1% low acima de 45 | Pátio seco e Farol molhado cumpriram no PC do dono em 2026-12-26. Falta repetir com a sombra suave e o cenário novo |
 | 3.3 | Finalizar o README e a versão final | 3.1 e 3.2 |
 
 **Ordem proposta para a 3.1**, com requisitos e critérios em [FEEDBACK.md](FEEDBACK.md):
@@ -70,12 +70,12 @@ Ordem de integração: A1, A4, A2, A5, A3 (decisão 044; antes era A1, A2, A5, A
 Publicar não faz parte da fase: exige autorização do dono.
 
 **Pendências anotadas, sem data.** O dono decide se entram nesta fase:
-- Texturas reais no cenário (TODO-E11).
+- ~~Texturas reais no cenário (TODO-E11).~~ Feito em 2026-12-27 (VIS-07); falta o teste do dono.
 - ~~Calibrar atrito, molhado, pressão e LSD com fontes técnicas (TODO-E3 e TODO-E4).~~ Feito e aprovado pelo dono em 2026-12-27.
 
 **Pontos que dependem da opinião do dono:** dificuldade das lições 5 e 7, sons, força da vibração, clareza dos textos e leitura da pista à noite. Detalhes em [GATE3.md](GATE3.md), "Problemas conhecidos".
 
-**Depois da Fase 3:** garagem 3D (PJ-16), vento e público na orla (PJ-17) e modo foto (decisões 100 a 103), feitos a pedido do dono em 2026-12-27. Falta o teste dele nos três; o modo foto precisa de teste no PC, no iPhone e com um controle real.
+**Depois da Fase 3:** garagem 3D (PJ-16), vento e público na orla (PJ-17) e modo foto (decisões 100 a 103), feitos a pedido do dono em 2026-12-27. Falta o teste dele nos três; o modo foto precisa de teste no PC e com um controle real.
 
 Ideias fora da versão 1 ficam em [BACKLOG.md](BACKLOG.md).
 
@@ -96,7 +96,7 @@ Ideias fora da versão 1 ficam em [BACKLOG.md](BACKLOG.md).
 - [x] TODO-V10: iPhone testado pelo dono em 2026-12-25: abriu, rodou bem, drift com ajudas. Era para conferir: abre, tem som, dá para fazer drift com os botões, em pé e deitado, e se roda liso. Só foi testado em iPhone emulado, sem placa de vídeo.
 - [x] TODO-E13: carro trocado pela versão do GLB original (texturas de 4096 px reduzidas para 1024 e 512), com `tools/car-jdm/` adaptado. Falta a avaliação do dono, inclusive no celular.
 - [x] TODO-E14: motor trocado por gravação CC0 de um 6 em linha turbo (`ASSETS_LICENSES.md`, som-01).
-- [ ] TODO-E1: licenças. ambientCG e Kenney já conferidos na origem; Poly Haven com autor, data e tamanho conferidos. Faltam a página de licença do Poly Haven, os sons (Freesound, OpenGameArt) e tudo do Sketchfab. Ver `discovery/assets.md`, seção 12.
+- [ ] TODO-E1: licenças. ambientCG e Kenney já conferidos na origem; Poly Haven com autor, data e tamanho conferidos. A página de licença do Poly Haven foi conferida em 2026-12-27 (CC0). Faltam os sons (Freesound, OpenGameArt) e tudo do Sketchfab. Ver `discovery/assets.md`, seção 12.
 - [x] TODO-E2: entardecer seco feito no pátio. Falta a avaliação do dono.
 - [x] TODO-E3: fontes técnicas de pneu, diferencial e equilíbrio de drift abertas em 2026-12-27. Parte continua fechada (Lenzo, Gadola). Lista em `PHYSICS_SPEC.md`, 3.1, 5.1 e 7.1.
 - [x] TODO-E4: pressão, efeito da carga, LSD, diferencial aberto e pneu de rua calibrados com fonte (2026-12-27).
@@ -107,7 +107,7 @@ Ideias fora da versão 1 ficam em [BACKLOG.md](BACKLOG.md).
 - [ ] TODO-E8: rever assets NC, só se for publicar.
 - [x] TODO-E9: autoalinhamento ligado ao cáster (Fase 2, A1).
 - [x] TODO-E10: tela para remapear teclas (as teclas já ficam em um só arquivo, `src/input/bindings.ts`).
-- [ ] TODO-E11: texturas reais. Exige liberar `acg-download.struffelproductions.com` na rede do ambiente.
+- [x] TODO-E11: texturas reais no asfalto, nas fachadas e nos muros, com fotos do Poly Haven (VIS-07). Falta a avaliação do dono.
 - [ ] TODO-V8: testar com um controle real de Xbox ou PlayStation. O dono quer jogar assim no PC.
 
 ## Como verificar os spikes

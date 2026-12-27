@@ -2,6 +2,7 @@ import * as T from 'three/webgpu';
 import { pass, saturation, uniform } from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import {
+  pixelRatio,
   QUALITY,
   shadowLevel,
   smokeLevel,
@@ -12,10 +13,11 @@ import {
   type CarSnapshot,
   type FlyControls,
   type Quality,
+  type Sharpness,
   type TrackDef,
   type Weather,
 } from '../contracts';
-import { LAYER, World, type Atmosphere } from '../world';
+import { LAYER, World, type Atmosphere, type Surfaces } from '../world';
 import { CAR_ASSET, CarModel } from './car-model';
 import { ChaseCamera } from './chase-camera';
 import { createLanes, createMarks, SkidMarks, Smoke, Sparks, type Lane } from './effects';
@@ -24,6 +26,7 @@ import { Garage, type GarageLook } from './garage';
 import { Ghost } from './ghost';
 import { MotionBlur } from './motion-blur';
 import { shadowCenter, softShadow } from './shadow';
+import { loadSurfaces } from './surfaces';
 
 /** Meio tamanho da área coberta pela sombra do sol (m), vista da luz. */
 const SHADOW = { x: 42, y: 30 };
@@ -42,6 +45,8 @@ export interface ViewOptions {
   /** Fumaça e sombra; sem dizer, seguem a qualidade. */
   smoke?: DetailChoice;
   shadow?: DetailChoice;
+  /** Resolução do desenho em relação à tela. */
+  sharpness?: Sharpness;
   touch?: boolean;
   dims: CarDims;
   frontWeight: number;
@@ -88,6 +93,7 @@ class Scene {
     readonly weather: Weather,
     private readonly camera: T.PerspectiveCamera,
     private readonly car: CarModel,
+    surfaces: Surfaces,
     private readonly ghost: Ghost,
     cgHeight: number,
     smoke: Detail,
@@ -96,7 +102,15 @@ class Scene {
     const q = QUALITY[quality];
     const wet = weather === 'molhado';
     this.night = wet;
-    this.world = new World({ renderer, camera, track, weather, quality, shadow: shadow !== 'desligada' });
+    this.world = new World({
+      renderer,
+      camera,
+      track,
+      weather,
+      quality,
+      surfaces,
+      shadow: shadow !== 'desligada',
+    });
     const { atmosphere } = this.world;
     const { scene } = this;
     scene.environment = this.world.environment.texture;
@@ -291,6 +305,7 @@ export class GameView {
     private readonly renderer: T.WebGPURenderer,
     private readonly o: ViewOptions,
     private readonly car: CarModel,
+    private readonly surfaces: Surfaces,
   ) {
     this.backend = (renderer.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend ? 'webgpu' : 'webgl';
     this.camera = new ChaseCamera(new T.PerspectiveCamera(58, 1, 0.15, 2200));
@@ -313,8 +328,11 @@ export class GameView {
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = T.PCFShadowMap;
     renderer.toneMapping = T.AgXToneMapping;
-    const car = await CarModel.load(CAR_ASSET, o.dims, o.frontWeight);
-    const view = new GameView(renderer, o, car);
+    const [car, surfaces] = await Promise.all([
+      CarModel.load(CAR_ASSET, o.dims, o.frontWeight),
+      loadSurfaces(renderer, o.quality),
+    ]);
+    const view = new GameView(renderer, o, car, surfaces);
     renderer.onDeviceLost = (info: { message?: string }): void => {
       view.problems.push(`Placa de vídeo parou de responder: ${info.message ?? 'sem detalhes'}`);
     };
@@ -330,6 +348,7 @@ export class GameView {
       weather,
       this.camera.camera,
       this.car,
+      this.surfaces,
       this.ghost,
       this.o.dims.cgHeight,
       this.smokeNow,
@@ -364,6 +383,12 @@ export class GameView {
     this.o.smoke = choice;
     this.scene.puff(this.smokeNow);
   }
+  /** Vale no próximo quadro. */
+  setSharpness(choice: Sharpness): void {
+    if (choice === (this.o.sharpness ?? 'auto')) return;
+    this.o.sharpness = choice;
+    this.resize();
+  }
   private get smokeNow(): Detail {
     return smokeLevel(this.o.smoke ?? 'auto', this.o.quality, this.o.touch ?? false);
   }
@@ -385,10 +410,10 @@ export class GameView {
 
   private resize(): void {
     const [w, h] = this.o.size ?? [window.innerWidth, window.innerHeight];
-    // Tela de celular tem poucos pontos lógicos: dá para desenhar mais nítido com menos pixels que 1080p
-    const small = w * h < 500_000 && this.o.quality !== 'baixo' ? 1.75 : 1;
-    const most = Math.max(small, QUALITY[this.o.quality].maxPixelRatio);
-    this.renderer.setPixelRatio(this.o.size ? 1 : Math.min(window.devicePixelRatio, most));
+    const { sharpness = 'auto', quality } = this.o;
+    this.renderer.setPixelRatio(
+      this.o.size ? 1 : pixelRatio(sharpness, quality, w, h, window.devicePixelRatio),
+    );
     this.renderer.setSize(w, h, !this.o.size);
     this.camera.camera.aspect = w / h;
     this.camera.camera.updateProjectionMatrix();
@@ -588,6 +613,7 @@ export class GameView {
     this.ghost.dispose();
     this.garage?.dispose();
     this.car.dispose();
+    for (const map of Object.values(this.surfaces)) map.dispose();
     await this.renderer.dispose();
   }
 }

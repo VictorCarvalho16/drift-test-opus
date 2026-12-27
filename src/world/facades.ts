@@ -2,6 +2,7 @@ import * as T from 'three/webgpu';
 import {
   abs,
   attribute,
+  clamp,
   color,
   float,
   floor,
@@ -12,6 +13,8 @@ import {
   min,
   mix,
   mx_fractal_noise_float,
+  mx_noise_float,
+  normalView,
   positionWorld,
   sin,
   smoothstep,
@@ -24,6 +27,7 @@ import type { Building, Family } from './farol';
 import { frame, Mesher, seeded, type Point } from './kit';
 import { SECTORS, type Sector } from './sectors';
 import { passes, streetLit, type Float, type Stage } from './stage';
+import { bent, lampRelief, onWall } from './surface';
 
 /** Atributos lidos pelo material único das fachadas. */
 const SIZES = { cell: 2, win: 4, tone: 3, trim: 3, look: 4, cool: 1 };
@@ -217,10 +221,35 @@ function facadeMaterial(stage: Stage): T.MeshStandardNodeMaterial {
   const p = positionWorld;
   const run = p.x.add(p.z);
   const stain = mx_fractal_noise_float(vec2(run.mul(0.7), p.y.mul(0.16)), 3);
-  const dirt = smoothstep(1.6, 0, p.y)
-    .mul(0.3)
-    .add(smoothstep(0, 0.8, stain).mul(0.28));
-  let c = tone.mul(float(1).sub(dirt));
+  const skin = onWall(stage, 'plaster');
+  const grain = skin.tone.sub(1);
+  // Remates e grades usam este material, mas não envelhecem como a parede
+  const isWall = step(win.x, 2);
+  // A sujeira da base sobe em altura irregular
+  const dirt = smoothstep(1.9, 0, p.y.add(stain.mul(1.1)))
+    .mul(0.38)
+    .add(smoothstep(0, 0.8, stain).mul(0.3));
+  // Escorrido embaixo do peitoril, mais forte logo abaixo dele
+  const streak = smoothstep(0.05, 0.55, mx_noise_float(vec2(run.mul(5.5), p.y.mul(0.22))));
+  const drip = inside(f.x, win.x.sub(0.02), win.y.add(0.02), w.x)
+    .mul(smoothstep(win.z.sub(0.42), win.z.sub(0.02), f.y))
+    .mul(step(f.y, win.z))
+    .mul(streak)
+    .mul(0.42);
+  let c = tone.mul(float(1).sub(dirt)).mul(drip.mul(isWall).oneMinus());
+  // Tinta descascada: a mancha é sorteada, e a foto recorta a beira. Cada prédio está mais ou menos gasto
+  const age = hash(look.x.mul(4096).add(11)).mul(0.3);
+  const wear = mx_fractal_noise_float(vec2(run.mul(0.5), p.y.mul(0.85)).add(look.x.mul(50)), 3)
+    .add(smoothstep(2.6, 0, p.y).mul(0.16))
+    .add(age)
+    .sub(0.56);
+  const peel = wear.add(clamp(grain, -0.6, 0.6).mul(0.45));
+  // Medida sem o grão e com teto: senão a quantidade de desgaste mudaria com a resolução
+  const soft = min(fwidth(wear), 0.06).add(0.03);
+  const bald = smoothstep(soft.negate(), soft, peel).mul(isWall);
+  const lip = smoothstep(soft.add(0.03), soft.mul(0.5), abs(peel)).mul(isWall);
+  c = mix(c, mix(color('#80756a'), tone, 0.18), bald.mul(0.75));
+  c = c.mul(lip.mul(0.18).oneMinus());
   const slats = sin(f.y.mul(170))
     .mul(0.12)
     .mul(smoothstep(0.02, 0.004, w.y))
@@ -235,6 +264,11 @@ function facadeMaterial(stage: Stage): T.MeshStandardNodeMaterial {
   c = mix(c, trim.mul(slats).mul(0.75), shutter);
   c = mix(c, trim, frameBox);
 
+  // Reboco: só na parede. Remates e venezianas levam menos
+  const bare = max(frameBox, shutter).mul(0.7).oneMinus();
+  c = c.mul(mix(float(1), skin.tone, bare));
+  const tilt = skin.tilt.mul(bare.mul(pane.oneMinus()));
+
   // Vidro, cortina e, no térreo, porta de enrolar
   const curtain = step(h2, 0.4).mul(smoothstep(0.1, 0.35, abs(rel.x.sub(0.5))));
   let glass = mix(color('#121a21'), color('#33424d'), rel.y);
@@ -246,7 +280,12 @@ function facadeMaterial(stage: Stage): T.MeshStandardNodeMaterial {
   const roller = mix(color('#77807f'), trim, 0.35).mul(ribs);
   c = mix(c, mix(glass, roller, closed), pane);
   // Sombra do vão no alto e na lateral
-  m.roughnessNode = mix(float(0.88), mix(float(0.14), float(0.55), closed), pane.mul(bars.oneMinus()));
+  m.normalNode = bent(normalView, tilt);
+  m.roughnessNode = mix(
+    skin.rough.add(0.88),
+    mix(float(0.14), float(0.55), closed),
+    pane.mul(bars.oneMinus()),
+  );
 
   if (stage.night) {
     const on = step(look.y.oneMinus(), h1).mul(closed.oneMinus()).mul(pane).mul(bars.oneMinus());
@@ -257,7 +296,7 @@ function facadeMaterial(stage: Stage): T.MeshStandardNodeMaterial {
     );
     const inner = smoothstep(-0.2, 1, rel.y).mul(0.7).add(0.25);
     const power = mix(float(0.75), float(1.5), look.w).mul(curtain.mul(-0.45).add(1));
-    streetLit(m, c, stage, tint.mul(on).mul(inner).mul(power).mul(h2.mul(0.6).add(0.55)));
+    streetLit(m, c, stage, tint.mul(on).mul(inner).mul(power).mul(h2.mul(0.6).add(0.55)), lampRelief(tilt));
   } else streetLit(m, c, stage);
   return m;
 }

@@ -60,7 +60,7 @@ O clima noturno funciona nos dois. Defeitos vistos: palmeiras com folhas para ci
 Outros candidatos e os descartados por sinal de cópia de jogo: `discovery/assets.md`, seção 3. O carro será trocável por arquivo de configuração.
 
 ## 8. Áreas e climas no jogo (Fase 2)
-Tudo feito por código em `src/world/`; nenhum asset baixado.
+Feito por código em `src/world/`. O grão do asfalto, do reboco e do concreto vem de três fotos ([VISUAL_SPEC.md](VISUAL_SPEC.md), VIS-07).
 
 **Volta do Farol Velho** (`farol.ts`): 831 m, 12 a 13,5 m de largura útil, sentido anti-horário, reta da orla de 130 m. Oito curvas: Curva da Orla (direita, raio 36 m), Cotovelo do Farol (esquerda, 24), Beco das Redes (direita, 22), Gancho do Mercado (esquerda, 16), Esquina do Sobrado (direita, 24), Largo da Alfândega (esquerda, 20), Curva do Trapiche (esquerda, 26) e Volta do Cais (esquerda, 20). As seis primeiras trocam de lado uma após a outra.
 

@@ -14,6 +14,7 @@ import type {
   Quality,
   SetupDoc,
   SetupParams,
+  Sharpness,
   Weather,
 } from '../contracts';
 import type { Action, PhotoTap } from '../input';
@@ -28,6 +29,7 @@ export interface Options {
   quality: Quality;
   smoke: DetailChoice;
   shadow: DetailChoice;
+  sharpness: Sharpness;
   backend: Backend;
   volume: number;
   /** Menos movimento de câmera. */

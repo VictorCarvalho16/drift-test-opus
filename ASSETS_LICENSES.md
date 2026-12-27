@@ -13,10 +13,13 @@ Todo asset entra aqui no mesmo commit que adiciona o arquivo. Sem licença clara
 | som-05 | `public/assets/sound.mp3` | Scrap metal dropping / crashing | SamsterBirdies | [Freesound](https://freesound.org/people/SamsterBirdies/sounds/587443/), prévia em MP3 | CC0 1.0, conferida na página | não | 2026-12-25 | 81f7685390fe1e17… | Corte de 1 s e filtro |
 | som-06 | `public/assets/sound.mp3` | Chrysler LHS tire squeal 04 (04-25-2009).wav | audible-edge | [Freesound](https://freesound.org/people/audible-edge/sounds/71739/), prévia em MP3 | CC0 1.0, conferida na página | não | 2026-12-25 | 9e64108df59e561f… | Pneu no seco: laço de 6 s, motor filtrado, volume igualado |
 | som-07 | `public/assets/sound.mp3` | cars passing close by wet road.WAV | goose278 | [Freesound](https://freesound.org/people/goose278/sounds/174820/), prévia em MP3 | CC0 1.0, conferida na página | não | 2026-12-25 | 619365cca38cf963… | Pneu no molhado: laço de 1,9 s, filtro, volume igualado |
+| tex-01 | `public/assets/textures/asphalt-*.ktx2` | Asphalt Track | Dimitrios Savva | [Poly Haven](https://polyhaven.com/a/asphalt_track), mapas Diffuse, nor_gl e Rough em JPG de 2K | CC0 1.0, conferida na [página de licença](https://polyhaven.com/license) | não | 2026-12-27 | 742d1d79…, d9c63586…, b934fb6f… | Asfalto da rua e do pátio: três mapas juntados em uma textura, cor reduzida a claro e escuro, manchas largas retiradas, compressão KTX2 (UASTC) |
+| tex-02 | `public/assets/textures/plaster-1024.ktx2` | Painted Plaster Wall | Amal Kumar | [Poly Haven](https://polyhaven.com/a/painted_plaster_wall), mapas Diffuse, nor_gl e Rough em JPG de 2K | CC0 1.0, conferida na [página de licença](https://polyhaven.com/license) | não | 2026-12-27 | 6fd812ed…, 2d601a46…, 35aad595… | Reboco das fachadas: três mapas juntados em uma textura, cor reduzida a claro e escuro, manchas largas retiradas, compressão KTX2 (UASTC) |
+| tex-03 | `public/assets/textures/concrete-1024.ktx2` | Concrete Wall 008 | Dario Barresi e Charlotte Baglioni | [Poly Haven](https://polyhaven.com/a/concrete_wall_008), mapas Diffuse, nor_gl e Rough em JPG de 2K | CC0 1.0, conferida na [página de licença](https://polyhaven.com/license) | não | 2026-12-27 | a3eb7b24…, 58ce9b81…, f88aab6f… | Muretas e muros: três mapas juntados em uma textura, cor reduzida a claro e escuro, manchas largas retiradas, compressão KTX2 (UASTC) |
 
-Os sete sons são juntados por `tools/engine-sound/`.
+Os sete sons são juntados por `tools/engine-sound/`. As texturas são geradas por `tools/textures/`.
 
-Crédito exibido no jogo, em Opções (o dos sons está em `src/audio/sound.ts`):
+Crédito exibido no jogo, em Opções (o dos sons está em `src/audio/sound.ts`; o das texturas, em `src/render/surfaces.ts`):
 
 > "JDM style Drift Car", de SpatialNeglect (sketchfab.com/jeandiz), licença CC BY 4.0. Modificado: marcas removidas, geometria simplificada, cores alteradas. Sem endosso do autor.
 
@@ -27,10 +30,10 @@ SHA-256 do `car.glb` do jogo: `d740d9df70aae0c272319829191d5ce4495fa23123acd08a1
 **Ressalvas do car-02:** a carroceria lembra um Toyota Supra, mesmo sem emblemas; o dono aceitou para uso local. Publicar exige rever isso. O arquivo não cita outro jogo como origem, mas a descrição da página no Sketchfab não foi conferida.
 
 ## Feito por código neste projeto
-Céu, piso, mar, prédios, galpões, contêineres, palmeiras, guindastes, farol, cones, fumaça, marcas de pneu e os sons de turbo, vento, mar, raspão e cone. Nenhum arquivo de terceiros.
+Céu, mar, a cor e o desenho do piso e das fachadas, prédios, galpões, contêineres, palmeiras, guindastes, farol, cones, fumaça, marcas de pneu e os sons de turbo, vento, mar, raspão e cone. O grão do asfalto, do reboco e do concreto vem das texturas acima.
 
 ## Avaliados e fora do jogo por enquanto
 - **Outras gravações de 2JZ e RB26**: pacotes pagos e mods de jogos. Nada foi baixado.
 - **[Performance Cars](https://muted.io/performance-cars), muted.io**: 68 gravações, CC0 segundo a página, que não diz quais carros são nem quem gravou. O pacote é baixado pelo Ko-fi. Só analisamos o gráfico da prévia de 53 s; nada entrou no jogo.
 - **ambientCG** (CC0 conferida na origem): os arquivos ficam em `acg-download.struffelproductions.com`, bloqueado na rede desta sessão. Nada foi baixado.
-- **Poly Haven**: a página de licença não foi conferida. Nada foi baixado.
+- **[Asphalt 02](https://polyhaven.com/a/asphalt_02), Poly Haven** (CC0): tem uma rachadura grande que se repetiria a cada 3 m. Não foi baixada.

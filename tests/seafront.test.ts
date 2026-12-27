@@ -7,6 +7,7 @@ import { AXIS, BARRIER, distanceToBox, FAROL, KERB } from '../src/world/farol';
 import { farolCrowd } from '../src/world/farol-scene';
 import { createCloth, MASTS } from '../src/world/seafront';
 import type { Stage } from '../src/world/stage';
+import { plainSurfaces } from '../src/world/surface';
 
 /** Folga entre a face de fora da barreira e o ponto. */
 const behind = (x: number, z: number): number =>
@@ -17,6 +18,7 @@ const stage = (quality: Stage['quality']): Stage => ({
   weather: 'seco',
   night: false,
   shadow: true,
+  surfaces: plainSurfaces(),
   density: QUALITY[quality].density,
   glow: null,
   reflection: null,

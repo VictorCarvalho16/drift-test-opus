@@ -40,7 +40,7 @@ import {
   linkedCorners,
   listLessons,
 } from '../modes';
-import { CAR_ASSET, GameView } from '../render';
+import { CAR_ASSET, GameView, SURFACE_CREDITS } from '../render';
 import { CAR, cgHeight, DT, SETUP_PRESETS } from '../sim';
 import {
   Cursor,
@@ -122,7 +122,7 @@ const menu: MenuState = {
   unbound: [],
   padHelp: PAD_HELP,
   run: { maxAngle: 0, bandSeconds: 0, throttleCut: null },
-  credit: `${CAR_ASSET.credit} ${SOUND_CREDITS}`,
+  credit: `${CAR_ASSET.credit} ${SOUND_CREDITS} ${SURFACE_CREDITS}`,
   activeBackend: saved.options.backend,
   touch,
   canBenchmark: window.self === window.top,
@@ -241,6 +241,7 @@ async function boot(): Promise<void> {
     // O medidor compara as qualidades como elas vêm de fábrica
     smoke: bench ? 'auto' : menu.options.smoke,
     shadow: bench ? 'auto' : menu.options.shadow,
+    sharpness: bench ? 'auto' : menu.options.sharpness,
     ...(w > 0 && h > 0 ? { size: [w, h] as [number, number] } : {}),
   });
   const showroom = new Showroom(view);
@@ -387,7 +388,10 @@ async function boot(): Promise<void> {
   function applyOptions(): void {
     const o = menu.options;
     view.camera.calm = o.calm;
-    if (!bench) view.setSmoke(o.smoke);
+    if (!bench) {
+      view.setSmoke(o.smoke);
+      view.setSharpness(o.sharpness);
+    }
     view.camera.anticipate = o.lookAhead;
     view.lean(o.lean);
     view.camera.impact = o.impact;
