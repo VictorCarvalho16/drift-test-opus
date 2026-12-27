@@ -79,7 +79,7 @@ for (const [name, size] of [
         return [r.left, r.top, r.right, r.bottom];
       }),
     );
-    expect(boxes).toHaveLength(8);
+    expect(boxes).toHaveLength(9);
     boxes.forEach(([l, t, r, b], i) => {
       expect(l).toBeGreaterThanOrEqual(0);
       expect(t).toBeGreaterThanOrEqual(0);
@@ -152,7 +152,9 @@ test('celular de qualquer tamanho: os botões não cobrem uns aos outros nem o p
     [568, 320],
     [667, 330],
     [750, 342],
+    [812, 375],
     [844, 390],
+    [870, 400],
   ] as const) {
     await page.setViewportSize({ width, height });
     const boxes = await page

@@ -63,6 +63,9 @@ export interface Shell extends BoxDef {
   sector: Sector;
 }
 
+/** Altura do térreo (m). */
+export const groundFloor = (family: Family): number => (family === 'sobrado' ? 3.9 : 4.1);
+
 /** Um prédio: paredes com janelas desenhadas no material e ornamentos em geometria. */
 function raise(m: Mesher, b: Shell, detail: number): void {
   const rnd = seeded(1 + Math.floor(b.seed * 1e6));
@@ -74,7 +77,7 @@ function raise(m: Mesher, b: Shell, detail: number): void {
   const tone = rgb(base);
   const trim = rgb(pick(style.trims));
   const to = frame(b.x, b.z, b.heading);
-  const ground = family === 'sobrado' ? 3.9 : 4.1;
+  const ground = groundFloor(family);
   const floorHeight = family === 'sobrado' ? 3.9 : 3.3;
   const floors = Math.max(1, Math.round((b.h - 1 - floorHeight) / floorHeight));
   const top = ground + floors * floorHeight;
@@ -155,7 +158,7 @@ function raise(m: Mesher, b: Shell, detail: number): void {
         m.box(to, span(0.79, 0.83), [ground, ground + 0.88], [z - 0.02, z + 0.02], plain(rgb('#26292b')));
     }
   } else if (family === 'comercio') {
-    // Marquise sobre a loja e platibanda
+    // Marquise sobre a loja (ou o toldo, que é pano e fica em `seafront.ts`) e platibanda
     if (!style.awning || detail < 0.5)
       m.box(to, span(0, 1.5), [ground - 0.32, ground - 0.02], [-hd, hd], plain(rgb(base, 0.7)));
     m.box(to, span(-0.25, 0.1), [top, top + 1], [-hd, hd], plain(tone));
@@ -176,23 +179,6 @@ function raise(m: Mesher, b: Shell, detail: number): void {
       }
     m.box(to, span(0, 1.4), [ground - 0.4, ground - 0.15], [-hd * 0.5, hd * 0.5], plain());
     m.box(to, [-1.6, 1.6], [top, top + 2.6], [-2.2, 2.2], plain(rgb(base, 0.85)));
-  }
-  if (style.awning && detail > 0.5 && family !== 'apartamentos') {
-    // Toldo listrado com saia, visto por cima e por baixo
-    const stripes = style.awning[Math.floor(b.seed * 97) % style.awning.length].map((c) => plain(rgb(c)));
-    const n = Math.round((b.d - 0.6) / 0.8);
-    const w = (b.d - 0.6) / n;
-    const [high, low, skirt, out] = [ground - 0.35, ground - 1.05, ground - 1.4, face + 1.9 * f];
-    for (let i = 0; i < n; i++) {
-      const z = -hd + 0.3 + i * w;
-      const c = stripes[i % 2];
-      const both = (p0: Point, p1: Point, p2: Point, p3: Point): void => {
-        m.quad([p0, p1, p2, p3], c);
-        m.quad([p1, p0, p3, p2], c);
-      };
-      both(to(out, low, z), to(out, low, z + w), to(face, high, z + w), to(face, high, z));
-      both(to(out, skirt, z), to(out, skirt, z + w), to(out, low, z + w), to(out, low, z));
-    }
   }
   if (detail > 0.5 && family !== 'sobrado')
     for (let i = 0; i < 3; i++) {

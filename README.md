@@ -8,6 +8,7 @@ Jogo de drift 3D para navegador que ensina setup de carro: ajustar, dirigir, ver
 - **Duas áreas:** Pátio da Salina e o circuito Volta do Farol Velho, no seco ao entardecer ou molhado à noite.
 - **Laboratório:** 5 controles no Básico, 30 no Avançado, seis ajustes prontos, ajustes salvos e troca por arquivo.
 - **Depois de dirigir:** replay de 30 s, com desfoque de movimento opcional, gráficos, treinador por regras e comparação A/B com carro fantasma.
+- **Modo foto:** congela a cena, solta a câmera, esconde o painel e salva a imagem em PNG.
 
 > Jogo educativo e simplificado. Não substitui instrutor nem mecânico. Drift real só em local fechado e autorizado, com equipamento de segurança.
 
@@ -30,8 +31,11 @@ Abra o endereço que aparecer, normalmente http://localhost:5173.
 | T | Detalhes dos pneus |
 | P ou Esc | Pausar |
 | M | Som |
+| F | Modo foto |
 
 As teclas podem ser trocadas em Opções. Também funciona por toque no celular e com controle de Xbox ou PlayStation, com vibração e menus pelo próprio controle. A lista de botões está em Opções.
+
+**Modo foto:** funciona dirigindo, no menu e no replay. W, S, A, D andam, E sobe, Q desce, arrastar ou as setas giram, a roda do mouse dá zoom, G salva, H esconde a barra e Esc sai. No celular, um dedo gira e dois levam a câmera.
 
 **Primeiro drift:** W até uns 50 km/h, segure A, meio segundo de Espaço, volte ao W. A aumenta o ângulo, D diminui, soltar as duas mantém.
 

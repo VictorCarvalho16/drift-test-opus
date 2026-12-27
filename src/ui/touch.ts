@@ -15,6 +15,7 @@ const HOLDS: { id: HoldAction; text: string; label: string; area: 'left' | 'righ
 const TAPS: { id: TapAction; text: string }[] = [
   { id: 'lab', text: 'Ajustes' },
   { id: 'camera', text: 'Câmera' },
+  { id: 'photo', text: 'Foto' },
   { id: 'reset', text: 'Largada' },
 ];
 
