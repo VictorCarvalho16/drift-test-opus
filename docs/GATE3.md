@@ -1,6 +1,6 @@
 # Gate 3: playtest completo
 
-Fase 2 pronta para o dono jogar. A Fase 3 (Acabamento) só começa com aprovação.
+Aprovado pelo dono em 2026-12-26. O texto abaixo é o registro daquele momento; a situação atual está em [PLAN.md](PLAN.md).
 
 ![As duas áreas nos dois climas](evidence/gate3-quatro-cenas.jpg)
 
@@ -27,7 +27,7 @@ Feitas em container sem placa de vídeo (Xeon 2,1 GHz, 4 núcleos, Chromium do P
 | Treinador em execuções novas | 97,3% de causas certas, 88,7% de cobertura, nenhum alarme falso em 100 | dizer "não sei" sem evidência |
 | FPS no PC do dono, 1920 × 911, Pátio seco (2026-12-26) | WebGPU alto: 60, 1% low 59,2. Médio: 60 e 58. Baixo: 60 e 58,7. WebGL alto: 60 e 58,5 | 60, com 1% low acima de 45 |
 
-O FPS foi medido pelo dono numa RTX 4070 SUPER, Chrome 159, Windows, 9 s por configuração. O limite de 60 vem da tela: a placa gasta de 4,3 a 7,1 ms por quadro. Não vale para outra placa, nem foi medido no Farol molhado, a cena mais pesada.
+O FPS foi medido pelo dono numa RTX 4070 SUPER, Chrome 159, Windows, 9 s por configuração. O limite de 60 vem da tela: a placa gasta de 4,3 a 7,1 ms por quadro. Não vale para outra placa, e o Farol molhado, a cena mais pesada, foi medido depois.
 
 O treinador foi medido com pilotos automáticos, em roteiros parecidos com os da calibração. Não prova acerto com gente jogando.
 
@@ -45,12 +45,12 @@ O treinador foi medido com pilotos automáticos, em roteiros parecidos com os da
 | Tipos, lint, build e testes, sem erro no console | Passa | `npm run check`, `npm run e2e` |
 | Teclado e teclas trocáveis | Passa | `e2e/journey.spec.ts` |
 | Gamepad | Passa com controle simulado; **falta um real** | `e2e/journey.spec.ts` |
-| 60 FPS em 1080p | **Não medido** | exige o PC do dono |
+| 60 FPS em 1080p | Passa no PC do dono, no Pátio seco e no Farol molhado | medido em 2026-12-26; números em [VISUAL_SPEC.md](VISUAL_SPEC.md), VIS-00 |
 | Nota 7 ou mais | **Só o dono** | playtest |
 
 ## Problemas conhecidos
 **Precisam do seu teste**
-- FPS no Farol molhado, em tela cheia, e no iPhone. O Pátio seco no PC já cumpriu a meta.
+- FPS no iPhone. No PC, Pátio seco e Farol molhado cumpriram a meta.
 - Controle real. A vibração e o menu pelo controle passam com um controle simulado; a força de cada efeito foi escolhida no papel, sem sentir na mão. O navegador não dá acesso à resistência dos gatilhos do DualSense. No Firefox o controle não vibra. Dar nome a um ajuste e escolher arquivo ainda pedem teclado e mouse.
 - **Lição 7.** O piloto automático conclui, mas ele foi ajustado por busca e só passa em condições exatas. Não sei se uma pessoa consegue; se não der, afrouxo o critério.
 - Lição 5 (Oito): com reação de 0,2 s, o piloto não concluiu em 150 s. Pode estar difícil. Medido antes de os cones passarem de 30 para 46 m entre si; não repeti a medida.

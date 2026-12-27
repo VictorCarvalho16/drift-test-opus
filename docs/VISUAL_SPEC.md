@@ -104,11 +104,17 @@ Alta · PJ-13 · sem dependências
 - [x] RF-03 · A página de desenvolvimento abre as cenas A a D por nome, com o clima certo na física e com fumaça, mar e facho em instante fixo.
 - [x] RF-04 · Chaves independentes nessa página para bloom, halos, sombra, reflexo e partículas. Não vão para o menu do jogo.
 - [x] RF-05 · Tempo de cada etapa da troca de clima, junto com o lote 1 do PJ-13.
-- [ ] RF-06 · Um percurso repetível para a cena C. O piloto da lição 7 (`RoutePilot`) já liga curvas no Farol seco; no molhado é [H]. O piloto simples da página não serve: na minha tentativa, bateu.
+- [x] RF-06 · Um percurso repetível para a cena C. Usa o piloto da lição 7 (`RoutePilot`), com valores achados por busca na simulação.
 
 **Entregue.** O medidor faz três medidas seguidas por configuração, lê a GPU em 1 de cada 3 quadros e termina no Farol molhado. Em `/dev/world.html?fixo`, `__mundo.scene('A')` abre a cena e `__mundo.only({ bloom: false })` desliga um efeito; a mesma cena capturada duas vezes saiu idêntica. O tempo de cada etapa da troca sai no console.
 
-**Falta.** O RF-06 está em parte: o medidor dá a volta no molhado sem bater, mas a uns 30 km/h, sem drift. As medidas de GPU dependem do PC do dono.
+**Entregue depois (RF-06).** `__mundo.route()`, em `/dev/world.html?clima=molhado`, faz o Cotovelo do Farol em drift, sem bater e sempre igual (`tests/visual.test.ts`). `__mundo.route(200)` para no ponto pedido. Quadros em [vis00-percurso-molhado.jpg](evidence/vis00-percurso-molhado.jpg). O medidor do jogo continua a uns 30 km/h, sem drift.
+
+**Medido no PC do dono em 2026-12-26.** RTX 4070 SUPER, Chrome 159, 1920 × 1080, Alto em WebGPU, 27 s por configuração. O dono não informou a versão do jogo.
+- Pátio seco: 60 FPS, 1% low 59,2; GPU 2,56 ms de mediana e 5,64 de p95.
+- Farol molhado: 60 FPS, 1% low 55,8; GPU 3,67 ms e 7,14 de p95, dentro da meta de 12 ms.
+- As três repetições do Farol molhado foram de 3,41 a 3,87 ms: 13% de diferença, acima dos 5% do aceite. Diferença menor que essa entre versões não prova nada.
+- O medidor passou a incluir o Farol seco, onde a sombra mais pesa.
 
 **Metas de custo**
 
@@ -166,8 +172,8 @@ Alta · PJ-11 e PJ-15 · depende da VIS-01
 **Requisitos**
 - [x] RF-01 · Úmido e poça claramente diferentes: mais borrado e fraco no úmido, nítido só na poça. Ajustar primeiro os números atuais.
 - [x] RF-02 · Uma máscara larga de umidade, separada da máscara de poças, para o asfalto não brilhar por igual.
-- [ ] RF-03 · Pilotar em uma quadra, de 280 a 320 m, e só então levar à volta inteira.
-- [ ] RF-04 · Juntas, reparos e borracha em escalas diferentes. Conferir primeiro o que falta; pode ser só contraste.
+- [x] RF-03 · Pilotar em uma quadra, de 280 a 320 m, e só então levar à volta inteira.
+- [x] RF-04 · Juntas, reparos e borracha em escalas diferentes. Conferir primeiro o que falta; pode ser só contraste.
 - [x] RF-05 · No Baixo, sem espelho, a diferença aparece pelo brilho e pela cor.
 - [x] RNF-01 · Sem textura baixada e sem passagem nova. Texturas reais continuam no TODO-E11.
 
@@ -180,7 +186,9 @@ Alta · PJ-11 e PJ-15 · depende da VIS-01
 - Máscara larga de umidade: onde ela é baixa, o asfalto fica quase seco e fosco.
 - No Baixo, a poça se separa pelo brilho e pela cor.
 
-**Falta.** RF-03: os números foram ajustados olhando a cena D (280 m) e valem para a volta inteira; só B, C e D foram conferidas. RF-04: juntas, reparos e borracha não mudaram. Aceite em replay e o aviso sobre a aderência dependem do dono.
+**Entregue depois.** RF-03: 18 pontos da volta conferidos em captura no molhado, sem ajuste novo. RF-04: faltavam as escalas fina e média; entraram trincas seladas com piche, em trechos soltos, e juntas a cada 14 m.
+
+**Falta.** O aceite em replay depende do dono.
 
 ---
 
@@ -208,7 +216,7 @@ Alta · PJ-04 e PJ-14 · parte A depende da VIS-00; parte B, da VIS-01
 - [x] RF-04 · Conferir cada pneu parado, freando e em drift, e separar erro de geometria de erro de sombra.
 - [x] RF-05 · Se a sombra das rodas descolar, fazer as rodas da silhueta seguirem as de verdade.
 - [x] RF-06 · Reduzir o retângulo escuro no seco, para não somar com a sombra no mesmo ponto. À noite ele continua: os postes não projetam sombra.
-- [ ] RF-07 · Penumbra mais suave longe do carro, sem perder a borda perto dos pneus.
+- [x] RF-07 · Penumbra mais suave longe do carro, sem perder a borda perto dos pneus.
 - [x] RF-08 · Junção de fachada com calçada: escurecimento no próprio material, sem passagem nova. Oclusão de tela (`GTAONode` ou `SSAONode`) só se sobrar falha visível.
 - [ ] RNF-01 · Parte A: até 0,5 ms a mais de GPU na mediana [H]. O mapa já é desenhado hoje; muda só a leitura.
 
@@ -220,7 +228,9 @@ Alta · PJ-04 e PJ-14 · parte A depende da VIS-00; parte B, da VIS-01
 - No seco, o escuro debaixo do carro cai para 75% da força. Menos que isso, o carro flutua na rua sombreada.
 - A calçada escurece junto às fachadas. A base das fachadas já escurecia.
 
-**Falta.** RF-07, a penumbra que cresce com a distância: pede mais leituras da sombra por pixel, então espera a medição no PC do dono (RNF-01). O tremor a 30 km/h foi testado só pela conta, não em vídeo.
+**Entregue depois (RF-07).** Só no Alto, no lugar do filtro padrão: a borda é firme junto ao pneu e abre até 9 texels (cerca de 18 cm) quando a sombra vem de longe. Antes e depois em [vis03b-penumbra.jpg](evidence/vis03b-penumbra.jpg). São 27 leituras do mapa por pixel, contra 5.
+
+**Falta.** Medir o custo da penumbra no PC do dono, no Farol seco. O tremor a 30 km/h foi testado só pela conta, não em vídeo.
 
 ---
 
@@ -231,30 +241,36 @@ Alta · PJ-09, PJ-11 e PJ-13 · depende da VIS-02
 
 **Estado atual**
 - O espelho desenha céu, carro, prédios da rua, barreiras, postes, placas, letreiros e o farol. Os prédios do fundo não entram; palmeiras, só no Alto.
-- O spray usa velocidade e deslizamento por roda. No molhado, só rolar já levanta borrifo ([effects.ts:74](../src/render/effects.ts)). Não usa a carga da roda.
+- O spray usa velocidade e deslizamento por roda. No molhado, só rolar já levanta borrifo ([effects.ts:74](../src/render/effects.ts)). Já usa a carga da roda, desde o lote 3.
 - A partícula vai sumindo de 5 a 1,2 m da câmera, que fica 5,4 m atrás do carro.
 
 **Requisitos, reflexo**
-- [ ] RF-01 · Medir primeiro o que a VIS-02 já resolveu. Se bastar, esta parte termina aqui.
+- [x] RF-01 · Medir primeiro o que a VIS-02 já resolveu. Se bastar, esta parte termina aqui.
 - [ ] RF-02 · Se o reflexo tremer ou cortar ao girar a câmera, ajustar tremor, borrão e resolução, nesta ordem. Não trocar de técnica sem artefato registrado em replay.
 - [ ] RF-03 · Se passar da meta, reduzir a resolução do espelho e depois a lista de objetos refletidos.
 
 **Requisitos, partículas** (entram como tarefa do PJ-09, em commits separados)
-- [ ] RF-04 · Spray mais baixo, alongado e curto que a fumaça, na direção em que a roda joga a água.
-- [ ] RF-05 · Quantidade conforme velocidade, deslizamento e carga da roda.
-- [ ] RF-06 · Limitar a densidade entre a câmera e a traseira.
-- [ ] RNF-01 · Número de partículas igual ou menor que hoje: 700 / 450 / 220.
+- [x] RF-04 · Spray mais baixo, alongado e curto que a fumaça, na direção em que a roda joga a água.
+- [x] RF-05 · Quantidade conforme velocidade, deslizamento e carga da roda.
+- [x] RF-06 · Limitar a densidade entre a câmera e a traseira.
+- [x] RNF-01 · Número de partículas igual ou menor que hoje: 700 / 450 / 220.
 
 **Aceite.** Em B e C, as lanternas são identificáveis em toda a passagem, o reflexo não some de repente e a saída da curva fica visível. Mediana e p95 com reflexo, com partículas e com os dois.
+
+**Entregue.** Antes e depois em [vis04-borrifo.jpg](evidence/vis04-borrifo.jpg): reta a 80 km/h e drift no molhado.
+- Reflexo: sem corte nem sumiço nas seis poses conferidas. O que a VIS-02 fez bastou; RF-02 e RF-03 não foram necessários.
+- Borrifo: metade da altura, vida mais curta e jogado com mais força para trás. As lanternas aparecem em todas as poses. Mesmo número de partículas.
+
+**Falta.** Ver em replay, na velocidade normal: as poses são imagens paradas. Medir reflexo e partículas em separado.
 
 ---
 
 ## Marco da primeira entrega
 O dono aprova a mesma curva, o Cotovelo do Farol, no seco e no molhado, em imagens paradas e em replay na velocidade normal.
 
-- [ ] VIS-01 a VIS-04 com o aceite cumprido e as evidências em `docs/evidence/`.
-- [ ] Farol molhado dentro da meta da VIS-00 no PC do dono.
-- [ ] `npm run check` e `npm run e2e` passam.
+- [ ] VIS-01 a VIS-04 com o aceite cumprido. As evidências estão em `docs/evidence/`; falta o dono ver em movimento.
+- [x] Farol molhado dentro da meta da VIS-00 no PC do dono (2026-12-26, antes da penumbra suave).
+- [x] `npm run check` e `npm run e2e` passam.
 
 Se passar da meta: reduzir primeiro a resolução e o alcance dos efeitos, medir de novo e só então cortar efeito.
 
@@ -265,22 +281,30 @@ Média · PJ-14 e PJ-15 · depende do marco
 
 **Estado atual.** A névoa por distância já existe, com cor que muda na direção do sol. O facho do farol já é uma malha translúcida.
 
-- [ ] RF-01 · Comparar a névoa atual com uma ou duas variações de alcance e cor, por clima.
-- [ ] RF-02 · Conferir a silhueta do farol, as quadras distantes e as placas próximas.
-- [ ] RF-03 · Volumetria só com objetivo definido, como facho sob poste. Testar antes a mesma malha translúcida do farol.
+- [x] RF-01 · Comparar a névoa atual com uma ou duas variações de alcance e cor, por clima. A cor não mudou.
+- [x] RF-02 · Conferir a silhueta do farol, as quadras distantes e as placas próximas.
+- [x] RF-03 · Volumetria só com objetivo definido, como facho sob poste. Não foi feita: a névoa por distância já separa os planos, e não há objetivo que a justifique.
 
 **Aceite.** O farol é reconhecível do mesmo ponto que hoje e as setas são lidas tão cedo quanto antes. Se a diferença não aparece em movimento, fica a opção mais barata.
+
+**Entregue.** Três alcances por clima em [vis05-nevoa-seco.jpg](evidence/vis05-nevoa-seco.jpg) e [vis05-nevoa-molhado.jpg](evidence/vis05-nevoa-molhado.jpg). Ficou o do meio: de 80 a 900 m no seco (antes, 140 a 1500) e de 30 a 500 m no molhado (antes, 45 a 900). Os prédios do fundo recuam; o farol e as setas continuam legíveis. O mais denso apagava as listras do farol no seco. Custo zero: só mudam números.
 
 ---
 
 ## VIS-06. Experimentos opcionais
 Baixa · PJ-03 e PJ-17 · depende do marco
 
-- [ ] RF-01 · Desfoque leve de movimento **só no replay**, desligado por padrão, com chave em Opções. Bloqueado em "Menos movimento", como manda a [direção de arte](ART_DIRECTION.md), 5.
-- [ ] RF-02 · Sem rastro depois de corte de câmera, pausa, busca no replay ou reinício.
+- [x] RF-01 · Desfoque leve de movimento **só no replay**, desligado por padrão, com chave em Opções. Bloqueado em "Menos movimento", como manda a [direção de arte](ART_DIRECTION.md), 5.
+- [x] RF-02 · Sem rastro depois de corte de câmera, pausa, busca no replay ou reinício.
 - [ ] RF-03 · Material fino com luz pelo verso só se o PJ-17, hoje no [backlog](BACKLOG.md), trouxer bandeirolas. Espalhamento completo fica fora.
 
-**Custo a saber antes.** O desfoque exige gerar vetores de velocidade na passagem principal; partículas e peças repetidas podem sair erradas [H]. Medir antes de polir.
+**Entregue.** [vis06-desfoque.jpg](evidence/vis06-desfoque.jpg): sem e com, a uns 80 km/h.
+- Calcula o movimento pela profundidade, sem vetores de velocidade: o cenário é parado e o carro é um corpo rígido. Fora do replay não custa nada.
+- Exposição de 1/120 s em qualquer taxa de quadros. Em pausa, busca, reinício e troca de câmera, o quadro sai nítido (`tests/visual.test.ts`).
+- Não entra na comparação A/B: ali os dois carros precisam ficar nítidos.
+- Limites: fumaça borra junto com o que está atrás dela; as rodas não borram pela rotação.
+
+**Falta.** Medir o custo no replay, no PC do dono.
 
 **Aceite.** Cada experimento é aprovado sozinho: traseira legível, sem rastros, dentro da meta.
 
@@ -299,8 +323,8 @@ Baixa · PJ-03 e PJ-17 · depende do marco
 - [x] Aprovar esta spec e a nova ordem, com a sombra antes da luz. Aprovado em 2026-12-26.
 - [ ] Confirmar se as cenas A a D são os trechos da gravação.
 - [ ] Aceitar ou trocar as metas de custo e dizer se o iPhone fica em 60 ou 30 FPS.
-- [ ] Decidir a altura do sol: 13,8°, como está, ou de 8 a 12°, como na direção de arte.
-- [ ] Decidir o que fazer com a poça que não muda a aderência.
+- [x] Decidir a altura do sol. Fica em 13,8° (decisão 079).
+- [x] Decidir o que fazer com a poça que não muda a aderência. A tela de simplificações avisa (decisão 087).
 
 ## 7. Como usar
 Implementar uma spec por vez, em branch própria. Antes de começar, reler o código citado, porque as linhas mudam, e atualizar o "Estado atual" aqui. Fazer a menor mudança que cumpra o aceite. Ao terminar, marcar os requisitos, juntar as evidências e registrar em [DECISIONS.md](DECISIONS.md) o que foi escolhido e descartado.

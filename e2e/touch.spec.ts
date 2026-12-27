@@ -115,12 +115,20 @@ test('celular de qualquer tamanho: os botões não cobrem uns aos outros nem o p
     localStorage.setItem(
       'porto-jacui.v1',
       JSON.stringify({
-        options: { quality: 'baixo', backend: 'webgl', volume: 0.6, calm: false, hudScale: 100 },
+        options: {
+          quality: 'baixo',
+          backend: 'webgl',
+          volume: 0.6,
+          calm: false,
+          hudScale: 100,
+          showFps: true,
+        },
       }),
     ),
   );
   await page.goto('/?w=160&h=90&sempausa');
   await page.getByRole('button', { name: 'Entendi, vamos dirigir' }).tap({ timeout: 60_000 });
+  await expect(page.locator('.hud-fps')).toHaveText(/FPS/);
   for (const [width, height] of [
     [320, 568],
     [360, 640],
@@ -141,6 +149,10 @@ test('celular de qualquer tamanho: os botões não cobrem uns aos outros nem o p
           return { name, l: r.left, t: r.top, r: r.right, b: r.bottom };
         }),
       );
+    expect(
+      await page.locator('.speed-foot').evaluate((e) => e.scrollWidth - e.clientWidth),
+      `${width}×${height}: giro e FPS`,
+    ).toBeLessThanOrEqual(0);
     expect(boxes.length).toBeGreaterThan(10);
     const over = boxes.flatMap((a, i) =>
       boxes

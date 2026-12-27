@@ -1,9 +1,9 @@
 # Plano
 
-Atualizado em 2026-12-26. Leia isto primeiro ao retomar o trabalho em outra sessão.
+Atualizado em 2026-12-27. Leia isto primeiro ao retomar o trabalho em outra sessão.
 
 ## Situação
-**Fase 3 em andamento: lotes 1 e 2 da tarefa 3.1 feitos.** Gate 3 aprovado pelo dono em 2026-12-26; medições e problemas conhecidos em [GATE3.md](GATE3.md). Gate 1 e Gate 2 aprovados em 2026-12-25.
+**Fase 3: tudo o que não depende do dono está feito. Falta ele testar o lote 3 e a parte visual.** Gate 3 aprovado pelo dono em 2026-12-26; medições e problemas conhecidos em [GATE3.md](GATE3.md). Gate 1 e Gate 2 aprovados em 2026-12-25.
 
 | Fase | Estado |
 |---|---|
@@ -12,8 +12,8 @@ Atualizado em 2026-12-26. Leia isto primeiro ao retomar o trabalho em outra sess
 | 1. Fatia vertical | Concluída; no iPhone do dono abriu, rodou bem e o drift saiu com ajudas |
 | GATE 2: dono joga | Aprovado em 2026-12-25, com ajustes de som |
 | 2. Frentes paralelas | Concluída em 2026-12-25 |
-| GATE 3: playtest completo | **Aguardando o dono** |
-| 3. Acabamento | Em andamento |
+| GATE 3: playtest completo | Aprovado em 2026-12-26 |
+| 3. Acabamento | Implementada; **aguardando o teste do dono** |
 
 ## Gate 2: o que testar
 Comandos em `README.md`. Se dirigir não estiver bom, corrigir antes da Fase 2.
@@ -54,7 +54,7 @@ Ordem de integração: A1, A4, A2, A5, A3 (decisão 044; antes era A1, A2, A5, A
 | # | Tarefa | Depende de |
 |---|---|---|
 | 3.1 | Corrigir o que vier do playtest. É a maior parte da fase. Requisitos do primeiro relatório em [FEEDBACK.md](FEEDBACK.md) | Aprovação do dono e o que mais vier do [roteiro do vídeo](VIDEO_SCRIPT.md) |
-| 3.2 | Ajustar o desempenho: 60 FPS em 1080p, com 1% low acima de 45 | Pátio seco no PC do dono já cumpre: 60 e 58 ou mais. Falta o Farol molhado e o iPhone |
+| 3.2 | Ajustar o desempenho: 60 FPS em 1080p, com 1% low acima de 45 | Pátio seco e Farol molhado cumpriram no PC do dono em 2026-12-26. Falta repetir com a sombra suave e o cenário novo, e medir no iPhone |
 | 3.3 | Finalizar o README e a versão final | 3.1 e 3.2 |
 
 **Ordem proposta para a 3.1**, com requisitos e critérios em [FEEDBACK.md](FEEDBACK.md):
@@ -63,9 +63,9 @@ Ordem de integração: A1, A4, A2, A5, A3 (decisão 044; antes era A1, A2, A5, A
 |---|---|---|
 | 1. Correções rápidas | Marcha no molhado (PJ-01), perfis do painel (PJ-02), treinador com meta (PJ-05), barra de carregamento (PJ-13), raspão na nota (PJ-07) | Feito e testado pelo dono |
 | 2. Sensação e leitura | Câmera (PJ-03), transferência de peso (PJ-04), transições (PJ-06), referências na curva (PJ-12), nota por curva (PJ-07) | Feito e testado pelo dono |
-| 3. Acabamento | Sons (PJ-08), fumaça (PJ-09), contatos (PJ-10), asfalto (PJ-11), fachadas e setores (PJ-14 e PJ-15), tempo de carregamento (PJ-13) | Feitos PJ-08, 09 e 10; o resto espera a medição ou a spec visual; fachadas e setores dependem da 3.2 |
+| 3. Acabamento | Sons (PJ-08), fumaça (PJ-09), contatos (PJ-10), asfalto (PJ-11), fachadas e setores (PJ-14 e PJ-15), tempo de carregamento (PJ-13) | Feito; falta o teste do dono |
 
-**Parte visual dos lotes 2 e 3:** especificação e ordem em [VISUAL_SPEC.md](VISUAL_SPEC.md), aprovada em 2026-12-26. Feitas: VIS-00, VIS-03 A, VIS-01, VIS-02 e VIS-03 B (com pendências na especificação).
+**Parte visual dos lotes 2 e 3:** especificação e ordem em [VISUAL_SPEC.md](VISUAL_SPEC.md), aprovada em 2026-12-26. Feitas: VIS-00 a VIS-06. O que falta em cada uma está na especificação.
 
 Publicar não faz parte da fase: exige autorização do dono.
 
@@ -98,7 +98,7 @@ Ideias fora da versão 1 ficam em [BACKLOG.md](BACKLOG.md).
 - [x] TODO-E2: entardecer seco feito no pátio. Falta a avaliação do dono.
 - [ ] TODO-E3: abrir as fontes técnicas de setup e de equilíbrio de drift. A rede bloqueou a maioria.
 - [ ] TODO-E4: calibrar valores marcados [H] em `PHYSICS_SPEC.md`, principalmente atrito por composto, molhado, pressão e LSD.
-- [ ] TODO-E5: conferir direções e inversões dos testes causais no simulador real.
+- [x] TODO-E5: direções e inversões conferidas no simulador real, todo parâmetro com teste (`tests/causal.test.ts`, `tests/causal-setup.test.ts`).
 - [x] TODO-E6: carro ajustado à física: bitola de 1,62 m e entre-eixos de 2,66 m.
 - [ ] TODO-E7: nomes no INPI, só se for publicar.
 - [ ] TODO-E8: rever assets NC, só se for publicar.

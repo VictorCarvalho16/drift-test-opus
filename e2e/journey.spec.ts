@@ -263,6 +263,16 @@ test('o treinador leva ao instante do replay e mostra os números', async ({ pag
   expect((await game(page, (g) => g.replay()))!.time).toBeCloseTo(3, 1);
   // O gráfico anda junto com o cursor
   await expect(page.locator('.plot-hair').first()).toBeVisible();
+  // Com o desfoque ligado, o replay toca, troca de câmera e volta sem erro
+  await tab(page, 'Opções');
+  const blur = page.getByRole('checkbox', { name: /Desfoque de movimento no replay/ });
+  await expect(blur).not.toBeChecked();
+  await blur.check();
+  await tab(page, 'Replay');
+  await page.getByRole('button', { name: 'Tocar' }).click();
+  await expect.poll(() => game(page, (g) => g.replay()?.time ?? 0)).toBeGreaterThan(0.3);
+  await page.getByRole('button', { name: /^Câmera/ }).click();
+  await page.getByRole('button', { name: 'Pausar' }).click();
   await page.getByRole('button', { name: 'Dirigir' }).click();
   expect(await game(page, (g) => g.replay())).toBeNull();
   await healthy(page, problems);

@@ -5,6 +5,7 @@ import type {
   AssistPreset,
   Backend,
   CoachMessage,
+  DetailChoice,
   Comparison,
   LessonDef,
   LessonView,
@@ -21,20 +22,29 @@ export type Tab = 'modos' | 'ajustes' | 'replay' | 'comparar' | 'ajudas' | 'opco
 export type LabLevel = 'basico' | 'avancado' | 'salvos';
 /** Quanto o painel mostra: só o básico, o básico com ângulo e objetivo, ou tudo. */
 export type HudProfile = 'imersivo' | 'padrao' | 'telemetria';
+/** Bloco com volante, pedais e freio de mão: segue o perfil, ou vale em todos. */
+export type InputPanel = 'perfil' | 'sempre' | 'nunca';
 export interface Options {
   quality: Quality;
+  smoke: DetailChoice;
+  shadow: DetailChoice;
   backend: Backend;
   volume: number;
   /** Menos movimento de câmera. */
   calm: boolean;
   hudScale: number;
   hudProfile: HudProfile;
+  inputPanel: InputPanel;
+  /** Quadros por segundo no painel. */
+  showFps: boolean;
   /** Câmera que antecipa a curva, de 0 a 1. */
   lookAhead: number;
   /** Inclinação da carroceria ampliada na tela. */
   lean: boolean;
   /** Empurrão da câmera nas batidas. */
   impact: boolean;
+  /** Desfoque de movimento no replay. */
+  motionBlur: boolean;
   /** Desenhos parados e telas sem transição. */
   still: boolean;
   /** Avisos do painel sem troca rápida de cor. */

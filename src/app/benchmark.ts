@@ -1,13 +1,21 @@
 import type { RouteLine } from '../modes';
-import { radToDeg, type Backend, type CarSnapshot, type Quality, type RawControls } from '../contracts';
+import {
+  radToDeg,
+  type Backend,
+  type CarSnapshot,
+  type Quality,
+  type RawControls,
+  type Weather,
+} from '../contracts';
 
-/** O terceiro campo marca a cena mais pesada, o Farol Velho molhado; sem ele, o Pátio seco. */
-export const BENCH_STEPS: [Backend, Quality, 'farol'?][] = [
+/** O terceiro campo leva a medida ao Farol Velho, naquele clima; sem ele, é o Pátio seco. */
+export const BENCH_STEPS: [Backend, Quality, Weather?][] = [
   ['webgpu', 'alto'],
   ['webgpu', 'medio'],
   ['webgpu', 'baixo'],
   ['webgl', 'alto'],
-  ['webgpu', 'alto', 'farol'],
+  ['webgpu', 'alto', 'seco'],
+  ['webgpu', 'alto', 'molhado'],
 ];
 const KEY = 'porto-jacui.bench';
 const WARMUP = 5;
@@ -51,6 +59,28 @@ export function frameStats(ms: number[]): { avg: number; low: number } {
   const sum = ms.reduce((a, b) => a + b, 0);
   const worst = [...ms].sort((a, b) => b - a).slice(0, Math.max(1, Math.ceil(ms.length / 100)));
   return { avg: (1000 * ms.length) / sum, low: (1000 * worst.length) / worst.reduce((a, b) => a + b, 0) };
+}
+
+/** Contador do painel: últimos 5 segundos, com texto novo duas vezes por segundo. */
+export class FpsMeter {
+  private readonly ms: number[] = [];
+  private total = 0;
+  private wait = 0;
+
+  clear(): void {
+    this.ms.length = this.total = this.wait = 0;
+  }
+  /** Texto para mostrar, ou nulo se ainda não é hora de trocar. */
+  frame(ms: number): string | null {
+    this.ms.push(ms);
+    this.total += ms;
+    while (this.total > 5000 && this.ms.length > 1) this.total -= this.ms.shift()!;
+    this.wait += ms;
+    if (this.wait < 500) return null;
+    this.wait = 0;
+    const { avg, low } = frameStats(this.ms);
+    return `${Math.round(avg)} FPS ↓${Math.round(low)}`;
+  }
 }
 
 function gpuName(): string {
@@ -122,7 +152,7 @@ export class Benchmark {
     problems: string[];
     stats: { width: number; height: number; drawCalls: number; triangles: number };
   }): void {
-    const [backend, quality] = BENCH_STEPS[this.step];
+    const [backend, quality, farol] = BENCH_STEPS[this.step];
     const { avg, low } = frameStats(this.frames);
     const problems = [...view.problems];
     if (view.backend !== backend) problems.push(`O navegador não abriu em ${backend}.`);
@@ -132,7 +162,7 @@ export class Benchmark {
     const r: BenchResult = {
       valido: problems.length === 0,
       problemas: problems,
-      pedido: `${backend} ${quality}${BENCH_STEPS[this.step][2] ? ' farol molhado' : ''}`,
+      pedido: `${backend} ${quality}${farol ? ` farol ${farol}` : ''}`,
       backend: view.backend,
       resolucao: `${stats.width}x${stats.height}`,
       segundos: MEASURE * RUNS * this.scale,

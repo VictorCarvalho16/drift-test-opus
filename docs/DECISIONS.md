@@ -81,7 +81,7 @@ Formato: decisão, motivo, alternativas. Mudança de contrato também entra aqui
 | 075 | Empurrão de câmera nas batidas existe e vem desligado | Direção de arte, seção 5 | Ligado de fábrica | Em vigor |
 | 076 | O pneu canta mais forte por 0,35 s quando um eixo começa a escorregar | Marcar o começo da perda de aderência | Outra gravação | Em vigor; falta o dono ouvir |
 | 077 | Rua, calçada e terra do Farol recebem sombra, com teste que confere todo piso | Era defeito: o carro parecia flutuar no circuito | Só reforçar o retângulo escuro | Em vigor; falta o dono ver |
-| 078 | O medidor faz três medidas por configuração, com p95, e leva cerca de 3 minutos | A diferença entre as três mostra a margem de erro | Uma medida de 9 s | Em vigor |
+| 078 | O medidor faz três medidas por configuração, com p95, e leva cerca de 4 minutos | A diferença entre as três mostra a margem de erro | Uma medida de 9 s | Em vigor |
 | 079 | O sol fica a 13,8° | Mais baixo, alongaria as sombras e escureceria mais as ruas | 8 a 12°, da direção de arte | Em vigor |
 | 080 | No seco, a rua na sombra é iluminada pelo céu, não pela exposição | Mais exposição estouraria o que está ao sol | Subir a exposição; tirar a sombra | Em vigor |
 | 081 | AgX com saturação 1,18 continua | O ACES tem mais contraste, mas escurece as ruas na sombra | ACES, com e sem saturação | Em vigor |
@@ -89,6 +89,14 @@ Formato: decisão, motivo, alternativas. Mudança de contrato também entra aqui
 | 083 | No molhado, a umidade tem máscara própria, separada das poças | Com uma só, o asfalto comum refletia quase como poça | Só baixar o reflexo | Em vigor |
 | 084 | A sombra das rodas usa as rodas simples do reflexo | Esterçam e sobem com as de verdade, por 4 desenhos | Manter rodas fixas no contorno | Em vigor |
 | 085 | A área da sombra anda em texels inteiros, vista da luz | Um passo fixo em metros faz a borda tremer | Passo de 2 m | Em vigor |
+| 086 | A penumbra cresce com a distância só no Alto | O PC do dono tem folga; Médio e Baixo servem a placas mais fracas | Borda igual em toda parte; nos três presets | Em vigor |
+| 087 | A tela de simplificações diz que as poças são só visuais | Bem visíveis, elas sugerem perda de aderência que o jogo não simula | Mudar a aderência nas poças | Em vigor |
+| 088 | O Farol tem quatro trechos com paleta, luz e marco próprios, definidos pela distância da largada | Quadras vizinhas eram iguais. As divisas caem em retas, e posição e colisão não mudam | Sortear por prédio; refazer a volta | Em vigor; falta o dono ver |
+| 089 | A cena anterior fica guardada na troca de área ou clima, menos no celular | Voltar a ela recompila 14 a 17 materiais, e não 54 a 63. Custa memória de vídeo: duas cenas em vez de uma | Guardar as quatro cenas; não guardar nenhuma | Em vigor; falta medir no PC do dono |
+| 090 | Névoa mais próxima: 80 a 900 m no seco, 30 a 500 m no molhado | Separa os planos sem apagar o farol nem as setas | Alcance mais curto; volumetria | Em vigor |
+| 091 | Desfoque de movimento só no replay da última tentativa, desligado de fábrica | Direção de arte, seção 5. Calculado pela profundidade, sem custo ao dirigir | Vetores de velocidade; ligar ao dirigir | Em vigor |
+| 092 | Comandos na tela (conforme o perfil, sempre, nunca) e FPS são opções à parte do perfil do painel | O dono sentiu falta dos dois. O FPS mostra a média e o 1% low dos últimos 5 s, no bloco de velocidade, que existe em todos os perfis | Um quarto perfil; FPS em bloco próprio (cobria o ângulo no celular) | Em vigor |
+| 093 | Fumaça e sombra têm nível próprio nas Opções; no automático, a fumaça do celular é a baixa | O dono viu a fumaça pesar no celular. O custo é a área pintada em camadas; Média e Baixa usam menos partículas, menores e mais densas, e a Baixa dispensa o ruído | Só baixar a qualidade geral, que também tira nitidez e cenário | Em vigor; falta o dono testar no celular |
 
 ## Suposições em vigor
 Chrome no Windows; dono iniciante em drift; física realista com assistências ligadas; orçamento zero para assets.

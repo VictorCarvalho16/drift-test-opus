@@ -3,7 +3,11 @@ import { pass, saturation, uniform } from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import {
   QUALITY,
+  shadowLevel,
+  smokeLevel,
   type Backend,
+  type Detail,
+  type DetailChoice,
   type CarDims,
   type CarSnapshot,
   type Quality,
@@ -15,10 +19,13 @@ import { CAR_ASSET, CarModel } from './car-model';
 import { ChaseCamera } from './chase-camera';
 import { createLanes, createMarks, SkidMarks, Smoke, Sparks, type Lane } from './effects';
 import { Ghost } from './ghost';
-import { shadowCenter } from './shadow';
+import { MotionBlur } from './motion-blur';
+import { shadowCenter, softShadow } from './shadow';
 
 /** Meio tamanho da área coberta pela sombra do sol (m), vista da luz. */
 const SHADOW = { x: 42, y: 30 };
+/** Lado do mapa de sombra em texels. */
+const SHADOW_MAP: Record<Detail, number> = { alta: 4096, media: 2048, baixa: 1024, desligada: 1 };
 
 export interface ViewOptions {
   canvas: HTMLCanvasElement;
@@ -27,8 +34,14 @@ export interface ViewOptions {
   track: TrackDef;
   /** Padrão: seco. */
   weather?: Weather;
+  /** Fumaça e sombra; sem dizer, seguem a qualidade. */
+  smoke?: DetailChoice;
+  shadow?: DetailChoice;
+  touch?: boolean;
   dims: CarDims;
   frontWeight: number;
+  /** Guarda a cena anterior para a volta ser rápida. Custa memória de vídeo: não usar no celular. */
+  keepLast?: boolean;
   /** Tamanho fixo em pixels, usado só em testes. */
   size?: [number, number];
 }
@@ -42,10 +55,10 @@ export interface EffectSwitches {
   particles: boolean;
 }
 
-/** Tudo o que depende da área e do clima. Trocar um deles descarta e refaz este conjunto. */
+/** Tudo o que depende da área e do clima. O carro e o fantasma passam de uma cena para a outra. */
 class Scene {
   readonly world: World;
-  readonly smoke: Smoke;
+  smoke: Smoke;
   readonly sparks: Sparks;
   readonly marks: SkidMarks;
   private readonly scene = new T.Scene();
@@ -55,6 +68,10 @@ class Scene {
   private readonly sun: T.DirectionalLight;
   private readonly ambient: T.HemisphereLight;
   private readonly vivid = uniform(1);
+  private readonly blur: MotionBlur;
+  /** Saída normal e, depois do primeiro uso, a com desfoque. */
+  private readonly plain: T.Node;
+  private blurred: T.Node | null = null;
   private lanes: T.Mesh | null = null;
   private numbers: T.Group | null = null;
   private readonly night: boolean;
@@ -62,16 +79,19 @@ class Scene {
   constructor(
     private readonly renderer: T.WebGPURenderer,
     quality: Quality,
-    track: TrackDef,
-    weather: Weather,
+    readonly track: TrackDef,
+    readonly weather: Weather,
     private readonly camera: T.PerspectiveCamera,
     private readonly car: CarModel,
     private readonly ghost: Ghost,
+    cgHeight: number,
+    smoke: Detail,
+    shadow: Detail,
   ) {
     const q = QUALITY[quality];
     const wet = weather === 'molhado';
     this.night = wet;
-    this.world = new World({ renderer, camera, track, weather, quality });
+    this.world = new World({ renderer, camera, track, weather, quality, shadow: shadow !== 'desligada' });
     const { atmosphere } = this.world;
     const { scene } = this;
     scene.environment = this.world.environment.texture;
@@ -80,9 +100,9 @@ class Scene {
     renderer.toneMappingExposure = atmosphere.exposure;
 
     this.sun = new T.DirectionalLight(atmosphere.lightColor, atmosphere.lightPower);
-    this.sun.castShadow = true;
+    this.sun.castShadow = shadow !== 'desligada';
     const sh = this.sun.shadow;
-    sh.mapSize.setScalar(q.shadowMap);
+    sh.mapSize.setScalar(SHADOW_MAP[shadow]);
     Object.assign(sh.camera, {
       left: -SHADOW.x,
       right: SHADOW.x,
@@ -94,6 +114,7 @@ class Scene {
     sh.bias = -0.0004;
     sh.normalBias = 0.03;
     sh.camera.layers.set(LAYER.shadow);
+    if (shadow === 'alta') sh.filterNode = softShadow(259, SHADOW_MAP.alta);
     // Uma sombra por quadro, dividida entre a imagem e o reflexo
     sh.autoUpdate = false;
     const ambient = (this.ambient = new T.HemisphereLight(
@@ -104,20 +125,45 @@ class Scene {
     for (const l of [this.sun, ambient]) l.layers.enable(LAYER.reflection);
     scene.add(this.sun, this.sun.target, ambient);
 
-    this.smoke = new Smoke(q.smoke, wet);
+    this.smoke = new Smoke(smoke, wet);
     this.sparks = new Sparks(track.solids);
     this.marks = new SkidMarks(wet);
-    scene.add(this.world.root, car.root, ghost.root, this.marks.mesh, this.smoke.mesh, this.sparks.mesh);
-    car.setScene([this.sun, ambient], this.world.bulbs);
+    scene.add(this.world.root, this.marks.mesh, this.smoke.mesh, this.sparks.mesh);
+    this.enter();
 
     this.image = pass(scene, camera);
-    const color = this.image.getTextureNode('output');
-    this.glow = q.bloom ? bloom(color, atmosphere.bloom, 0.6, 1) : null;
+    this.glow = q.bloom ? bloom(this.image.getTextureNode('output'), atmosphere.bloom, 0.6, 1) : null;
+    this.blur = new MotionBlur(cgHeight);
     this.pipeline = new T.RenderPipeline(renderer);
-    this.pipeline.outputNode = saturation(this.glow ? color.add(this.glow) : color, this.vivid);
-    this.light(atmosphere);
+    this.pipeline.outputNode = this.plain = this.finish(this.image.getTextureNode('output'));
     // Com bloom, a lâmpada já brilha: o halo por cima somaria. No reflexo, que não tem bloom, ele fica
     if (this.glow) scene.traverse((o) => o.name === 'halo' && o.layers.disable(LAYER.main));
+  }
+
+  /** Põe o carro, o fantasma e a luz nesta cena: ao criar e ao voltar para ela. */
+  enter(): void {
+    this.scene.add(this.car.root, this.ghost.root);
+    this.car.setScene([this.sun, this.ambient], this.world.bulbs);
+    this.light(this.world.atmosphere);
+  }
+
+  /** Troca o nível da fumaça sem refazer a cena. */
+  puff(level: Detail): void {
+    if (this.smoke.level === level) return;
+    this.smoke.mesh.removeFromParent();
+    this.smoke.dispose();
+    this.smoke = new Smoke(level, this.night);
+    this.scene.add(this.smoke.mesh);
+  }
+
+  /** Tira o que é emprestado e o que a direção deixou, e mantém o resto pronto para a volta. */
+  leave(): void {
+    this.paint([]);
+    this.marks.clear();
+    this.smoke.clear();
+    this.sparks.clear();
+    this.car.root.removeFromParent();
+    this.ghost.root.removeFromParent();
   }
 
   paint(lanes: readonly Lane[], marks: Parameters<typeof createMarks>[0] = []): void {
@@ -163,11 +209,30 @@ class Scene {
     });
     this.sun.shadow.intensity = on.shadow ? 1 : 0;
     this.world.mirror(this.camera, on.reflection);
-    this.smoke.mesh.visible = this.sparks.mesh.visible = on.particles;
+    this.sparks.mesh.visible = on.particles;
+    this.smoke.mesh.visible = on.particles && this.smoke.level !== 'desligada';
   }
 
   compile(): Promise<unknown> {
-    return this.renderer.compileAsync(this.scene, this.camera);
+    return this.image.compileAsync(this.renderer);
+  }
+
+  private finish(color: T.Node<'vec4'>): T.Node {
+    return saturation(this.glow ? color.add(this.glow) : color, this.vivid);
+  }
+
+  /** Troca entre a imagem normal e a com desfoque. Sem ele, o custo é zero. */
+  smear(on: boolean, dt: number, cut: boolean): void {
+    if (on) this.blur.frame(this.camera, this.car.root, dt, cut);
+    const { image } = this;
+    if (on)
+      this.blurred ??= this.finish(
+        this.blur.apply(image.getTextureNode('output'), image.getTextureNode('depth')),
+      );
+    const node = on ? this.blurred! : this.plain;
+    if (this.pipeline.outputNode === node) return;
+    this.pipeline.outputNode = node;
+    this.pipeline.needsUpdate = true;
   }
 
   render(heading: number): void {
@@ -177,17 +242,11 @@ class Scene {
     const { light } = this.world.atmosphere;
     shadowCenter(target.position.set(p.x, 0, p.z), light, SHADOW, this.sun.shadow.mapSize.x);
     this.sun.position.copy(light).multiplyScalar(120).add(target.position);
-    this.sun.shadow.needsUpdate = true;
+    this.sun.shadow.needsUpdate = this.sun.castShadow;
     this.pipeline.render();
   }
 
   dispose(): void {
-    this.paint([]);
-    this.car.root.removeFromParent();
-    this.ghost.root.removeFromParent();
-    // Os materiais dos dois continuam valendo; só a parte ligada a esta cena é solta
-    this.car.release();
-    this.ghost.dispose();
     this.pipeline.dispose();
     this.glow?.dispose();
     this.image.dispose();
@@ -210,6 +269,11 @@ export class GameView {
   private readonly timer: T.GPUTimer;
   private readonly onResize = (): void => this.resize();
   private scene: Scene;
+  /** Última cena usada antes da atual: voltar a ela não refaz nem recompila o cenário. */
+  private parked: Scene | null = null;
+  /** Desfoque de movimento, só para o replay. */
+  motionBlur = false;
+  private jumped = true;
 
   private constructor(
     private readonly renderer: T.WebGPURenderer,
@@ -247,13 +311,49 @@ export class GameView {
 
   private build(track: TrackDef, weather: Weather): Scene {
     this.camera.setObstacles(track.solids);
-    return new Scene(this.renderer, this.o.quality, track, weather, this.camera.camera, this.car, this.ghost);
+    return new Scene(
+      this.renderer,
+      this.o.quality,
+      track,
+      weather,
+      this.camera.camera,
+      this.car,
+      this.ghost,
+      this.o.dims.cgHeight,
+      this.smokeNow,
+      shadowLevel(this.o.shadow ?? 'auto', this.o.quality),
+    );
   }
 
   /** Troca de área ou clima sem recarregar o carro. Chame `warmUp` e `teleported` em seguida. */
   change(track: TrackDef, weather: Weather): void {
-    this.scene.dispose();
-    this.scene = this.build(track, weather);
+    const old = this.scene;
+    const back = this.parked;
+    old.leave();
+    // Os materiais dos dois continuam valendo; só a parte ligada à cena antiga é solta
+    this.car.release();
+    this.ghost.dispose();
+    this.parked = null;
+    if (back?.track === track && back.weather === weather) {
+      this.camera.setObstacles(track.solids);
+      this.scene = back;
+      back.enter();
+      back.puff(this.smokeNow);
+    } else {
+      back?.dispose();
+      if (!this.o.keepLast) old.dispose();
+      this.scene = this.build(track, weather);
+    }
+    if (this.o.keepLast) this.parked = old;
+  }
+
+  /** Vale na hora. A sombra não: ela muda todos os materiais e só é lida ao criar a `GameView`. */
+  setSmoke(choice: DetailChoice): void {
+    this.o.smoke = choice;
+    this.scene.puff(this.smokeNow);
+  }
+  private get smokeNow(): Detail {
+    return smokeLevel(this.o.smoke ?? 'auto', this.o.quality, this.o.touch ?? false);
   }
 
   /** Só para a página de desenvolvimento: comparar a cena com e sem cada efeito. */
@@ -286,9 +386,17 @@ export class GameView {
   async warmUp(s: CarSnapshot, props: Float32Array): Promise<void> {
     // O fantasma entra uma vez na conta para também sair compilado
     this.ghost.show(s);
-    this.draw(s, s, 1, props, 0, false, 0);
+    this.pose(s, s, 1, props, 0, false, 0);
+    // Primeiro em paralelo, na placa; o desenho seguinte só completa sombra e reflexo
     await this.scene.compile();
+    this.draw(s, s, 1, props, 0, false, 0);
     this.ghost.hide();
+  }
+
+  /** Só a câmera mudou de lugar: o próximo quadro não deixa rastro. */
+  cut(heading: number): void {
+    this.camera.snap(heading);
+    this.jumped = true;
   }
 
   /** O carro mudou de lugar de repente. */
@@ -296,7 +404,7 @@ export class GameView {
     this.scene.marks.lift();
     this.scene.smoke.clear();
     this.scene.sparks.clear();
-    this.camera.snap(heading);
+    this.cut(heading);
   }
 
   /** Amplia na tela a inclinação da carroceria. */
@@ -322,7 +430,15 @@ export class GameView {
     this.scene.marks.update(s);
   }
 
-  draw(
+  draw(...at: Parameters<GameView['pose']>): void {
+    this.pose(...at);
+    this.scene.smear(this.motionBlur, at[6], this.jumped);
+    this.jumped = false;
+    this.scene.render(at[1].heading);
+  }
+
+  /** Carro, cones, efeitos e câmera no lugar, sem desenhar. */
+  private pose(
     a: CarSnapshot,
     b: CarSnapshot,
     k: number,
@@ -336,7 +452,6 @@ export class GameView {
     this.scene.smoke.update(b, dt);
     this.scene.sparks.update(b, dt);
     this.camera.update(this.car.root, b, look, back, dt);
-    this.scene.render(b.heading);
   }
 
   /** Como `draw`, medindo o tempo de GPU em milissegundos (nulo se o navegador não informar). */
@@ -376,7 +491,9 @@ export class GameView {
   /** Solta a placa de vídeo inteira. A tela pode ser usada por outra `GameView` depois. */
   async dispose(): Promise<void> {
     window.removeEventListener('resize', this.onResize);
+    this.scene.leave();
     this.scene.dispose();
+    this.parked?.dispose();
     this.ghost.dispose();
     this.car.dispose();
     await this.renderer.dispose();

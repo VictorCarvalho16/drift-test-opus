@@ -1,6 +1,6 @@
 # Requisitos do relatório de gameplay
 
-Registrado em 2026-12-26. Estado: **lotes 1 e 2 testados pelo dono; do lote 3, PJ-08, 09 e 10 implementados**. É a entrada da tarefa 3.1 do [plano](PLAN.md).
+Registrado em 2026-12-26. Estado: **lotes 1 e 2 testados pelo dono; lote 3 implementado, à espera do teste dele**. É a entrada da tarefa 3.1 do [plano](PLAN.md).
 
 **Origem:** relatório crítico feito sobre uma gravação de 2min15s, em treino livre, no seco e no molhado. Quem o escreveu não teve acesso ao código, aos controles, à Escola nem ao Desafio. Aqui cada item foi confrontado com o código. A gravação não foi vista: os tempos citados vêm do relatório.
 
@@ -30,6 +30,7 @@ Prioridade: **1** primeiro lote, **2** segundo, **3** terceiro, **—** fora des
 ### PJ-02. Perfis do painel (1)
 - **Hoje:** tamanho ajustável e tecla T para detalhes. Esconder blocos foi desenhado em [ux.md](discovery/ux.md), 6.1, e não foi feito.
 - **Fazer:** três perfis salvos em Opções. Imersivo: velocidade, marcha e giro. Padrão: mais ângulo e objetivo. Telemetria: tudo o que existe hoje. Trocar "Boa faixa" por um texto que fale só do ângulo, como "Ângulo bom".
+- **Depois:** a pedido do dono, comandos na tela e FPS viraram opções à parte, que valem em qualquer perfil (decisão 092).
 - **Aceite:** o perfil sobrevive a recarregar a página, funciona por teclado, toque e controle, e nenhuma informação some do perfil Telemetria.
 
 ### PJ-05. Treinador com meta (1)
@@ -42,7 +43,9 @@ Prioridade: **1** primeiro lote, **2** segundo, **3** terceiro, **—** fora des
 - **Hoje:** a troca refaz a cena inteira e recompila os materiais. A barra está sempre cheia ([style.css:1564](../src/ui/style.css)).
 - **Fazer no lote 1:** trocar a barra por um indicador que não sugira conclusão e registrar o tempo de cada etapa.
 - **Fazer no lote 3:** reduzir a espera, conforme a medição.
-- **Aceite:** cinco trocas no PC do dono, com mediana e pior tempo, antes e depois.
+- **Feito no lote 3:** quase todo o tempo era compilar materiais. Agora a compilação sai em paralelo, e a cena anterior fica guardada: voltar a ela refaz só os materiais do carro. No celular a cena não é guardada, para poupar memória.
+- **Medido** em container sem placa de vídeo, cinco trocas seco e molhado no Farol, Alto em WebGL 2: mediana de 14,7 s para 5,4 s; pior caso de 15,7 s para 11,3 s; materiais compilados na volta, de 54 a 63 para 14 a 17. Os segundos não valem para um PC com placa.
+- **Aceite:** cinco trocas no PC do dono, com mediana e pior tempo, antes e depois. O console mostra cada troca.
 
 ### PJ-07. Qualidade da manobra (1 o raspão, 2 a explicação)
 - **Hoje:** o Desafio já dá nota por linha 35, ângulo 25, fluidez 20 e velocidade 20. Batida derruba o combo; o raspão contínuo não tem punição própria ([score.ts:168](../src/modes/score.ts)).
@@ -90,11 +93,13 @@ Prioridade: **1** primeiro lote, **2** segundo, **3** terceiro, **—** fora des
 ### PJ-11. Asfalto e placas (3)
 - **Hoje:** poças, remendos, borracha, rugosidade variável e placas de seta que brilham à noite.
 - **Fazer:** conferir o ofuscamento do sol e ajustar só o que atrapalhar.
+- **Feito:** setas com luz própria também no seco (VIS-01); legíveis em captura nas duas curvas contra o sol, o Cotovelo do Farol e a Volta do Cais.
 - **Aceite:** a direção das setas é legível nos trechos de 00:12, 00:48 e 01:20.
 
 ### PJ-14 e PJ-15. Fachadas e setores (3)
 - **Hoje:** três famílias de prédio, com cor, janela e cortina sorteadas por prédio. Há farol, quiosques, letreiros e palmeiras. Nada muda por quadra.
 - **Fazer:** paleta e temperatura de luz por quadra; toldos, fiação e um marco por setor.
+- **Feito:** quatro trechos, cada um com paleta, cor de poste e janela: orla (pastéis), mercado (ocre, toldos listrados, torre do relógio), sobrados (caiado e azul, varal de lâmpadas, igreja) e porto (tijolo e zinco, luz branca, guindaste). Fiação nos três da cidade, menos no Baixo. Posição e colisão dos prédios não mudaram. Capturas: [seco](evidence/pj14-seco.jpg) e [molhado](evidence/pj14-molhado.jpg), antes em cima. São 3 a 12 desenhos a mais por quadro.
 - **Aceite:** duas quadras vizinhas se distinguem em captura sem painel, de dia e à noite, dentro da meta de FPS.
 - **Depende de:** medir o FPS no Farol molhado, a cena mais pesada. O Pátio seco já cumpre a meta no PC do dono ([GATE3.md](GATE3.md)). Conversa com o TODO-E11.
 
@@ -113,6 +118,7 @@ Só o mar se move. Foi para o [backlog](BACKLOG.md).
 
 ## Depende do dono
 - [x] Aprovar o Gate 3. Aprovado em 2026-12-26.
-- [ ] Medir o FPS no Farol molhado, antes do lote 3. O Pátio seco já foi medido: 60 FPS, com 1% low de 58 ou mais. O medidor do jogo só roda lá; falta uma opção para o Farol.
+- [x] Medir o FPS no Farol molhado. Medido em 2026-12-26, antes dos trechos novos: 60 FPS, 1% low 55,8.
+- [ ] Repetir a medição com o cenário e a sombra novos, e anotar cinco trocas de clima (PJ-13).
 - [ ] Dizer o nível de ajuda e o câmbio usados na gravação (PJ-01).
 - [ ] Confirmar o que ficou de fora: PJ-16, PJ-17 e a troca dos pesos da nota.

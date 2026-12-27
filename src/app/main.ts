@@ -57,7 +57,7 @@ import {
 import '../ui/style.css';
 import { FAROL, PATIO } from '../world';
 import { AbTest, type AbPlace } from './ab';
-import { BENCH_STEPS, Benchmark, benchResults, benchSummary, clearBench } from './benchmark';
+import { BENCH_STEPS, Benchmark, benchResults, benchSummary, clearBench, FpsMeter } from './benchmark';
 import { Replay, tapeOf, type Tape } from './replay';
 import { Session } from './session';
 import { exportSetup, GARAGE_LIMIT, importSetup, load, save } from './storage';
@@ -171,15 +171,15 @@ async function boot(): Promise<void> {
   const bench =
     benchStep !== null && !benchDone ? new Benchmark(benchStep, Number(query.get('escala') ?? 1)) : null;
   const [backend, quality] = bench ? BENCH_STEPS[benchStep!] : [menu.options.backend, menu.options.quality];
-  const heavy = bench !== null && BENCH_STEPS[benchStep!][2] === 'farol';
+  const circuit = bench ? BENCH_STEPS[benchStep!][2] : undefined;
   if (benchStep !== null)
     menu.place = {
       mode: 'livre',
-      area: heavy ? FAROL.id : PATIO.id,
-      weather: heavy ? 'molhado' : 'seco',
+      area: circuit ? FAROL.id : PATIO.id,
+      weather: circuit ?? 'seco',
       lesson: 0,
     };
-  const benchRoute = heavy ? new RouteLine(FAROL.route!) : null;
+  const benchRoute = circuit ? new RouteLine(FAROL.route!) : null;
   const setup = (): SetupParams => (bench ? BASE_SETUP : menu.applied);
   const assists = (): AssistConfig => (bench ? ASSIST_PRESETS.iniciante : menu.assists);
   const w = Number(query.get('w'));
@@ -230,6 +230,11 @@ async function boot(): Promise<void> {
       cgHeight: CAR.cgHeight,
     },
     frontWeight: BASE_SETUP.frontWeight,
+    keepLast: !touch,
+    touch,
+    // O medidor compara as qualidades como elas vêm de fábrica
+    smoke: bench ? 'auto' : menu.options.smoke,
+    shadow: bench ? 'auto' : menu.options.shadow,
     ...(w > 0 && h > 0 ? { size: [w, h] as [number, number] } : {}),
   });
   const sound = new CarSound();
@@ -243,6 +248,7 @@ async function boot(): Promise<void> {
   );
   sound.setWeather(menu.place.weather);
   const hud = new Hud(document.getElementById('hud')!, () => actions.drive('pratica'));
+  const meter = new FpsMeter();
   const extra: HudExtra = { ab: '', abAt: -1 };
   const coaching = new CoachSession();
   /** Última tentativa que valeu, para o replay. */
@@ -374,11 +380,15 @@ async function boot(): Promise<void> {
   function applyOptions(): void {
     const o = menu.options;
     view.camera.calm = o.calm;
+    if (!bench) view.setSmoke(o.smoke);
     view.camera.anticipate = o.lookAhead;
     view.lean(o.lean);
     view.camera.impact = o.impact;
     hud.scale(o.hudScale);
     hud.profile(o.hudProfile);
+    hud.inputPanel(o.inputPanel);
+    hud.fps('');
+    meter.clear();
     hud.steady(o.steady);
     sound.setVolume(muted ? 0 : o.volume);
     input.deadzone = o.deadzone;
@@ -819,7 +829,7 @@ async function boot(): Promise<void> {
     },
     replayCamera() {
       view.camera.next();
-      if (replay) view.camera.snap(replay.a.heading);
+      if (replay) view.cut(replay.a.heading);
       paint();
     },
     align(a) {
@@ -982,6 +992,10 @@ async function boot(): Promise<void> {
     }
     if (running) {
       extra.abAt = ab.active && session.runs.event !== 'fora' ? (session.runs.section?.position ?? -1) : -1;
+      if (menu.options.showFps && !bench) {
+        const text = meter.frame(real);
+        if (text) hud.fps(text);
+      }
       hud.update(session.cur, session.active, session.driver.report, dt, session.mode.view, extra);
       watchLesson(dt);
     }
@@ -1003,6 +1017,9 @@ async function boot(): Promise<void> {
   }
   function draw(dt: number): void {
     const { props } = session.sim;
+    const o = menu.options;
+    // Na comparação os dois carros precisam ficar nítidos
+    view.motionBlur = replay !== null && !replay.other && o.motionBlur && !o.calm;
     if (replay) {
       if (replay.ghost) view.showGhost(replay.ghost, replay.other!.setup.frontWeight);
       view.draw(replay.a, replay.b, replay.k, props, 0, false, replay.playing ? dt : 0);

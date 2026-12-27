@@ -1,5 +1,6 @@
 import type { BoxDef, TrackDef } from '../contracts';
 import { at, buildAxis, sideways, type AxisPoint, type Bend } from './route';
+import { sectorAt, type Sector } from './sectors';
 
 /**
  * Volta do Farol Velho: orla, cabo do farol e quadras do porto.
@@ -96,6 +97,7 @@ export interface Building extends BoxDef {
   seed: number;
   /** Direção da rua, vista do centro do prédio: a fachada principal olha para lá. */
   front: 1 | -1;
+  sector: Sector;
 }
 
 const local = (b: BoxDef, x: number, z: number): [number, number] => {
@@ -158,6 +160,7 @@ function buildings(): Building[] {
         family,
         seed: rnd(),
         front: side === 1 ? -1 : 1,
+        sector: sectorAt(s + w / 2),
       };
       const cape = Math.hypot(c.x - LIGHTHOUSE.x, c.z - LIGHTHOUSE.z) < 62;
       const wet = outline(b).some(([x, z]) => x < coastX(z) + 8);

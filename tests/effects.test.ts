@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { Onset } from '../src/audio/sound';
-import { createSnapshot } from '../src/contracts';
-import { contactPoint, emission, sparkCount } from '../src/render/effects';
+import { createSnapshot, QUALITY, shadowLevel, smokeLevel } from '../src/contracts';
+import { contactPoint, emission, Smoke, SMOKE, sparkCount } from '../src/render/effects';
 
 describe('fumaça e borrifo (PJ-09)', () => {
   const wheel = (load: number) => ({
@@ -14,6 +14,34 @@ describe('fumaça e borrifo (PJ-09)', () => {
   test('a roda com mais carga solta mais; no ar, nada', () => {
     expect(emission(wheel(4500), 15, false)).toBeGreaterThan(emission(wheel(2000), 15, false));
     expect(emission({ ...wheel(4500), contact: false }, 15, true)).toBe(0);
+  });
+});
+
+describe('níveis de fumaça e sombra', () => {
+  const alive = (level: keyof typeof SMOKE): number => {
+    const smoke = new Smoke(level, false);
+    const s = createSnapshot();
+    s.speed = 15;
+    for (const w of s.wheels) Object.assign(w, { contact: true, peakUse: 3, slipSpeed: 12, load: 4000 });
+    for (let i = 0; i < 180; i++) smoke.update(s, 1 / 60);
+    const size = smoke.mesh.visible ? smoke['place'] : null;
+    let area = 0;
+    if (size) for (let i = 0; i < size.count; i++) area += size.getW(i) ** 2;
+    smoke.dispose();
+    return area;
+  };
+  test('cada nível pinta bem menos tela que o anterior, e desligada não pinta nada', () => {
+    const [alta, media, baixa] = [alive('alta'), alive('media'), alive('baixa')];
+    expect(media).toBeLessThan(alta * 0.75);
+    expect(baixa).toBeLessThan(media * 0.3);
+    expect(alive('desligada')).toBe(0);
+  });
+  test('automática segue a qualidade; no celular a fumaça é a baixa', () => {
+    expect(smokeLevel('auto', 'alto', false)).toBe(QUALITY.alto.smoke);
+    expect(smokeLevel('auto', 'medio', true)).toBe('baixa');
+    expect(smokeLevel('alta', 'medio', true)).toBe('alta');
+    expect(shadowLevel('auto', 'medio')).toBe('media');
+    expect(shadowLevel('desligada', 'alto')).toBe('desligada');
   });
 });
 

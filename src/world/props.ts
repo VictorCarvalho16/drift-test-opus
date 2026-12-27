@@ -136,7 +136,12 @@ export const bulbs = (posts: Post[], s: PostShape): [number, number, number][] =
   );
 
 /** Postes, luminárias e, à noite, o halo da garoa em volta da lâmpada. */
-export function createPosts(posts: Post[], s: PostShape, stage: Stage): T.Group {
+export function createPosts(
+  posts: Post[],
+  s: PostShape,
+  stage: Stage,
+  tone: (post: number) => string = () => '#ffb46b',
+): T.Group {
   const g = new T.Group();
   const reach = s.arm + 0.25;
   const pole = mergeGeometries([
@@ -150,17 +155,20 @@ export function createPosts(posts: Post[], s: PostShape, stage: Stage): T.Group 
   const set = (i: number): T.Matrix4 => place(posts[i].x, 0, posts[i].z, posts[i].yaw);
   const pm = new T.MeshStandardNodeMaterial({ roughness: 0.55, metalness: 0.4 });
   streetLit(pm, color('#59605f').rgb, stage);
-  const hm = new T.MeshStandardNodeMaterial({ roughness: 0.4 });
-  hm.colorNode = color('#8d918c');
-  if (stage.night)
-    hm.emissiveNode = color('#ffbe7d')
-      .mul(step(positionWorld.y, s.height - 0.05))
-      .mul(14);
-  g.add(
-    passes(instanced(pole, pm, posts.length, set), { shadow: true, reflection: true }),
-    passes(instanced(heads, hm, posts.length, set), { reflection: true }),
-  );
-  if (stage.night) g.add(passes(createHalos(bulbs(posts, s), '#ffb46b', 2.6, 0.5), { reflection: true }));
+  g.add(passes(instanced(pole, pm, posts.length, set), { shadow: true, reflection: true }));
+  // Luminárias e halos, um conjunto por cor de lâmpada
+  for (const t of new Set(posts.map((_, i) => tone(i)))) {
+    const some = posts.filter((_, i) => tone(i) === t);
+    const hm = new T.MeshStandardNodeMaterial({ roughness: 0.4 });
+    hm.colorNode = color('#8d918c');
+    if (stage.night)
+      hm.emissiveNode = color(t)
+        .mul(step(positionWorld.y, s.height - 0.05))
+        .mul(14);
+    const at = (i: number): T.Matrix4 => place(some[i].x, 0, some[i].z, some[i].yaw);
+    g.add(passes(instanced(heads, hm, some.length, at), { reflection: true }));
+    if (stage.night) g.add(passes(createHalos(bulbs(some, s), t, 2.6, 0.5), { reflection: true }));
+  }
   return g;
 }
 

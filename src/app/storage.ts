@@ -39,14 +39,19 @@ export const defaults = (touch = false, calm = false): Saved => ({
   assists: { ...ASSIST_PRESETS.iniciante },
   options: {
     quality: touch ? 'medio' : 'alto',
+    smoke: 'auto',
+    shadow: 'auto',
     backend: 'webgpu',
     volume: 0.6,
     calm,
     hudScale: 100,
     hudProfile: 'telemetria',
+    inputPanel: 'perfil',
+    showFps: false,
     lookAhead: 0,
     lean: true,
     impact: false,
+    motionBlur: false,
     still: calm,
     steady: false,
     deadzone: STEER_DEADZONE,
@@ -74,8 +79,11 @@ const Assists = v.object({
   abs: v.boolean(),
   autoGear: v.boolean(),
 });
+const Detail = v.optional(v.picklist(['auto', 'alta', 'media', 'baixa', 'desligada'] as const), 'auto');
 const OptionsSchema = v.object({
   quality: v.picklist(['alto', 'medio', 'baixo'] as const),
+  smoke: Detail,
+  shadow: Detail,
   backend: v.picklist(['webgpu', 'webgl'] as const),
   volume: within(0, 1),
   calm: v.boolean(),
@@ -88,7 +96,10 @@ const OptionsSchema = v.object({
   lookAhead: v.optional(within(0, 1), 0),
   lean: v.optional(v.boolean(), true),
   impact: v.optional(v.boolean(), false),
+  motionBlur: v.optional(v.boolean(), false),
   hudProfile: v.optional(v.picklist(['imersivo', 'padrao', 'telemetria'] as const), 'telemetria'),
+  inputPanel: v.optional(v.picklist(['perfil', 'sempre', 'nunca'] as const), 'perfil'),
+  showFps: v.optional(v.boolean(), false),
 });
 const Codes = v.pipe(v.array(v.pipe(v.string(), v.maxLength(30))), v.maxLength(2));
 const Place = v.object({

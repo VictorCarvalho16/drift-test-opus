@@ -9,7 +9,7 @@ import {
   type ModeView,
   type RawControls,
 } from '../contracts';
-import type { HudProfile } from './state';
+import type { HudProfile, InputPanel } from './state';
 
 /** O que o painel mostra além do carro. Objeto reaproveitado. */
 export interface HudExtra {
@@ -71,7 +71,7 @@ const TEMPLATE = `
 </div>
 <div class="hud-speed panel">
   <div><b data-id="speed">0</b><small>km/h</small></div><div class="gear" data-id="gear">1ª</div>
-  <div class="rpm"><i data-id="rpm"></i></div><span data-id="rpmtext">900 rpm</span>
+  <div class="rpm"><i data-id="rpm"></i></div><p class="speed-foot"><span data-id="rpmtext">900 rpm</span><span class="hud-fps" data-id="fps" hidden></span></p>
 </div>
 <div class="hud-input panel">
   <h3>Comandos</h3>
@@ -113,6 +113,15 @@ export class Hud {
   /** O que fica na tela; o corte é feito no CSS. */
   profile(v: HudProfile): void {
     this.root.dataset.profile = v;
+  }
+  /** Comandos em qualquer perfil, em nenhum, ou como o perfil manda. */
+  inputPanel(v: InputPanel): void {
+    this.root.dataset.input = v;
+  }
+  /** Vazio esconde. */
+  fps(text: string): void {
+    hide(this.el.fps, text === '');
+    write(this.el.fps, text);
   }
   /** Sem troca de cor: o aviso fica só no texto. */
   steady(v: boolean): void {
