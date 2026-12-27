@@ -30,6 +30,7 @@ Prioridade: **1** primeiro lote, **2** segundo, **3** terceiro, **—** fora des
 ### PJ-02. Perfis do painel (1)
 - **Hoje:** tamanho ajustável e tecla T para detalhes. Esconder blocos foi desenhado em [ux.md](discovery/ux.md), 6.1, e não foi feito.
 - **Fazer:** três perfis salvos em Opções. Imersivo: velocidade, marcha e giro. Padrão: mais ângulo e objetivo. Telemetria: tudo o que existe hoje. Trocar "Boa faixa" por um texto que fale só do ângulo, como "Ângulo bom".
+- **Depois:** a pedido do dono, comandos na tela e FPS viraram opções à parte, que valem em qualquer perfil (decisão 092).
 - **Aceite:** o perfil sobrevive a recarregar a página, funciona por teclado, toque e controle, e nenhuma informação some do perfil Telemetria.
 
 ### PJ-05. Treinador com meta (1)

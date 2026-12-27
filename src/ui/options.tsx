@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'preact/hooks';
 import type { AssistId, AssistPreset, Backend, Quality } from '../contracts';
 import { ASSIST_NAMES, nf, SIMPLIFICATIONS } from './setup-info';
-import type { HudProfile, MenuActions, MenuState } from './state';
+import type { HudProfile, InputPanel, MenuActions, MenuState } from './state';
 
 interface Props {
   s: MenuState;
@@ -300,6 +300,30 @@ export function OptionsTab({ s, a }: Props) {
             Imersivo: velocidade, marcha e giro. Padrão: mais ângulo e objetivo. Telemetria: tudo.
           </small>
         </label>
+        <label>
+          Comandos na tela
+          <select
+            id="input-panel"
+            value={o.inputPanel}
+            onChange={(e) => a.option({ inputPanel: e.currentTarget.value as InputPanel })}
+          >
+            <option value="perfil">Conforme o perfil</option>
+            <option value="sempre">Sempre</option>
+            <option value="nunca">Nunca</option>
+          </select>
+          <small>
+            Volante, acelerador, freio e freio de mão. Mostra a sua tecla, o resultado no carro e o que a
+            ajuda cortou.
+          </small>
+        </label>
+      </div>
+      <div class="switches">
+        <Check
+          on={o.showFps}
+          set={(showFps) => a.option({ showFps })}
+          name="Mostrar FPS"
+          note="Ao lado do giro. O número com ↓ é o 1% low: os quadros mais lentos dos últimos 5 segundos."
+        />
       </div>
       <h3>Conforto</h3>
       <div class="fields">

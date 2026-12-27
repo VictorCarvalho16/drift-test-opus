@@ -346,6 +346,13 @@ kbd {
   font-size: 0.89em;
   font-variant-numeric: tabular-nums;
 }
+#hud .speed-foot {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
+  white-space: nowrap;
+  font-size: 1em;
+}
 .hud-input {
   right: 18px;
   bottom: 18px;
@@ -466,6 +473,12 @@ u.mark {
 #hud[data-profile='imersivo']:not(.demo) :is(.hud-mode, .hud-ab),
 #hud[data-profile='padrao'] :is(.hud-tires, .hud-input, .hud-keys, .hud-setup) {
   display: none;
+}
+#hud[data-input='nunca'] .hud-input {
+  display: none;
+}
+#hud[data-input='sempre'] .hud-input {
+  display: block;
 }
 .hud-toast {
   position: absolute;

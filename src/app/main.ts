@@ -57,7 +57,7 @@ import {
 import '../ui/style.css';
 import { FAROL, PATIO } from '../world';
 import { AbTest, type AbPlace } from './ab';
-import { BENCH_STEPS, Benchmark, benchResults, benchSummary, clearBench } from './benchmark';
+import { BENCH_STEPS, Benchmark, benchResults, benchSummary, clearBench, FpsMeter } from './benchmark';
 import { Replay, tapeOf, type Tape } from './replay';
 import { Session } from './session';
 import { exportSetup, GARAGE_LIMIT, importSetup, load, save } from './storage';
@@ -244,6 +244,7 @@ async function boot(): Promise<void> {
   );
   sound.setWeather(menu.place.weather);
   const hud = new Hud(document.getElementById('hud')!, () => actions.drive('pratica'));
+  const meter = new FpsMeter();
   const extra: HudExtra = { ab: '', abAt: -1 };
   const coaching = new CoachSession();
   /** Última tentativa que valeu, para o replay. */
@@ -380,6 +381,9 @@ async function boot(): Promise<void> {
     view.camera.impact = o.impact;
     hud.scale(o.hudScale);
     hud.profile(o.hudProfile);
+    hud.inputPanel(o.inputPanel);
+    hud.fps('');
+    meter.clear();
     hud.steady(o.steady);
     sound.setVolume(muted ? 0 : o.volume);
     input.deadzone = o.deadzone;
@@ -983,6 +987,10 @@ async function boot(): Promise<void> {
     }
     if (running) {
       extra.abAt = ab.active && session.runs.event !== 'fora' ? (session.runs.section?.position ?? -1) : -1;
+      if (menu.options.showFps && !bench) {
+        const text = meter.frame(real);
+        if (text) hud.fps(text);
+      }
       hud.update(session.cur, session.active, session.driver.report, dt, session.mode.view, extra);
       watchLesson(dt);
     }

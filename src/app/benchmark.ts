@@ -61,6 +61,28 @@ export function frameStats(ms: number[]): { avg: number; low: number } {
   return { avg: (1000 * ms.length) / sum, low: (1000 * worst.length) / worst.reduce((a, b) => a + b, 0) };
 }
 
+/** Contador do painel: últimos 5 segundos, com texto novo duas vezes por segundo. */
+export class FpsMeter {
+  private readonly ms: number[] = [];
+  private total = 0;
+  private wait = 0;
+
+  clear(): void {
+    this.ms.length = this.total = this.wait = 0;
+  }
+  /** Texto para mostrar, ou nulo se ainda não é hora de trocar. */
+  frame(ms: number): string | null {
+    this.ms.push(ms);
+    this.total += ms;
+    while (this.total > 5000 && this.ms.length > 1) this.total -= this.ms.shift()!;
+    this.wait += ms;
+    if (this.wait < 500) return null;
+    this.wait = 0;
+    const { avg, low } = frameStats(this.ms);
+    return `${Math.round(avg)} FPS ↓${Math.round(low)}`;
+  }
+}
+
 function gpuName(): string {
   const gl = document.createElement('canvas').getContext('webgl2');
   const ext = gl?.getExtension('WEBGL_debug_renderer_info');

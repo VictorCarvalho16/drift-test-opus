@@ -21,6 +21,8 @@ export type Tab = 'modos' | 'ajustes' | 'replay' | 'comparar' | 'ajudas' | 'opco
 export type LabLevel = 'basico' | 'avancado' | 'salvos';
 /** Quanto o painel mostra: só o básico, o básico com ângulo e objetivo, ou tudo. */
 export type HudProfile = 'imersivo' | 'padrao' | 'telemetria';
+/** Bloco com volante, pedais e freio de mão: segue o perfil, ou vale em todos. */
+export type InputPanel = 'perfil' | 'sempre' | 'nunca';
 export interface Options {
   quality: Quality;
   backend: Backend;
@@ -29,6 +31,9 @@ export interface Options {
   calm: boolean;
   hudScale: number;
   hudProfile: HudProfile;
+  inputPanel: InputPanel;
+  /** Quadros por segundo no painel. */
+  showFps: boolean;
   /** Câmera que antecipa a curva, de 0 a 1. */
   lookAhead: number;
   /** Inclinação da carroceria ampliada na tela. */
