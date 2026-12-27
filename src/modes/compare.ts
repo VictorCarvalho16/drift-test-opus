@@ -87,7 +87,7 @@ export function measureRun(log: TelemetryLog, track: TrackDef): RunMetrics {
   };
 }
 
-/** O que vale durante uma passada. Lido no começo e no fim: mudar no meio descarta a passada. */
+/** As ajudas podem mudar sem reiniciar o carro, por isso são verificadas durante toda a passada. */
 export interface RunContext {
   setup: SetupParams;
   assists: AssistConfig;
@@ -114,10 +114,18 @@ export class RunTracker {
   /** Evento do último quadro, para a interface. */
   event: SectionEvent = 'fora';
 
-  /** Só aloca no quadro em que a passada termina. */
-  step(frame: TelemetryFrame): Run | null {
+  /** A mudança invalida a passada mesmo se o jogador desfizer a troca antes da chegada. */
+  checkAssists(assists: AssistConfig): boolean {
+    if (!this.start || sameAssists(this.start.assists, assists)) return false;
+    this.start = null;
+    this.tape.clear();
+    return true;
+  }
+
+  step(frame: TelemetryFrame, assists?: AssistConfig): Run | null {
     if (!this.section) return null;
     this.event = this.section.step(frame.car);
+    if (this.start) this.checkAssists(assists ?? this.context().assists);
     let run: Run | null = null;
     if (this.event === 'completou' && this.start) {
       this.tape.push(frame);
@@ -138,7 +146,7 @@ export class RunTracker {
       const now = this.context();
       this.start = { setup: { ...now.setup }, assists: { ...now.assists }, weather: now.weather };
       this.tape.clear();
-    } else if (this.event === 'cancelou') this.start = null;
+    } else if (this.event === 'cancelou' || this.event === 'fora') this.start = null;
     if (this.start) this.tape.push(frame);
     return run;
   }
@@ -147,8 +155,13 @@ const same = (a: RunContext, b: RunContext): boolean =>
   a.weather === b.weather &&
   changedParams(a.setup, b.setup).length === 0 &&
   sameAssists(a.assists, b.assists);
-export const sameAssists = (a: AssistConfig, b: AssistConfig): boolean =>
-  (Object.keys(a) as (keyof AssistConfig)[]).every((k) => a[k] === b[k]);
+export const sameAssists = (a: AssistConfig, b: AssistConfig): boolean => {
+  for (const key in a) {
+    const id = key as keyof AssistConfig;
+    if (a[id] !== b[id]) return false;
+  }
+  return true;
+};
 
 export const changedParams = (a: SetupParams, b: SetupParams): ParamId[] =>
   (Object.keys(a) as ParamId[]).filter((k) => a[k] !== b[k]);

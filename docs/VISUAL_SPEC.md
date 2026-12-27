@@ -342,7 +342,7 @@ Em 4K vale o melhor tempo, e não a mediana: outro jogo aberto ocupava quase 40%
 
 **Limites.** A textura de luz não guarda de onde a luz vem; à noite, o relevo supõe a lâmpada a 7 m de altura. Calçada, telhado e galpões continuam só por código.
 
-**Falta.** O dono avaliar dirigindo.
+**Aprovado** pelo dono, dirigindo, em 2026-12-27.
 
 ---
 
@@ -368,7 +368,7 @@ Média · depende da VIS-00
 | B no molhado | 2,3 ms | 4,0 ms | 7,0 ms |
 | C no molhado | 1,9 ms | 3,5 ms | 6,1 ms |
 
-**Falta.** O dono dirigir na Máxima e dizer se nota a diferença.
+**Aprovado** pelo dono, dirigindo, em 2026-12-27.
 
 ---
 

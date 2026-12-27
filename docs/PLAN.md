@@ -70,7 +70,7 @@ Ordem de integração: A1, A4, A2, A5, A3 (decisão 044; antes era A1, A2, A5, A
 Publicar não faz parte da fase: exige autorização do dono.
 
 **Pendências anotadas, sem data.** O dono decide se entram nesta fase:
-- ~~Texturas reais no cenário (TODO-E11).~~ Feito em 2026-12-27 (VIS-07); falta o teste do dono.
+- ~~Texturas reais no cenário (TODO-E11).~~ Feito e aprovado pelo dono em 2026-12-27 (VIS-07).
 - ~~Calibrar atrito, molhado, pressão e LSD com fontes técnicas (TODO-E3 e TODO-E4).~~ Feito e aprovado pelo dono em 2026-12-27.
 
 **Pontos que dependem da opinião do dono:** dificuldade das lições 5 e 7, sons, força da vibração, clareza dos textos e leitura da pista à noite. Detalhes em [GATE3.md](GATE3.md), "Problemas conhecidos".
@@ -107,7 +107,7 @@ Ideias fora da versão 1 ficam em [BACKLOG.md](BACKLOG.md).
 - [ ] TODO-E8: rever assets NC, só se for publicar.
 - [x] TODO-E9: autoalinhamento ligado ao cáster (Fase 2, A1).
 - [x] TODO-E10: tela para remapear teclas (as teclas já ficam em um só arquivo, `src/input/bindings.ts`).
-- [x] TODO-E11: texturas reais no asfalto, nas fachadas e nos muros, com fotos do Poly Haven (VIS-07). Falta a avaliação do dono.
+- [x] TODO-E11: texturas reais no asfalto, nas fachadas e nos muros, com fotos do Poly Haven (VIS-07). Aprovado pelo dono em 2026-12-27.
 - [ ] TODO-V8: testar com um controle real de Xbox ou PlayStation. O dono quer jogar assim no PC.
 
 ## Como verificar os spikes

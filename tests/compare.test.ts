@@ -74,6 +74,18 @@ describe('trecho medido', () => {
     }
     expect(runs).toBe(0);
   });
+  test('trocar as ajudas e voltar às originais invalida só a passada em curso', () => {
+    const current = context();
+    const tracker = new RunTracker(LOOP, () => current);
+    const ghost = new Ghost(route, 130);
+    const finishes: number[] = [];
+    for (let i = 0; i < 3600; i++) {
+      current.assists = i >= 200 && i < 600 ? ASSIST_PRESETS.simulacao : ASSIST_PRESETS.iniciante;
+      if (tracker.step(ghost.step({ speed: 15 }))) finishes.push(i);
+    }
+    expect(finishes).toHaveLength(1);
+    expect(finishes[0]).toBeGreaterThan(2000);
+  });
   test('a mesma posição na pista fica no mesmo ponto da curva, qualquer que seja a velocidade', () => {
     const slow = pass(10);
     const fast = pass(20);

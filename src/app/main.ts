@@ -64,7 +64,7 @@ import { deliver, download, photoName, toPng } from './photo';
 import { Replay, tapeOf, type Tape } from './replay';
 import { Showroom } from './showroom';
 import { Session } from './session';
-import { exportSetup, GARAGE_LIMIT, importSetup, load, save } from './storage';
+import { exportSetup, GARAGE_LIMIT, importSetup, load, ProfileStore, type SaveResult } from './storage';
 
 const MAX_FRAME = 0.1;
 /** Menos que isto não é uma tentativa: o treinador e o replay ficam com a anterior (quadros). */
@@ -137,19 +137,51 @@ function matchPreset(): AssistPreset | null {
     );
   return (Object.keys(ASSIST_PRESETS) as AssistPreset[]).find(same) ?? null;
 }
-let canSave = true;
-function persist(): void {
+const profile = new ProfileStore(saved);
+function persist(): Promise<SaveResult> {
   const { place } = menu;
   Object.assign(saved, {
     setup: own?.applied ?? menu.applied,
     previous: own ? own.previous : menu.previous,
     assists: menu.assists,
     options: menu.options,
-    garage: [...menu.garage],
+    garage: menu.garage,
     level: menu.level,
   });
   if (place.mode !== 'escola') saved.place = { mode: place.mode, area: place.area, weather: place.weather };
-  canSave = save(saved);
+  return profile.save(saved);
+}
+
+/** Uma resposta atrasada não deve substituir o aviso de uma ação mais recente. */
+async function saveGarage(success: string, prefix = ''): Promise<void> {
+  const pending = { bad: false, text: 'Guardando…' };
+  menu.notice = pending;
+  paint();
+  const previous = saved.garage;
+  const attempted = menu.garage;
+  const result = await persist();
+  // A lista mostra só o que foi guardado. O rascunho continua disponível para exportação.
+  if (menu.garage === attempted && result !== 'saved') {
+    if (result === 'failed') saved.garage = previous;
+    menu.garage = saved.garage;
+    if (menu.notice !== pending) paint();
+  }
+  if (menu.notice !== pending) return;
+  const why =
+    result === 'conflict'
+      ? 'A garagem mudou em outra aba. A versão salva foi mantida.'
+      : 'O navegador não conseguiu guardar os dados.';
+  menu.notice =
+    result === 'saved'
+      ? { bad: false, text: success }
+      : {
+          bad: true,
+          text:
+            prefix +
+            why +
+            (attempted.length < previous.length ? '' : ' Use Exportar para não perder o ajuste.'),
+        };
+  paint();
 }
 let actions: MenuActions;
 let refresh = (): void => {};
@@ -697,6 +729,10 @@ async function boot(): Promise<void> {
     persist();
     // O resumo e o corte medidos eram das ajudas antigas
     session.clearSummary();
+    const discarded = session.runs.checkAssists(menu.assists);
+    extra.ab = ab.hint(here());
+    if (discarded && ab.active && !session.school)
+      hud.toast('As ajudas mudaram. Passada descartada. Volte às ajudas do lado A e faça outra passada.', 5);
     // Pontos e recorde são por nível de ajuda
     if (session.challenge) {
       session.renewMode(bestOf(session.place));
@@ -792,20 +828,21 @@ async function boot(): Promise<void> {
 
   actions = {
     start() {
-      persist();
+      void persist().then((result) => {
+        if (result === 'failed' && running)
+          hud.toast('Este navegador não deixa guardar dados. Seus ajustes somem ao fechar.', 6);
+      });
       sound.start();
       drive();
       const k = (a: Action): string => keyLabel(saved.bindings[a][0] ?? '?');
       hud.toast(
         !hasSound
           ? 'O som não carregou. O jogo segue mudo.'
-          : !canSave
-            ? 'Este navegador não deixa guardar dados. Seus ajustes somem ao fechar.'
-            : touch
-              ? 'Segure Acelerar; ◀ e ▶ viram'
-              : input.source === 'gamepad'
-                ? 'RT ou R2 acelera, o analógico vira, A ou ✕ é o freio de mão'
-                : `${k('throttle')} acelera, ${k('left')} e ${k('right')} viram, ${k('handbrake')} é o freio de mão`,
+          : touch
+            ? 'Segure Acelerar; ◀ e ▶ viram'
+            : input.source === 'gamepad'
+              ? 'RT ou R2 acelera, o analógico vira, A ou ✕ é o freio de mão'
+              : `${k('throttle')} acelera, ${k('left')} e ${k('right')} viram, ${k('handbrake')} é o freio de mão`,
         6,
       );
       checkSound();
@@ -894,19 +931,11 @@ async function boot(): Promise<void> {
       }
       const replaced = list.length < menu.garage.length;
       menu.garage = [...list, { schema: 3, name: clean, params: { ...menu.draft } }];
-      persist();
-      menu.notice = canSave
-        ? { bad: false, text: `“${clean}” ${replaced ? 'atualizado' : 'guardado'}.` }
-        : {
-            bad: true,
-            text: 'Este navegador não deixa guardar dados. Use Exportar para não perder o ajuste.',
-          };
-      paint();
+      void saveGarage(`“${clean}” ${replaced ? 'atualizado' : 'guardado'}.`);
     },
     removeSetup(index) {
       menu.garage = menu.garage.filter((_, i) => i !== index);
-      persist();
-      paint();
+      void saveGarage('Ajuste apagado.');
     },
     exportText(index) {
       const d = index === null ? null : menu.garage[index];
@@ -923,12 +952,18 @@ async function boot(): Promise<void> {
         const fits = menu.garage.length < GARAGE_LIMIT;
         if (fits) menu.garage = [...menu.garage, { ...doc, name }];
         menu.draft = { ...doc.params };
-        persist();
+        const label = `“${name}” importado`;
+        const limits = clamped ? ` ${clamped} valores estavam fora da faixa e foram para o limite.` : '';
+        if (fits) {
+          void saveGarage(
+            `${label} e guardado. Toque em Aplicar para usar.${limits}`,
+            `${label}, mas não guardado.${limits} `,
+          );
+          return;
+        }
         menu.notice = {
-          bad: false,
-          text: `“${name}” importado${fits ? ' e guardado' : ', mas não guardado: a lista está cheia'}. Toque em Aplicar para usar.${
-            clamped ? ` ${clamped} valores estavam fora da faixa e foram para o limite.` : ''
-          }`,
+          bad: true,
+          text: `${label}, mas não guardado: a lista está cheia. Toque em Aplicar para usar.${limits}`,
         };
       }
       paint();
