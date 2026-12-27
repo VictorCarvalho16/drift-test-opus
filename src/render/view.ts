@@ -10,6 +10,7 @@ import {
   type DetailChoice,
   type CarDims,
   type CarSnapshot,
+  type FlyControls,
   type Quality,
   type TrackDef,
   type Weather,
@@ -18,6 +19,7 @@ import { LAYER, World, type Atmosphere } from '../world';
 import { CAR_ASSET, CarModel } from './car-model';
 import { ChaseCamera } from './chase-camera';
 import { createLanes, createMarks, SkidMarks, Smoke, Sparks, type Lane } from './effects';
+import { FreeCamera } from './free-camera';
 import { Garage, type GarageLook } from './garage';
 import { Ghost } from './ghost';
 import { MotionBlur } from './motion-blur';
@@ -25,6 +27,8 @@ import { shadowCenter, softShadow } from './shadow';
 
 /** Meio tamanho da área coberta pela sombra do sol (m), vista da luz. */
 const SHADOW = { x: 42, y: 30 };
+/** Lado maior de uma foto (px): a imagem salva é mais nítida que a tela. No celular a memória é menor. */
+const PHOTO = { desktop: 2560, touch: 2048 };
 /** Lado do mapa de sombra em texels. */
 const SHADOW_MAP: Record<Detail, number> = { alta: 4096, media: 2048, baixa: 1024, desligada: 1 };
 
@@ -277,6 +281,8 @@ export class GameView {
   private jumped = true;
   /** Criada na primeira vez que a tela de Ajustes mostra o carro. */
   private garage: Garage | null = null;
+  /** Câmera do modo foto; nula fora dele. */
+  private free: FreeCamera | null = null;
 
   private constructor(
     private readonly renderer: T.WebGPURenderer,
@@ -465,6 +471,52 @@ export class GameView {
     return moving;
   }
 
+  /** Solta a câmera de onde ela está agora. O próximo `draw` já usa a câmera livre. */
+  startPhoto(): void {
+    this.free = new FreeCamera(this.camera.camera, this.car.root.position, this.scene.track.solids);
+  }
+  /** A câmera do jogo volta ao lugar no próximo `draw`: ela não foi tocada. */
+  endPhoto(): void {
+    this.free = null;
+    this.jumped = true;
+  }
+  /** Uma vez por quadro no modo foto. Devolve verdadeiro se a câmera andou. */
+  fly(c: FlyControls, dt: number): boolean {
+    return this.free?.update(c, dt) ?? false;
+  }
+  get photo(): FreeCamera | null {
+    return this.free;
+  }
+  /**
+   * Copia a imagem de `draw`, em resolução maior que a da tela quando ela é pequena. Desenho e cópia ficam na mesma
+   * tarefa: o navegador apaga o conteúdo do canvas depois de mostrá-lo.
+   * Chamar no lugar do desenho do quadro: o three só redesenha a cena uma vez por quadro, e uma segunda chamada
+   * esticaria a imagem pequena em vez de desenhar a grande.
+   */
+  capture(draw: () => void): HTMLCanvasElement {
+    const { renderer } = this;
+    const from = renderer.domElement;
+    const ratio = renderer.getPixelRatio();
+    const most = this.o.touch ? PHOTO.touch : PHOTO.desktop;
+    const grow = this.o.size ? 1 : Math.max(1, most / Math.max(from.width, from.height));
+    const copy = document.createElement('canvas');
+    try {
+      if (grow > 1) renderer.setPixelRatio(ratio * grow);
+      draw();
+      copy.width = from.width;
+      copy.height = from.height;
+      const to = copy.getContext('2d', { alpha: false });
+      if (!to) throw new Error('sem memória para a imagem');
+      to.drawImage(from, 0, 0);
+    } finally {
+      if (grow > 1) {
+        renderer.setPixelRatio(ratio);
+        draw();
+      }
+    }
+    return copy;
+  }
+
   /** Carro, cones, efeitos e câmera no lugar, sem desenhar. */
   private pose(
     a: CarSnapshot,
@@ -479,7 +531,7 @@ export class GameView {
     this.scene.world.cones.update(props);
     this.scene.smoke.update(b, dt);
     this.scene.sparks.update(b, dt);
-    this.camera.update(this.car.root, b, look, back, dt);
+    if (!this.free) this.camera.update(this.car.root, b, look, back, dt);
   }
 
   /** Como `draw`, medindo o tempo de GPU em milissegundos (nulo se o navegador não informar). */

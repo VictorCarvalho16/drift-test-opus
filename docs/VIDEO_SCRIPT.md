@@ -21,7 +21,7 @@ Não precisa gastar tempo do vídeo pedindo isto.
 - Texturas reais no cenário.
 - Calibrar atrito, pressão, molhado e diferencial com fontes técnicas.
 
-**Ideias fora da versão 1. Só entram se você decidir:** mais carros e pistas, trocar o carro pelo menu, volante com force feedback, temperatura e desgaste do pneu, chuva ao vivo, modo foto, fantasma compartilhado e exportar a telemetria. Se uma delas fizer muita falta, diga qual: isso muda a prioridade.
+**Ideias fora da versão 1. Só entram se você decidir:** mais carros e pistas, trocar o carro pelo menu, volante com force feedback, temperatura e desgaste do pneu, chuva ao vivo, fantasma compartilhado e exportar a telemetria. Se uma delas fizer muita falta, diga qual: isso muda a prioridade.
 
 **Continue comentando, mesmo que pareça óbvio:** sensação de dirigir, dificuldade das lições 5 e 7, sons, força da vibração, clareza dos textos, leitura da pista à noite e qualquer defeito. Nada disso tem solução decidida: depende da sua opinião.
 

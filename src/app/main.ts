@@ -16,6 +16,7 @@ import {
   assignKey,
   DEFAULT_BINDINGS,
   Input,
+  PhotoPointer,
   Rumble,
   keyLabel,
   ownerOf,
@@ -23,6 +24,7 @@ import {
   unbound,
   type Action,
   type MenuMove,
+  type PhotoTap,
   type TapAction,
 } from '../input';
 import {
@@ -58,6 +60,7 @@ import '../ui/style.css';
 import { FAROL, PATIO } from '../world';
 import { AbTest, type AbPlace } from './ab';
 import { BENCH_STEPS, Benchmark, benchResults, benchSummary, clearBench, FpsMeter } from './benchmark';
+import { deliver, download, photoName, toPng } from './photo';
 import { Replay, tapeOf, type Tape } from './replay';
 import { Showroom } from './showroom';
 import { Session } from './session';
@@ -109,6 +112,7 @@ const menu: MenuState = {
   score: null,
   coach: null,
   replay: null,
+  photo: null,
   ab: ab.view({ track: PATIO, weather: 'seco', setup: saved.setup, assists: saved.assists }),
   preset: matchPreset(),
   assists: saved.assists,
@@ -407,8 +411,8 @@ async function boot(): Promise<void> {
     const k = (a: Action): string => (saved.bindings[a][0] ? keyLabel(saved.bindings[a][0]) : '?');
     hud.keys(
       input.source === 'gamepad'
-        ? 'Direcional ▲ ajustes · Y ou △ câmera · Menu ou Options pausa'
-        : `${k('lab')} ajustes · ${k('camera')} câmera · ${k('reset')} largada · ${k('pause')} pausa`,
+        ? 'Direcional ▲ ajustes · Y ou △ câmera · ◀ foto · Menu ou Options pausa'
+        : `${k('lab')} ajustes · ${k('camera')} câmera · ${k('photo')} foto · ${k('reset')} largada · ${k('pause')} pausa`,
     );
   }
 
@@ -490,6 +494,113 @@ async function boot(): Promise<void> {
     replay.seek(t);
     view.teleported(replay.a.heading);
     cursor.set(replay.time);
+  }
+
+  /** Congela a cena, dirigindo, no menu ou no instante do replay, e solta a câmera. */
+  function openPhoto(): void {
+    if (menu.photo || busy || !(menu.screen === 'menu' || menu.screen === 'nenhuma')) return;
+    const driving = running;
+    running = input.driving = false;
+    replay?.play(false);
+    hud.show(false);
+    pad?.show(false);
+    menu.screen = 'foto';
+    // Um quadro com a câmera do jogo: quem vem dos Ajustes ainda está com a da garagem
+    draw(0);
+    view.startPhoto();
+    input.flying = true;
+    const zoom = view.photo!.zoom;
+    menu.photo = {
+      driving,
+      hidden: false,
+      busy: false,
+      zoom,
+      moved: false,
+      shot: null,
+      note: '',
+      failed: false,
+    };
+    (document.activeElement as HTMLElement | null)?.blur();
+    paint();
+  }
+  function closePhoto(): void {
+    const p = menu.photo;
+    if (!p) return;
+    input.flying = false;
+    shoot = null;
+    view.endPhoto();
+    if (p.shot) URL.revokeObjectURL(p.shot);
+    menu.photo = null;
+    if (p.driving) drive();
+    else {
+      menu.screen = 'menu';
+      paint();
+      menuRoot.querySelector<HTMLElement>('[role=tab][aria-selected=true]')?.focus({ preventScroll: true });
+    }
+  }
+  /** Foto pedida, à espera do próximo quadro. */
+  let shoot: { done(image: HTMLCanvasElement): void; fail(e: unknown): void } | null = null;
+  function takePhoto(): void {
+    const { done, fail } = shoot!;
+    shoot = null;
+    try {
+      done(view.capture(() => draw(0)));
+    } catch (e) {
+      fail(e);
+    }
+  }
+  async function savePhoto(): Promise<void> {
+    const p = menu.photo;
+    if (!p || p.busy) return;
+    p.busy = true;
+    try {
+      const image = await new Promise<HTMLCanvasElement>((done, fail) => (shoot = { done, fail }));
+      paint();
+      const png = await toPng(image);
+      if (p.shot) URL.revokeObjectURL(p.shot);
+      p.shot = URL.createObjectURL(png);
+      const how = await deliver(photoName(new Date()), png, touch);
+      const size = `${image.width} × ${image.height}`;
+      p.failed = false;
+      p.note = {
+        baixou: `Foto de ${size} nos downloads. Se não aparecer lá, salve pela miniatura.`,
+        enviou: `Foto de ${size} compartilhada.`,
+        desistiu: 'Você fechou sem salvar. A miniatura ainda é a foto inteira.',
+      }[how];
+    } catch (e) {
+      console.warn('foto', e);
+      p.failed = true;
+      // O aviso fica na barra
+      p.hidden = false;
+      p.note = 'A foto não saiu. Tente de novo; se repetir, baixe a qualidade em Opções.';
+    }
+    p.busy = false;
+    // Saiu do modo enquanto a imagem era gerada
+    if (menu.photo !== p && p.shot) URL.revokeObjectURL(p.shot);
+    paint();
+  }
+  function onPhoto(a: PhotoTap): void {
+    if (!menu.photo) return;
+    if (a === 'exit') closePhoto();
+    else if (a === 'save') void savePhoto();
+    else {
+      menu.photo.hidden = !menu.photo.hidden;
+      paint();
+    }
+  }
+  input.onPhoto = onPhoto;
+  new PhotoPointer(menuRoot, {
+    active: () => menu.photo !== null,
+    drag: (dx, dy) => view.photo?.drag(dx, dy, innerHeight),
+    slide: (dx, dy, spread) => view.photo?.slide(dx, dy, spread, innerHeight),
+    wheel: (by) => zoomPhoto((menu.photo?.zoom ?? 1) * Math.pow(2, by / 4)),
+    tap: () => menu.photo?.hidden && onPhoto('hide'),
+  });
+  function zoomPhoto(zoom: number): void {
+    if (!view.photo || !menu.photo) return;
+    view.photo.zoom = zoom;
+    menu.photo.zoom = view.photo.zoom;
+    paint();
   }
 
   /** Troca de área, clima, modo ou lição. Só refaz o que mudou. */
@@ -596,7 +707,8 @@ async function boot(): Promise<void> {
     if (a === 'pause' || a === 'lab') {
       if (running) open(a === 'lab' ? 'ajustes' : menu.tab);
       else drive();
-    } else if (!running) return;
+    } else if (a === 'photo') openPhoto();
+    else if (!running) return;
     else if (a === 'reset') {
       if (session.showing) session.school!.showDemo();
       restart();
@@ -826,11 +938,8 @@ async function boot(): Promise<void> {
       }
     },
     download(name, text) {
-      const link = document.createElement('a');
-      link.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
-      link.download = `${name.replace(/[^\p{L}\p{N}]+/gu, '-').toLowerCase()}.json`;
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
+      const file = `${name.replace(/[^\p{L}\p{N}]+/gu, '-').toLowerCase()}.json`;
+      download(file, new Blob([text], { type: 'application/json' }));
     },
 
     seek,
@@ -863,6 +972,10 @@ async function boot(): Promise<void> {
       closeReplay();
       show('replay');
     },
+
+    openPhoto,
+    photo: onPhoto,
+    photoZoom: zoomPhoto,
 
     abStart() {
       const begin = (): void => {
@@ -1010,9 +1123,19 @@ async function boot(): Promise<void> {
       if (!replay.advance(dt)) paint();
       cursor.set(replay.time);
     }
+    const flew = view.fly(input.fly, dt);
+    // Voltou a enquadrar: a barra encolhe
+    if (flew && menu.photo && (!menu.photo.moved || menu.photo.note)) {
+      menu.photo.moved = true;
+      menu.photo.note = '';
+      paint();
+    }
+    if (menu.photo && view.photo && Math.abs(view.photo.zoom - menu.photo.zoom) > 0.005)
+      zoomPhoto(view.photo.zoom);
     // Com o menu aberto o carro está parado: dez quadros por segundo bastam e a placa descansa
-    idle = running || replay || showroom.busy ? 0 : idle + real;
-    if (bench?.wantsGpu) view.measureGpu(() => draw(dt), bench.gpuTime);
+    idle = running || (replay && !menu.photo) || showroom.busy || flew ? 0 : idle + real;
+    if (shoot) takePhoto();
+    else if (bench?.wantsGpu) view.measureGpu(() => draw(dt), bench.gpuTime);
     else if (idle === 0 || idle > 100) {
       draw(dt);
       idle = 0;
@@ -1112,6 +1235,10 @@ async function boot(): Promise<void> {
       replay: () =>
         replay ? { time: replay.time, ghost: replay.ghost !== null, playing: replay.playing } : null,
       som: () => sound.bank,
+      foto: () => {
+        const c = view.camera.camera;
+        return menu.photo && { at: c.position.toArray(), zoom: view.photo!.zoom };
+      },
       /** Dirige `seconds` da simulação de uma vez, com os comandos de `pilot`, pelo mesmo caminho do laço. */
       avancar(seconds: number, pilot: (car: CarSnapshot, raw: RawControls) => void) {
         for (let i = 0; i < seconds / DT && running; i++) {
