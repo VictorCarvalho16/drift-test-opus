@@ -7,3 +7,4 @@ export * from './units';
 export * from './world';
 export * from './car-asset';
 export * from './quality';
+export * from './garage';

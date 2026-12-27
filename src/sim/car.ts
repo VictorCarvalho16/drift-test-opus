@@ -13,6 +13,7 @@ import {
   type SetupParams,
   type Weather,
 } from '../contracts';
+import { wheelCamber, wheelSteer, wheelToe } from './rest';
 import {
   boostTarget,
   CAR,
@@ -170,7 +171,7 @@ export class Car {
         arb: (arbDeg * 180) / Math.PI / (CAR.track * CAR.track),
         staticComp: (cornerMass * GRAVITY) / rate,
         rollCenter: front ? CAR.rollCenterFront : CAR.rollCenterRear,
-        toe: -side * degToRad(front ? setup.toeFrontDeg : setup.toeRearDeg),
+        toe: wheelToe(setup, front, side),
         tire: buildTire(
           front ? setup.compoundFront : setup.compoundRear,
           weather,
@@ -282,7 +283,7 @@ export class Car {
     const reach = CAR.mountHeight + this.cg;
 
     for (const c of corners) {
-      c.steer = c.toe + (c.front ? this.wheelSteer(steer, c.side) : 0);
+      c.steer = c.toe + (c.front ? wheelSteer(steer, c.side, this.setup.ackermann) : 0);
       const tx = p.x + Xx * c.x + Zx * c.z + Yx * CAR.mountHeight;
       const ty = p.y + Xy * c.x + Zy * c.z + Yy * CAR.mountHeight;
       const tz = p.z + Xz * c.x + Zz * c.z + Yz * CAR.mountHeight;
@@ -353,12 +354,9 @@ export class Car {
       const axleFy = c.fy + o.fy;
       const geo = (-c.side * axleFy * c.rollCenter) / CAR.track;
       c.load = Math.max(0, c.load + c.arb * (c.comp - c.staticComp - o.comp + o.staticComp) + geo);
-      const s = this.setup;
-      const staticCamber = degToRad(c.front ? s.camberFrontDeg : s.camberRearDeg);
-      const kpi = c.front ? CAR.kpi * (1 - Math.cos(c.steer)) : 0;
-      const caster = c.front ? degToRad(s.casterDeg) * Math.sin(c.steer) : 0;
       // Inclinação do topo da roda para a esquerda, em relação ao solo
-      const lean = c.side * (staticCamber + kpi) + caster + (1 - CAR.camberGain) * rollLean;
+      const lean =
+        c.side * wheelCamber(this.setup, c.front, c.side, c.steer) + (1 - CAR.camberGain) * rollLean;
       const toward = lean * Math.tanh(-c.vy / 0.3);
       c.camber = lean * c.side;
       c.camberFactor = camberLatFactor(toward);
@@ -389,14 +387,6 @@ export class Car {
     f.z = -lv.z * drag;
     body.addForce(f, true);
     this.stepCount++;
-  }
-
-  /** Ângulo de cada roda dianteira: mistura entre paralelo (0) e Ackermann completo (1). */
-  private wheelSteer(d: number, side: 1 | -1): number {
-    if (Math.abs(d) < 1e-4) return d;
-    const ideal = Math.atan(1 / (1 / Math.tan(d) - (side * CAR.track) / 2 / CAR.wheelbase));
-    const full = Math.abs(ideal - d) > 1 ? d : ideal;
-    return d + (full - d) * this.setup.ackermann;
   }
 
   /** Motor, embreagem, diferencial, freios e giro das rodas, com integração semi-implícita. */

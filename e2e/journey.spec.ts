@@ -591,3 +591,43 @@ test('só com o controle: começa, anda pelo menu, muda um ajuste, troca de aba,
   await expect.poll(async () => (await shakes()).at(-1)?.type).toBe('parou');
   await healthy(page, problems);
 });
+
+test('garagem: o carro acompanha o ajuste, gira, esconde e devolve o jogo como estava', async ({ page }) => {
+  const problems = await open(page);
+  await start(page);
+  await circle(page, 4);
+  await page.keyboard.press('o');
+  const shown = (): Promise<unknown> => page.evaluate('globalThis.__jogo.garagem()');
+  await expect.poll(shown).toBe(true);
+  const before = await page.evaluate('JSON.stringify(globalThis.__jogo.estado().position)');
+  const stage = page.locator('.stage');
+  await expect(stage).toContainText('Seu carro com o ajuste da tela');
+  await page.getByRole('slider', { name: 'Equilíbrio' }).press('ArrowRight');
+  await expect(stage).toContainText('Barra estabilizadora de trás + Barra estabilizadora da frente');
+  await page.getByRole('button', { name: 'Avançado' }).click();
+  for (const [group, item, part] of [
+    ['Motor e câmbio', /^Potência/, 'Motor'],
+    ['Direção', /^Convergência dianteira/, 'Aumentada 8 vezes'],
+    ['Suspensão', /^Altura do carro/, 'Altura livre'],
+    ['Peso', /^Peso na frente|^Distribuição/, 'Centro do peso'],
+  ] as const) {
+    await page.locator('.chips').getByRole('button', { name: group }).click();
+    await page.locator('.param-head').filter({ hasText: item }).click();
+    await expect(stage).toContainText(part);
+  }
+  await page.getByRole('button', { name: 'Girar o carro para a direita' }).click();
+  await page.mouse.move(200, 200);
+  await page.mouse.down();
+  await page.mouse.move(320, 240, { steps: 4 });
+  await page.mouse.up();
+  await page.getByRole('button', { name: 'Esconder o carro' }).click();
+  await expect(stage).toHaveCount(0);
+  await expect.poll(shown).toBe(false);
+  await page.getByRole('button', { name: 'Ver no carro' }).click();
+  await expect.poll(shown).toBe(true);
+  // A simulação ficou parada o tempo todo
+  expect(await page.evaluate('JSON.stringify(globalThis.__jogo.estado().position)')).toBe(before);
+  await page.getByRole('button', { name: 'Dirigir' }).click();
+  await expect.poll(shown).toBe(false);
+  await healthy(page, problems);
+});
