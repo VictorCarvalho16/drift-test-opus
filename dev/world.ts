@@ -19,7 +19,9 @@ import {
 } from '../src/contracts';
 import { GameView, type CameraMode } from '../src/render';
 import { CAR, DriverAssist, DT, Simulation } from '../src/sim';
+import { DEMO_ASSISTS, RouteLine } from '../src/modes';
 import { FAROL, PATIO } from '../src/world';
+import { wetRoute, WET_ROUTE } from './wet-route';
 
 const q = new URLSearchParams(location.search);
 const frozen = q.has('fixo');
@@ -52,6 +54,7 @@ const make = (): Promise<GameView> =>
     backend: (q.get('backend') ?? 'webgl') as Backend,
     track,
     weather,
+    keepLast: true,
     dims: {
       wheelbase: CAR.wheelbase,
       track: CAR.track,
@@ -66,7 +69,16 @@ const car = createSnapshot();
 sim.read(car);
 await view.warmUp(car, sim.props);
 view.teleported(car.heading);
-const draw = (dt = 0): void => view.draw(car, car, 1, sim.props, 0, false, dt);
+const draw = (dt = 0): void => {
+  // O three só refaz a cena quando o quadro do navegador muda; aqui vários desenhos cabem em um
+  const renderer = view['renderer'] as unknown as {
+    _nodes: { nodeFrame: { update(): void } };
+    info: { reset(): void };
+  };
+  renderer._nodes.nodeFrame.update();
+  renderer.info.reset();
+  view.draw(car, car, 1, sim.props, 0, false, dt);
+};
 draw();
 
 /** Posição do carro para a câmera acompanhar sem desenhar. */
@@ -85,6 +97,7 @@ const api = {
     sim.reset(BASE_SETUP, pose, speed, input.gear ?? 1, weather);
     sim.read(car);
     view.teleported(pose.heading);
+    view.camera['fov'] = 58;
     view.camera.mode = mode;
     const command = { ...neutralInput(), ...input };
     for (let i = 0; i < steps; i++) {
@@ -109,6 +122,7 @@ const api = {
     sim.read(car);
     Reflect.deleteProperty(view.camera, 'update');
     view.teleported(pose.heading);
+    view.camera['fov'] = 58;
     view.camera.mode = mode;
     const help = new DriverAssist();
     const raw = neutralControls();
@@ -132,6 +146,37 @@ const api = {
       z: car.position.z,
       hits: car.body.hits,
     };
+  },
+  /**
+   * Percurso repetível da cena C no molhado (VIS-00). `until` para no ponto do eixo pedido, para a foto;
+   * `each` recebe cada quadro desenhado. Abra a cena C antes.
+   */
+  route(until: number = WET_ROUTE.to, each?: (frame: number) => void) {
+    const r = wetRoute();
+    const line = new RouteLine(FAROL.route!);
+    Reflect.deleteProperty(view.camera, 'update');
+    sim.reset(BASE_SETUP, r.start, WET_ROUTE.speed, WET_ROUTE.gear, weather);
+    sim.read(car);
+    view.teleported(car.heading);
+    view.camera['fov'] = 58;
+    line.locate(car.position.x, car.position.z);
+    const help = new DriverAssist();
+    const raw = neutralControls();
+    let steps = 0;
+    let frames = 0;
+    while (line.s < until && steps++ < 20 / DT && r.control(car, raw)) {
+      sim.step(help.update(raw, car, BASE_SETUP, DEMO_ASSISTS, DT));
+      sim.read(car);
+      view.mark(car);
+      line.follow(car.position.x, car.position.z);
+      if (steps % 4) continue;
+      // Sem ninguém olhando, só o último segundo é desenhado: basta para fumaça e marcas
+      if (each || until - line.s < 14) draw(4 * DT);
+      else view.camera.update(anchor(), car, 0, false, 4 * DT);
+      each?.(frames++);
+    }
+    draw();
+    return { s: line.s, angle: radToDeg(car.driftAngle), hits: car.body.hits, frames };
   },
   /** Pose no eixo do circuito, a `s` metros da largada. */
   pose(s: number, lat = 0, turn = 0): Pose {
@@ -171,6 +216,17 @@ const api = {
     await api.change('farol', other ?? c.weather);
     reseed();
     return api.go(api.pose(c.s), c.speed, Math.round(c.seconds / DT), { gear: 2, ...c.input });
+  },
+  /** Um quadro com o carro andando e o desfoque do replay ligado ou não. */
+  blur(on: boolean, dt = 1 / 60) {
+    view.motionBlur = on;
+    draw(dt);
+    for (let i = 0; i < Math.round(dt / DT); i++) {
+      sim.step({ ...neutralInput(), gear: 2, throttle: 0.5 });
+      sim.read(car);
+    }
+    draw(dt);
+    view.motionBlur = false;
   },
   /** Liga e desliga efeitos; o que não for citado volta a ligar. */
   only(on: Partial<typeof ALL>) {
