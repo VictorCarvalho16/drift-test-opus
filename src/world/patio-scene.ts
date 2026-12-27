@@ -8,6 +8,7 @@ import {
   hash,
   mix,
   mx_fractal_noise_float,
+  normalView,
   normalWorld,
   positionGeometry,
   positionWorld,
@@ -26,6 +27,7 @@ import { HALF_X, HALF_Z } from './patio';
 import { createHills, createLighthouse, createPalms, createPosts, YARD_POST, type Post } from './props';
 import { createSigns, signLamps, type Sign } from './signs';
 import { passes, streetLit, type Lamp, type Stage } from './stage';
+import { bent, lampRelief, onWall } from './surface';
 
 const postsAround = (): Post[] => {
   const out: Post[] = [];
@@ -57,8 +59,20 @@ function walls(track: TrackDef, stage: Stage): T.Object3D {
     .mul(step(positionWorld.y, 0.78))
     .mul(step(0.5, fract(run.div(4))));
   let c = mix(color('#b9ae9e'), color('#8d8375'), smoothstep(-0.2, 0.6, dirt));
-  c = mix(c, color('#1f8f8f'), stripe.mul(smoothstep(-0.7, 0.1, dirt)).mul(0.85));
-  streetLit(m, mix(c, c.mul(0.35), seam), stage);
+  // A tinta sai primeiro do que está saltado no concreto
+  const skin = onWall(stage, 'concrete');
+  const paint = smoothstep(1.35, 1, skin.tone.add(dirt.mul(0.35)));
+  c = mix(
+    c,
+    color('#1f8f8f'),
+    stripe
+      .mul(smoothstep(-0.7, 0.1, dirt))
+      .mul(0.85)
+      .mul(paint),
+  );
+  streetLit(m, mix(c, c.mul(0.35), seam).mul(skin.tone), stage, undefined, lampRelief(skin.tilt));
+  m.roughnessNode = skin.rough.add(0.9);
+  m.normalNode = bent(normalView, skin.tilt);
   const g = new T.Group();
   for (const b of track.solids) {
     const w = new T.Mesh(box(b.w, b.h, b.d, 0, b.h / 2, 0), m);

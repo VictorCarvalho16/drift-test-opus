@@ -1,6 +1,7 @@
 import * as T from 'three/webgpu';
 import { exp, max, positionWorld, renderGroup, texture, uniform, vec2 } from 'three/tsl';
 import type { Quality, Weather } from '../contracts';
+import type { Surfaces } from './surface';
 
 export type Float = T.Node<'float'>;
 export type Vec2 = T.Node<'vec2'>;
@@ -96,6 +97,7 @@ export interface Stage {
   readonly night: boolean;
   readonly shadow: boolean;
   readonly density: number;
+  readonly surfaces: Surfaces;
   readonly glow: GlowMap | null;
   readonly reflection: T.ReflectorNode | null;
   /** Posição no chão e direção do carro (x, z, seno, cosseno), para a sombra de contato. */
@@ -104,11 +106,17 @@ export interface Stage {
 export const carUniform = (): Stage['car'] => uniform(new T.Vector4(0, 0, 0, 1));
 
 /** Soma a luz dos postes à cor do material. Atenua com a altura, porque a textura só conhece o chão. */
-export function streetLit(m: T.MeshStandardNodeMaterial, albedo: Vec3, stage: Stage, glowing?: Vec3): void {
+export function streetLit(
+  m: T.MeshStandardNodeMaterial,
+  albedo: Vec3,
+  stage: Stage,
+  glowing?: Vec3,
+  relief?: Float,
+): void {
   m.colorNode = albedo;
   if (stage.glow) {
     const fall = exp(max(positionWorld.y.sub(4), 0).mul(-0.22));
-    const lamp = albedo.mul(stage.glow.at(positionWorld.xz)).mul(fall);
+    const lamp = albedo.mul(stage.glow.at(positionWorld.xz)).mul(relief ? fall.mul(relief) : fall);
     m.emissiveNode = glowing ? glowing.add(lamp) : lamp;
   } else if (glowing) m.emissiveNode = glowing;
 }

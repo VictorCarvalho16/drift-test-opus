@@ -73,7 +73,7 @@ interface CarAsset { url: string; scale: Vec3; wheelNodes: [string, string, stri
 
 ## 6. Renderização
 - `WebGPURenderer` com fallback WebGL 2 embutido. Pós-processamento em um único módulo.
-- Presets: Alto (recomendado para a RTX), Médio e Baixo. Corte: pós-processamento → reflexos → densidade → fumaça. Fumaça e sombra podem ser escolhidas à parte.
+- Presets: Alto (recomendado para a RTX), Médio e Baixo. Corte: pós-processamento → reflexos → densidade → fumaça. Fumaça, sombra e nitidez podem ser escolhidas à parte.
 - Shaders e pools criados na carga, com aquecimento antes de liberar o controle, para evitar engasgo na corrida.
 - Reflexo: planar onde a pista for plana (usado no spike 2); probe como base nos demais. Decisão final após medição real.
 
@@ -89,6 +89,7 @@ interface CarAsset { url: string; scale: Vec3; wheelNodes: [string, string, stri
 | @playwright/test | 1.63.0 | Compatível com o Chromium do ambiente |
 | eslint / typescript-eslint / prettier | 10.17.0 / 8.77.0 / 3.10.3 | Qualidade |
 | @gltf-transform/cli | 4.5.1 | Assets |
+| KTX-Software (fora do npm) | 4.4.2 | Gerar as texturas; não é preciso para rodar |
 
 Licenças e tamanhos: `discovery/tech.md`, seção 2.
 

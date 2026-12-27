@@ -76,6 +76,8 @@ A Volta do Cais, perto de 800 m, também fica de frente para o sol [C]. Serve pa
 | **Marco** | **Primeira entrega** | | VIS-01 a VIS-04 |
 | 6 | VIS-05: profundidade na orla | Média | Marco |
 | 7 | VIS-06: experimentos | Baixa | Marco |
+| 8 | VIS-07: texturas reais | Média | VIS-02 |
+| 9 | VIS-08: nitidez | Média | VIS-00 |
 
 **Diferença do roteiro:** a parte A da VIS-03 passou para antes da VIS-01, pelo motivo 2 da seção 1.
 
@@ -121,7 +123,7 @@ Alta · PJ-13 · sem dependências
 | Dispositivo | Quadro | Meta |
 |---|---|---|
 | PC do dono, Alto, 1080p | 16,67 ms (60 FPS) | A do [PRD](PRD.md): 60 FPS e 1% low acima de 45. Proposta [H]: p95 de GPU até 12 ms, e a primeira entrega soma no máximo 2 ms à mediana |
-| iPhone do dono | 16,67 ms ou 33,33 ms (30 FPS) | O dono escolhe, depois da primeira medição |
+| iPhone do dono | Sem meta | Fora do escopo desde 2026-12-27 (decisão 112) |
 
 **Aceite.** Repetir o teste sem mudar nada dá imagens iguais a olho nu e medianas de GPU a até 5% uma da outra [H]. Cada resultado traz cena, dispositivo, resolução, preset, renderizador e versão.
 
@@ -175,7 +177,7 @@ Alta · PJ-11 e PJ-15 · depende da VIS-01
 - [x] RF-03 · Pilotar em uma quadra, de 280 a 320 m, e só então levar à volta inteira.
 - [x] RF-04 · Juntas, reparos e borracha em escalas diferentes. Conferir primeiro o que falta; pode ser só contraste.
 - [x] RF-05 · No Baixo, sem espelho, a diferença aparece pelo brilho e pela cor.
-- [x] RNF-01 · Sem textura baixada e sem passagem nova. Texturas reais continuam no TODO-E11.
+- [x] RNF-01 · Sem textura baixada e sem passagem nova. Texturas reais ficaram para a VIS-07.
 
 **Aceite.** Em C e D, uma pessoa aponta as poças em captura parada. As marcas não deslizam nem a textura distante cintila, em replay. A trajetória com os mesmos comandos é idêntica (teste 3 da [física](PHYSICS_SPEC.md)).
 
@@ -310,6 +312,66 @@ Baixa · PJ-03 e PJ-17 · depende do marco
 
 ---
 
+## VIS-07. Texturas reais
+Média · TODO-E11 · depende da VIS-02
+
+**Problema.** Asfalto, fachadas e muros eram só código: o grão do asfalto parecia ruído, e as paredes, cor lisa.
+
+**Requisitos**
+- [x] RF-01 · Foto de asfalto na rua e no pátio, de reboco nas fachadas e de concreto nas muretas e nos muros. Autores em [ASSETS_LICENSES.md](../ASSETS_LICENSES.md) e nos créditos do jogo.
+- [x] RF-02 · A foto só dá relevo, rugosidade e claro e escuro. Cores, manchas, remendos, borracha, faixas e poças continuam por código.
+- [x] RF-03 · Sem repetição visível: as manchas largas saem da foto, e ela é lida em duas escalas, a segunda girada.
+- [x] RF-04 · Formato comprimido na placa de vídeo (KTX2). Asfalto em 2048 px no Alto e 1024 nos outros; reboco e concreto em 1024 sempre, porque a câmera não chega perto.
+- [x] RF-05 · Se as texturas não carregarem, o jogo abre com as superfícies lisas e avisa no console.
+- [x] RF-06 · Paredes com idade: tinta descascada, escorrido embaixo das janelas e base suja, com a beira recortada pela foto. Cada prédio tem um grau de desgaste.
+- [x] RF-07 · Relevo das paredes também à noite, na luz dos postes.
+
+**Entregue.** Antes e depois em [vis07-texturas.jpg](evidence/vis07-texturas.jpg); os três níveis em [vis07-niveis.jpg](evidence/vis07-niveis.jpg); as paredes reforçadas em [vis07-paredes.jpg](evidence/vis07-paredes.jpg). Código em [surface.ts](../src/world/surface.ts); a força de cada foto está em `LOOK`. Geração em [tools/textures](../tools/textures/README.md).
+
+**Medido em 2026-12-27** com o medidor do jogo, a mesma máquina e as duas versões em seguida, 1920 × 911: 60 FPS nas seis configurações, antes e depois. GPU mediana no Alto em WebGPU: Pátio seco 5,32 → 5,34 ms; Farol seco 5,75 → 5,59; Farol molhado 5,66 → 5,69. A diferença fica dentro da margem do medidor. As fotos somam 6,1 MB de download no Alto e 2,9 MB nos outros, mais 0,6 MB do decodificador.
+
+**Medido depois do reforço das paredes, em 2026-12-27.** RTX 4070 SUPER, Alto, WebGPU, desenhando sem parar, contra a versão do GitHub (9497417):
+
+| Cena | Antes | Depois |
+|---|---|---|
+| 1080p, cenas A a D, seco e molhado (mediana) | 1,7 a 2,5 ms | 1,8 a 2,2 ms |
+| 4K, Mercado molhado (melhor tempo) | 6,25 ms | 6,58 ms |
+| 4K, reta da orla molhada (melhor tempo) | 6,69 ms | 7,06 ms |
+
+Em 4K vale o melhor tempo, e não a mediana: outro jogo aberto ocupava quase 40% da placa. O descascado responde por cerca de 0,3 ms. Em 1080p o quadro usa uns 2 dos 16,7 ms: quem limita o jogo a 60 FPS é o monitor, que só aceita 60 Hz.
+
+**Limites.** A textura de luz não guarda de onde a luz vem; à noite, o relevo supõe a lâmpada a 7 m de altura. Calçada, telhado e galpões continuam só por código.
+
+**Aprovado** pelo dono, dirigindo, em 2026-12-27.
+
+---
+
+## VIS-08. Nitidez
+Média · depende da VIS-00
+
+**Problema.** Em 1080p, o quadro usa uns 2 dos 16,7 ms da placa do dono, e o monitor limita o jogo a 60 FPS. A folga não vira nada na tela.
+
+**Requisitos**
+- [x] RF-01 · Opções > Imagem > Nitidez: Automática, Nativa (100%), Alta (150%) e Máxima (200%). Cada uma mostra o tamanho em que cai naquela janela.
+- [x] RF-02 · Muda na hora e fica salva. O medidor continua na Automática, para comparar com as medidas antigas.
+- [x] RF-03 · Não passa de 4K, a não ser que a própria tela seja maior.
+- [x] RF-04 · A Automática faz o mesmo que o jogo fazia antes da opção.
+- [x] RF-05 · O desgaste das paredes não muda com a resolução.
+
+**Entregue.** Os três níveis em 1080p, ampliados, em [vis08-nitidez.jpg](evidence/vis08-nitidez.jpg). A conta está em `pixelRatio` ([quality.ts](../src/contracts/quality.ts)).
+
+**Medido em 2026-12-27.** RTX 4070 SUPER, janela de 1920 × 1080, Alto, WebGPU, melhor tempo de GPU em três rodadas:
+
+| Cena | Nativa, 1920 | Alta, 2880 | Máxima, 3840 |
+|---|---|---|---|
+| D no seco | 1,7 ms | 3,0 ms | 5,0 ms |
+| B no molhado | 2,3 ms | 4,0 ms | 7,0 ms |
+| C no molhado | 1,9 ms | 3,5 ms | 6,1 ms |
+
+**Aprovado** pelo dono, dirigindo, em 2026-12-27.
+
+---
+
 ## 5. Riscos
 | Risco | Sinal | Resposta |
 |---|---|---|
@@ -322,7 +384,7 @@ Baixa · PJ-03 e PJ-17 · depende do marco
 - [x] Aprovar o Gate 3. Aprovado em 2026-12-26.
 - [x] Aprovar esta spec e a nova ordem, com a sombra antes da luz. Aprovado em 2026-12-26.
 - [ ] Confirmar se as cenas A a D são os trechos da gravação.
-- [ ] Aceitar ou trocar as metas de custo e dizer se o iPhone fica em 60 ou 30 FPS.
+- [ ] Aceitar ou trocar as metas de custo do PC.
 - [x] Decidir a altura do sol. Fica em 13,8° (decisão 079).
 - [x] Decidir o que fazer com a poça que não muda a aderência. A tela de simplificações avisa (decisão 087).
 

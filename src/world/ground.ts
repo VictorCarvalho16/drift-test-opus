@@ -7,7 +7,6 @@ import {
   float,
   floor,
   fract,
-  fwidth,
   hash,
   length,
   max,
@@ -24,15 +23,14 @@ import {
 import { CIRCLE, EIGHT, HALF_X, HALF_Z } from './patio';
 import { line, pave } from './paving';
 import { sceneTime, type Float as F, type Stage, type Vec2 as V2 } from './stage';
+import { asphalt } from './surface';
 
 const from = (p: V2, x: number, z: number): V2 => p.sub(vec2(x, z)) as unknown as V2;
 
 /** Piso do pátio: placas gastas, sal acumulado nas bordas, marcas antigas e pintura de treino. */
 export function createGround(stage: Stage): T.Mesh {
   const p = positionWorld.xz as unknown as V2;
-  const near = smoothstep(0.35, 0.05, fwidth(p.x).add(fwidth(p.y)));
-  const grain = mx_noise_float(p.mul(38)).mul(near);
-  const stones = mx_noise_float(p.mul(13)).mul(near);
+  const skin = asphalt(stage);
   const blotch = mx_fractal_noise_float(p.mul(0.11), 3);
   const fine = mx_fractal_noise_float(p.mul(0.9), 2);
 
@@ -42,11 +40,7 @@ export function createGround(stage: Stage): T.Mesh {
   const joint = max(line(edge.x as unknown as F, 0.018), line(edge.y as unknown as F, 0.018));
 
   let c = mix(color('#45484c'), color('#636669'), smoothstep(-0.5, 0.6, blotch));
-  c = c
-    .mul(slab.mul(0.16).add(0.92))
-    .mul(fine.mul(0.12).add(1))
-    .mul(grain.mul(0.28).add(1))
-    .mul(stones.mul(0.14).add(1));
+  c = c.mul(slab.mul(0.16).add(0.92)).mul(fine.mul(0.12).add(1));
   // Remendos de asfalto mais novo
   const patch = step(
     0.9,
@@ -56,7 +50,7 @@ export function createGround(stage: Stage): T.Mesh {
         .add(5000),
     ),
   );
-  c = mix(c, color('#37373a').mul(grain.mul(0.25).add(1)), patch.mul(0.4));
+  c = mix(c, color('#37373a'), patch.mul(0.4));
 
   // Borracha antiga no círculo e no oito
   const pc = from(p, CIRCLE.x, CIRCLE.z);
@@ -108,13 +102,16 @@ export function createGround(stage: Stage): T.Mesh {
   c = mix(c, color('#cfc8bd'), salt.mul(0.75));
   c = mix(c, color('#857f77').mul(fine.mul(0.2).add(1)), step(border, 0));
   c = mix(c, c.mul(0.45), joint.mul(0.8));
+  // O grão da foto passa por cima de tudo, até da pintura, que assenta nas pedras
+  c = c.mul(skin.tone);
 
   const m = new T.MeshStandardNodeMaterial();
   const rough = mix(float(0.88), float(0.62), smoothstep(0, 0.7, blotch))
     .sub(rubber.mul(0.25))
-    .add(ringPaint.mul(-0.12));
-  const height = grain.mul(0.006).add(stones.mul(0.01)).sub(joint.mul(0.012));
-  pave(m, { color: c, rough, height, hollow: joint.mul(0.05) }, stage);
+    .add(ringPaint.mul(-0.12))
+    .add(skin.rough);
+  const height = joint.mul(-0.012);
+  pave(m, { color: c, rough, height, hollow: joint.mul(0.05), skin }, stage);
   const g = new T.Mesh(new T.PlaneGeometry(1400, 1800).rotateX(-Math.PI / 2).translate(550, 0, 0), m);
   g.receiveShadow = true;
   return g;

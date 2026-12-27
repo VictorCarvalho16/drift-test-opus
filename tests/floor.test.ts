@@ -4,12 +4,14 @@ import type { Quality } from '../src/contracts';
 import { createGround } from '../src/world/ground';
 import { carUniform, type Stage } from '../src/world/stage';
 import { createStreet } from '../src/world/street';
+import { plainSurfaces } from '../src/world/surface';
 
 const stage = (quality: Quality): Stage => ({
   quality,
   weather: 'seco',
   night: false,
   shadow: true,
+  surfaces: plainSurfaces(),
   density: 1,
   glow: null,
   reflection: null,

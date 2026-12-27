@@ -16,6 +16,7 @@ import {
   mod,
   mx_fractal_noise_float,
   mx_noise_float,
+  normalView,
   positionWorld,
   sin,
   smoothstep,
@@ -27,6 +28,7 @@ import { frame, Mesher, type Point } from './kit';
 import { line, pave } from './paving';
 import { sideways, type AxisPoint } from './route';
 import { passes, streetLit, type Float, type Stage } from './stage';
+import { asphalt, bent, lampRelief, onWall } from './surface';
 
 const smooth = (a: number, b: number, x: number): number => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
@@ -109,14 +111,12 @@ function road(stage: Stage): T.Mesh {
   const half = st.z;
   const bend = st.w;
   const p = positionWorld.xz;
-  const near = smoothstep(0.35, 0.05, fwidth(p.x).add(fwidth(p.y)));
-  const grain = mx_noise_float(p.mul(38)).mul(near);
-  const stones = mx_noise_float(p.mul(13)).mul(near);
+  const skin = asphalt(stage);
   const blotch = mx_fractal_noise_float(p.mul(0.12), 3);
   const fine = mx_fractal_noise_float(p.mul(0.9), 2);
 
   let c = mix(color('#3f4145'), color('#56585b'), smoothstep(-0.5, 0.6, blotch));
-  c = c.mul(fine.mul(0.14).add(1)).mul(grain.mul(0.3).add(1)).mul(stones.mul(0.16).add(1));
+  c = c.mul(fine.mul(0.14).add(1));
   // Remendos retangulares de asfalto novo, com a emenda selada
   const block = vec2(s.div(9), lat.add(20).div(3.1));
   const id = floor(block);
@@ -124,7 +124,7 @@ function road(stage: Stage): T.Mesh {
   const inner = abs(fract(block).sub(0.5)).sub(vec2(0.44, 0.42));
   const patch = smoothstep(0.012, -0.012, max(inner.x, inner.y)).mul(chosen);
   const seal = smoothstep(0.02, 0.006, abs(max(inner.x, inner.y))).mul(chosen);
-  c = mix(c, color('#2c2d30').mul(grain.mul(0.3).add(1)), patch.mul(0.5));
+  c = mix(c, color('#2c2d30'), patch.mul(0.5));
   c = mix(c, color('#19191b'), seal.mul(0.7));
   // Juntas de concretagem a cada 14 m e trincas seladas com piche, em trechos soltos
   const joint = line(mod(s, 14).sub(7), 0.018);
@@ -184,6 +184,8 @@ function road(stage: Stage): T.Mesh {
   const corner = mix(color('#e9dfca'), color('#c9502a'), tooth);
   const lime = mix(color('#8e8a82'), color('#d5cec0'), worn);
   const kerbColor = mix(lime, corner, smoothstep(0.35, 0.6, bend)).mul(fine.mul(0.2).add(0.92));
+  // O grão da foto passa por cima da borracha e da pintura, que assentam nas pedras
+  c = c.mul(mix(float(1), skin.tone, cover.mul(0.8).oneMinus()));
   c = mix(c, kerbColor, kerb);
   c = mix(c, c.mul(0.4), smoothstep(0.03, 0.01, abs(abs(lat).sub(half))));
 
@@ -192,8 +194,11 @@ function road(stage: Stage): T.Mesh {
     m,
     {
       color: c,
-      rough: mix(float(0.88), float(0.68), smoothstep(0, 0.7, blotch)).sub(rubber.mul(0.25)),
-      height: grain.mul(0.006).add(stones.mul(0.01)).add(kerb.mul(0.03)).sub(cover.mul(0.01)),
+      rough: mix(float(0.88), float(0.68), smoothstep(0, 0.7, blotch))
+        .sub(rubber.mul(0.25))
+        .add(skin.rough),
+      height: kerb.mul(0.03).sub(cover.mul(0.01)),
+      skin: { ...skin, tilt: skin.tilt.mul(max(kerb, cover).mul(0.75).oneMinus()) },
       // A água corre para a sarjeta
       hollow: smoothstep(1.5, 0.1, min(side, half.sub(lat)))
         .mul(0.2)
@@ -409,14 +414,39 @@ function barriers(stage: Stage): T.Object3D {
     .mul(step(tr.y, 0.8))
     .mul(step(0.001, abs(tr.w)));
   const teal = band.mul(step(0.5, fract(tr.x.div(8)))).mul(smoothstep(-0.7, 0.1, dirt));
-  c = mix(c, color('#1f8f8f'), teal.mul(0.85).mul(step(tr.z, 0.5)));
+  // A tinta sai primeiro do que está saltado no concreto
+  const skin = onWall(stage, 'concrete');
+  const paint = smoothstep(1.35, 1, skin.tone.add(dirt.mul(0.35)));
+  c = mix(c, color('#1f8f8f'), teal.mul(0.85).mul(paint).mul(step(tr.z, 0.5)));
   // Nas curvas a mureta avisa em tangerina e creme
   const warn = mix(color('#e9dfca'), color('#c9502a'), step(0.5, fract(tr.x.div(3).add(tr.y.mul(0.5)))));
-  c = mix(c, warn, band.mul(step(0.5, tr.z)).mul(smoothstep(-0.9, 0, dirt)));
+  c = mix(
+    c,
+    warn,
+    band
+      .mul(step(0.5, tr.z))
+      .mul(smoothstep(-0.9, 0, dirt))
+      .mul(paint.mul(0.6).add(0.4)),
+  );
   // Riscos de pneu e tinta de quem encostou
   const scuff = smoothstep(0.25, 0.6, mx_noise_float(vec2(tr.x.mul(0.35), tr.y.mul(9))));
   c = mix(c, color('#2a2826'), scuff.mul(smoothstep(0.75, 0.2, tr.y)).mul(0.55));
-  streetLit(cm, mix(c, c.mul(0.35), seam), stage);
+  // Água que escorre do topo e barro na base
+  const runs = smoothstep(0.1, 0.6, mx_noise_float(vec2(tr.x.mul(4.5), tr.y.mul(0.5))));
+  c = c.mul(
+    runs
+      .mul(smoothstep(0.15, 0.85, tr.y))
+      .mul(0.35)
+      .oneMinus(),
+  );
+  c = c.mul(
+    smoothstep(0.3, 0, tr.y.add(dirt.mul(0.2)))
+      .mul(0.4)
+      .oneMinus(),
+  );
+  streetLit(cm, mix(c, c.mul(0.35), seam).mul(skin.tone), stage, undefined, lampRelief(skin.tilt));
+  cm.roughnessNode = skin.rough.add(0.9);
+  cm.normalNode = bent(normalView, skin.tilt);
 
   const sm = new T.MeshStandardNodeMaterial({ roughness: 0.42, metalness: 0.65, side: T.DoubleSide });
   const rust = smoothstep(0.2, 0.7, mx_fractal_noise_float(positionWorld.mul(1.3), 3));

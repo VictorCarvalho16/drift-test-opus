@@ -196,3 +196,31 @@ test('fumaça e sombra têm nível próprio: a fumaça muda na hora, a sombra ao
   await expect(shadow).toHaveValue('desligada');
   expect(problems).toEqual([]);
 });
+
+test('nitidez: muda o tamanho do desenho na hora, sem mudar o tamanho na tela, e fica salva', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 640, height: 360 });
+  const options = async (): Promise<void> => {
+    await page.goto('/?sempausa');
+    await page.getByRole('button', { name: 'Entendi, vamos dirigir' }).click({ timeout: 60_000 });
+    await page.keyboard.press('Escape');
+    await page.getByRole('tab', { name: 'Opções' }).click();
+  };
+  const size = (): Promise<number[]> =>
+    page
+      .locator('#view')
+      .evaluate((c: HTMLCanvasElement) => [c.width, c.height, c.clientWidth, c.clientHeight]);
+  await options();
+  const field = page.locator('#sharpness');
+  await expect(field).toHaveValue('auto');
+  expect(await size()).toEqual([640, 360, 640, 360]);
+  await expect(field.locator('option').last()).toHaveText('Máxima (1280 × 720)');
+  await field.selectOption('maxima');
+  expect(await size()).toEqual([1280, 720, 640, 360]);
+  await field.selectOption('alta');
+  expect(await size()).toEqual([960, 540, 640, 360]);
+  await options();
+  await expect(field).toHaveValue('alta');
+  expect(await size()).toEqual([960, 540, 640, 360]);
+});

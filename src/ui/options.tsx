@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'preact/hooks';
 import {
+  pixelRatio,
   shadowLevel,
   smokeLevel,
   type AssistId,
@@ -8,6 +9,7 @@ import {
   type Detail,
   type DetailChoice,
   type Quality,
+  type Sharpness,
 } from '../contracts';
 import { ASSIST_NAMES, nf, SIMPLIFICATIONS } from './setup-info';
 import type { HudProfile, InputPanel, MenuActions, MenuState } from './state';
@@ -301,6 +303,45 @@ const Level = ({
   </label>
 );
 
+const SHARPNESS: Record<Sharpness, string> = {
+  auto: 'Automática',
+  nativa: 'Nativa',
+  alta: 'Alta',
+  maxima: 'Máxima',
+};
+/** Resolução do desenho. Cada opção diz o tamanho em que ela cai nesta janela. */
+const SharpnessField = ({
+  value,
+  quality,
+  set,
+}: {
+  value: Sharpness;
+  quality: Quality;
+  set(v: Sharpness): void;
+}) => {
+  const [w, h] = [innerWidth, innerHeight];
+  const size = (k: Sharpness): string => {
+    const r = pixelRatio(k, quality, w, h, devicePixelRatio);
+    return `${Math.floor(w * r)} × ${Math.floor(h * r)}`;
+  };
+  return (
+    <label>
+      Nitidez
+      <select id="sharpness" value={value} onChange={(e) => set(e.currentTarget.value as Sharpness)}>
+        {(Object.keys(SHARPNESS) as Sharpness[]).map((k) => (
+          <option key={k} value={k}>
+            {SHARPNESS[k]} ({size(k)})
+          </option>
+        ))}
+      </select>
+      <small>
+        Acima da tela, tira o serrilhado e pesa mais na placa. Vai até 4K. Muda na hora: se o jogo travar,
+        baixe.
+      </small>
+    </label>
+  );
+};
+
 export function OptionsTab({ s, a }: Props) {
   const o = s.options;
   return (
@@ -441,6 +482,13 @@ export function OptionsTab({ s, a }: Props) {
             <option value="baixo">Baixa</option>
           </select>
         </label>
+        {!s.touch && (
+          <SharpnessField
+            value={o.sharpness}
+            quality={o.quality}
+            set={(sharpness) => a.option({ sharpness })}
+          />
+        )}
         <Level
           id="smoke"
           name="Fumaça e borrifo"
@@ -505,7 +553,7 @@ export function OptionsTab({ s, a }: Props) {
       </details>
       <details>
         <summary>Créditos</summary>
-        <p class="credit">{s.credit} Cenário e texturas feitos por código para este jogo.</p>
+        <p class="credit">{s.credit} O resto do cenário é feito por código para este jogo.</p>
       </details>
     </>
   );
