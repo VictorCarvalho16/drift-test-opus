@@ -120,9 +120,9 @@ export function createSky(weather: Weather): T.Mesh {
 }
 
 export function createFog(weather: Weather): T.Node<'vec4'> {
-  if (weather === 'molhado') return fog(color('#1a1f3a'), rangeFogFactor(45, 900).mul(0.92));
+  if (weather === 'molhado') return fog(color('#1a1f3a'), rangeFogFactor(30, 500).mul(0.92));
   const toSun = saturate(dot(normalize(positionWorld.sub(cameraPosition)), vec3(SUN.x, SUN.y, SUN.z)));
-  return fog(mix(color('#c39a8b'), color('#f0b077'), pow(toSun, 2)), rangeFogFactor(140, 1500));
+  return fog(mix(color('#c39a8b'), color('#f0b077'), pow(toSun, 2)), rangeFogFactor(80, 900));
 }
 
 /**
