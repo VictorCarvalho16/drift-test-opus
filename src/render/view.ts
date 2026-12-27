@@ -18,6 +18,7 @@ import { LAYER, World, type Atmosphere } from '../world';
 import { CAR_ASSET, CarModel } from './car-model';
 import { ChaseCamera } from './chase-camera';
 import { createLanes, createMarks, SkidMarks, Smoke, Sparks, type Lane } from './effects';
+import { Garage, type GarageLook } from './garage';
 import { Ghost } from './ghost';
 import { MotionBlur } from './motion-blur';
 import { shadowCenter, softShadow } from './shadow';
@@ -274,6 +275,8 @@ export class GameView {
   /** Desfoque de movimento, só para o replay. */
   motionBlur = false;
   private jumped = true;
+  /** Criada na primeira vez que a tela de Ajustes mostra o carro. */
+  private garage: Garage | null = null;
 
   private constructor(
     private readonly renderer: T.WebGPURenderer,
@@ -437,6 +440,31 @@ export class GameView {
     this.scene.render(at[1].heading);
   }
 
+  openGarage(): void {
+    this.garage ??= new Garage(this.car.root, this.o.dims, this.backend);
+    this.garage.open();
+    this.scene.smoke.clear();
+    this.scene.sparks.clear();
+  }
+  /** Depois disto, chame `fit` e `teleported`. */
+  closeGarage(): void {
+    this.garage?.close();
+  }
+  turnGarage(yaw: number, pitch: number): void {
+    this.garage?.turn(yaw, pitch);
+  }
+  /** Carro parado com as peças em destaque. Devolve verdadeiro enquanto a câmera anda. */
+  drawGarage(s: CarSnapshot, look: GarageLook, props: Float32Array, dt: number): boolean {
+    this.car.update(s, s, 1);
+    this.scene.world.cones.update(props);
+    this.scene.smoke.update(s, 0);
+    this.scene.sparks.update(s, 0);
+    const moving = this.garage!.update(look, s.position.y, this.camera.camera, this.scene.track.solids, dt);
+    this.scene.smear(false, 0, true);
+    this.scene.render(s.heading);
+    return moving;
+  }
+
   /** Carro, cones, efeitos e câmera no lugar, sem desenhar. */
   private pose(
     a: CarSnapshot,
@@ -495,6 +523,7 @@ export class GameView {
     this.scene.dispose();
     this.parked?.dispose();
     this.ghost.dispose();
+    this.garage?.dispose();
     this.car.dispose();
     await this.renderer.dispose();
   }

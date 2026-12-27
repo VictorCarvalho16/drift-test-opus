@@ -48,6 +48,7 @@ export const defaults = (touch = false, calm = false): Saved => ({
     hudProfile: 'telemetria',
     inputPanel: 'perfil',
     showFps: false,
+    showCar: true,
     lookAhead: 0,
     lean: true,
     impact: false,
@@ -100,6 +101,7 @@ const OptionsSchema = v.object({
   hudProfile: v.optional(v.picklist(['imersivo', 'padrao', 'telemetria'] as const), 'telemetria'),
   inputPanel: v.optional(v.picklist(['perfil', 'sempre', 'nunca'] as const), 'perfil'),
   showFps: v.optional(v.boolean(), false),
+  showCar: v.optional(v.boolean(), true),
 });
 const Codes = v.pipe(v.array(v.pipe(v.string(), v.maxLength(30))), v.maxLength(2));
 const Place = v.object({
