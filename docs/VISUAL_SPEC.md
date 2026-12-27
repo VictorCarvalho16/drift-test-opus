@@ -104,11 +104,11 @@ Alta · PJ-13 · sem dependências
 - [x] RF-03 · A página de desenvolvimento abre as cenas A a D por nome, com o clima certo na física e com fumaça, mar e facho em instante fixo.
 - [x] RF-04 · Chaves independentes nessa página para bloom, halos, sombra, reflexo e partículas. Não vão para o menu do jogo.
 - [x] RF-05 · Tempo de cada etapa da troca de clima, junto com o lote 1 do PJ-13.
-- [ ] RF-06 · Um percurso repetível para a cena C. O piloto da lição 7 (`RoutePilot`) já liga curvas no Farol seco; no molhado é [H]. O piloto simples da página não serve: na minha tentativa, bateu.
+- [x] RF-06 · Um percurso repetível para a cena C. Usa o piloto da lição 7 (`RoutePilot`), com valores achados por busca na simulação.
 
 **Entregue.** O medidor faz três medidas seguidas por configuração, lê a GPU em 1 de cada 3 quadros e termina no Farol molhado. Em `/dev/world.html?fixo`, `__mundo.scene('A')` abre a cena e `__mundo.only({ bloom: false })` desliga um efeito; a mesma cena capturada duas vezes saiu idêntica. O tempo de cada etapa da troca sai no console.
 
-**Falta.** O RF-06 está em parte: o medidor dá a volta no molhado sem bater, mas a uns 30 km/h, sem drift. As medidas de GPU dependem do PC do dono.
+**Entregue depois (RF-06).** `__mundo.route()`, em `/dev/world.html?clima=molhado`, faz o Cotovelo do Farol em drift, sem bater e sempre igual (`tests/visual.test.ts`). `__mundo.route(200)` para no ponto pedido. Quadros em [vis00-percurso-molhado.jpg](evidence/vis00-percurso-molhado.jpg). O medidor do jogo continua a uns 30 km/h, sem drift.
 
 **Medido no PC do dono em 2026-12-26.** RTX 4070 SUPER, Chrome 159, 1920 × 1080, Alto em WebGPU, 27 s por configuração. O dono não informou a versão do jogo.
 - Pátio seco: 60 FPS, 1% low 59,2; GPU 2,56 ms de mediana e 5,64 de p95.
@@ -172,8 +172,8 @@ Alta · PJ-11 e PJ-15 · depende da VIS-01
 **Requisitos**
 - [x] RF-01 · Úmido e poça claramente diferentes: mais borrado e fraco no úmido, nítido só na poça. Ajustar primeiro os números atuais.
 - [x] RF-02 · Uma máscara larga de umidade, separada da máscara de poças, para o asfalto não brilhar por igual.
-- [ ] RF-03 · Pilotar em uma quadra, de 280 a 320 m, e só então levar à volta inteira.
-- [ ] RF-04 · Juntas, reparos e borracha em escalas diferentes. Conferir primeiro o que falta; pode ser só contraste.
+- [x] RF-03 · Pilotar em uma quadra, de 280 a 320 m, e só então levar à volta inteira.
+- [x] RF-04 · Juntas, reparos e borracha em escalas diferentes. Conferir primeiro o que falta; pode ser só contraste.
 - [x] RF-05 · No Baixo, sem espelho, a diferença aparece pelo brilho e pela cor.
 - [x] RNF-01 · Sem textura baixada e sem passagem nova. Texturas reais continuam no TODO-E11.
 
@@ -186,7 +186,9 @@ Alta · PJ-11 e PJ-15 · depende da VIS-01
 - Máscara larga de umidade: onde ela é baixa, o asfalto fica quase seco e fosco.
 - No Baixo, a poça se separa pelo brilho e pela cor.
 
-**Falta.** RF-03: os números foram ajustados olhando a cena D (280 m) e valem para a volta inteira; só B, C e D foram conferidas. RF-04: juntas, reparos e borracha não mudaram. Aceite em replay e o aviso sobre a aderência dependem do dono.
+**Entregue depois.** RF-03: 18 pontos da volta conferidos em captura no molhado, sem ajuste novo. RF-04: faltavam as escalas fina e média; entraram trincas seladas com piche, em trechos soltos, e juntas a cada 14 m.
+
+**Falta.** O aceite em replay depende do dono.
 
 ---
 
@@ -266,9 +268,9 @@ Alta · PJ-09, PJ-11 e PJ-13 · depende da VIS-02
 ## Marco da primeira entrega
 O dono aprova a mesma curva, o Cotovelo do Farol, no seco e no molhado, em imagens paradas e em replay na velocidade normal.
 
-- [ ] VIS-01 a VIS-04 com o aceite cumprido e as evidências em `docs/evidence/`.
+- [ ] VIS-01 a VIS-04 com o aceite cumprido. As evidências estão em `docs/evidence/`; falta o dono ver em movimento.
 - [x] Farol molhado dentro da meta da VIS-00 no PC do dono (2026-12-26, antes da penumbra suave).
-- [ ] `npm run check` e `npm run e2e` passam.
+- [x] `npm run check` e `npm run e2e` passam.
 
 Se passar da meta: reduzir primeiro a resolução e o alcance dos efeitos, medir de novo e só então cortar efeito.
 
@@ -279,22 +281,30 @@ Média · PJ-14 e PJ-15 · depende do marco
 
 **Estado atual.** A névoa por distância já existe, com cor que muda na direção do sol. O facho do farol já é uma malha translúcida.
 
-- [ ] RF-01 · Comparar a névoa atual com uma ou duas variações de alcance e cor, por clima.
-- [ ] RF-02 · Conferir a silhueta do farol, as quadras distantes e as placas próximas.
-- [ ] RF-03 · Volumetria só com objetivo definido, como facho sob poste. Testar antes a mesma malha translúcida do farol.
+- [x] RF-01 · Comparar a névoa atual com uma ou duas variações de alcance e cor, por clima. A cor não mudou.
+- [x] RF-02 · Conferir a silhueta do farol, as quadras distantes e as placas próximas.
+- [x] RF-03 · Volumetria só com objetivo definido, como facho sob poste. Não foi feita: a névoa por distância já separa os planos, e não há objetivo que a justifique.
 
 **Aceite.** O farol é reconhecível do mesmo ponto que hoje e as setas são lidas tão cedo quanto antes. Se a diferença não aparece em movimento, fica a opção mais barata.
+
+**Entregue.** Três alcances por clima em [vis05-nevoa-seco.jpg](evidence/vis05-nevoa-seco.jpg) e [vis05-nevoa-molhado.jpg](evidence/vis05-nevoa-molhado.jpg). Ficou o do meio: de 80 a 900 m no seco (antes, 140 a 1500) e de 30 a 500 m no molhado (antes, 45 a 900). Os prédios do fundo recuam; o farol e as setas continuam legíveis. O mais denso apagava as listras do farol no seco. Custo zero: só mudam números.
 
 ---
 
 ## VIS-06. Experimentos opcionais
 Baixa · PJ-03 e PJ-17 · depende do marco
 
-- [ ] RF-01 · Desfoque leve de movimento **só no replay**, desligado por padrão, com chave em Opções. Bloqueado em "Menos movimento", como manda a [direção de arte](ART_DIRECTION.md), 5.
-- [ ] RF-02 · Sem rastro depois de corte de câmera, pausa, busca no replay ou reinício.
+- [x] RF-01 · Desfoque leve de movimento **só no replay**, desligado por padrão, com chave em Opções. Bloqueado em "Menos movimento", como manda a [direção de arte](ART_DIRECTION.md), 5.
+- [x] RF-02 · Sem rastro depois de corte de câmera, pausa, busca no replay ou reinício.
 - [ ] RF-03 · Material fino com luz pelo verso só se o PJ-17, hoje no [backlog](BACKLOG.md), trouxer bandeirolas. Espalhamento completo fica fora.
 
-**Custo a saber antes.** O desfoque exige gerar vetores de velocidade na passagem principal; partículas e peças repetidas podem sair erradas [H]. Medir antes de polir.
+**Entregue.** [vis06-desfoque.jpg](evidence/vis06-desfoque.jpg): sem e com, a uns 80 km/h.
+- Calcula o movimento pela profundidade, sem vetores de velocidade: o cenário é parado e o carro é um corpo rígido. Fora do replay não custa nada.
+- Exposição de 1/120 s em qualquer taxa de quadros. Em pausa, busca, reinício e troca de câmera, o quadro sai nítido (`tests/visual.test.ts`).
+- Não entra na comparação A/B: ali os dois carros precisam ficar nítidos.
+- Limites: fumaça borra junto com o que está atrás dela; as rodas não borram pela rotação.
+
+**Falta.** Medir o custo no replay, no PC do dono.
 
 **Aceite.** Cada experimento é aprovado sozinho: traseira legível, sem rastros, dentro da meta.
 
@@ -313,8 +323,8 @@ Baixa · PJ-03 e PJ-17 · depende do marco
 - [x] Aprovar esta spec e a nova ordem, com a sombra antes da luz. Aprovado em 2026-12-26.
 - [ ] Confirmar se as cenas A a D são os trechos da gravação.
 - [ ] Aceitar ou trocar as metas de custo e dizer se o iPhone fica em 60 ou 30 FPS.
-- [ ] Decidir a altura do sol: 13,8°, como está, ou de 8 a 12°, como na direção de arte.
-- [ ] Decidir o que fazer com a poça que não muda a aderência.
+- [x] Decidir a altura do sol. Fica em 13,8° (decisão 079).
+- [x] Decidir o que fazer com a poça que não muda a aderência. A tela de simplificações avisa (decisão 087).
 
 ## 7. Como usar
 Implementar uma spec por vez, em branch própria. Antes de começar, reler o código citado, porque as linhas mudam, e atualizar o "Estado atual" aqui. Fazer a menor mudança que cumpra o aceite. Ao terminar, marcar os requisitos, juntar as evidências e registrar em [DECISIONS.md](DECISIONS.md) o que foi escolhido e descartado.

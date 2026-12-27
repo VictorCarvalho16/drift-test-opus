@@ -91,6 +91,10 @@ Formato: decisão, motivo, alternativas. Mudança de contrato também entra aqui
 | 085 | A área da sombra anda em texels inteiros, vista da luz | Um passo fixo em metros faz a borda tremer | Passo de 2 m | Em vigor |
 | 086 | A penumbra cresce com a distância só no Alto | O PC do dono tem folga; Médio e Baixo servem a placas mais fracas | Borda igual em toda parte; nos três presets | Em vigor |
 | 087 | A tela de simplificações diz que as poças são só visuais | Bem visíveis, elas sugerem perda de aderência que o jogo não simula | Mudar a aderência nas poças | Em vigor |
+| 088 | O Farol tem quatro trechos com paleta, luz e marco próprios, definidos pela distância da largada | Quadras vizinhas eram iguais. As divisas caem em retas, e posição e colisão não mudam | Sortear por prédio; refazer a volta | Em vigor; falta o dono ver |
+| 089 | A cena anterior fica guardada na troca de área ou clima, menos no celular | Voltar a ela recompila 14 a 17 materiais, e não 54 a 63. Custa memória de vídeo: duas cenas em vez de uma | Guardar as quatro cenas; não guardar nenhuma | Em vigor; falta medir no PC do dono |
+| 090 | Névoa mais próxima: 80 a 900 m no seco, 30 a 500 m no molhado | Separa os planos sem apagar o farol nem as setas | Alcance mais curto; volumetria | Em vigor |
+| 091 | Desfoque de movimento só no replay da última tentativa, desligado de fábrica | Direção de arte, seção 5. Calculado pela profundidade, sem custo ao dirigir | Vetores de velocidade; ligar ao dirigir | Em vigor |
 
 ## Suposições em vigor
 Chrome no Windows; dono iniciante em drift; física realista com assistências ligadas; orçamento zero para assets.

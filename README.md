@@ -2,12 +2,12 @@
 
 Jogo de drift 3D para navegador que ensina setup de carro: ajustar, dirigir, ver a telemetria, receber uma explicação, comparar e ajustar de novo.
 
-![Noite molhada na Volta do Farol Velho](docs/evidence/fase2-farol-molhado-alto.jpg)
+![Volta do Farol Velho no molhado, em drift](docs/evidence/vis00-percurso-molhado.jpg)
 
 - **Escola de Drift:** 8 lições. **Treino Livre:** sem regras. **Desafio:** pontos por ângulo, velocidade e linha.
 - **Duas áreas:** Pátio da Salina e o circuito Volta do Farol Velho, no seco ao entardecer ou molhado à noite.
 - **Laboratório:** 5 controles no Básico, 30 no Avançado, seis ajustes prontos, ajustes salvos e troca por arquivo.
-- **Depois de dirigir:** replay de 30 s, gráficos, treinador por regras e comparação A/B com carro fantasma.
+- **Depois de dirigir:** replay de 30 s, com desfoque de movimento opcional, gráficos, treinador por regras e comparação A/B com carro fantasma.
 
 > Jogo educativo e simplificado. Não substitui instrutor nem mecânico. Drift real só em local fechado e autorizado, com equipamento de segurança.
 
@@ -47,6 +47,6 @@ As teclas podem ser trocadas em Opções. Também funciona por toque no celular 
 - [docs/VIDEO_SCRIPT.md](docs/VIDEO_SCRIPT.md): roteiro do vídeo e do teste completo
 - [docs/SESSION_REPORT.md](docs/SESSION_REPORT.md): tokens, tempo de trabalho e loops gastos até aqui
 - [docs/PHYSICS_SPEC.md](docs/PHYSICS_SPEC.md): física, com o que é fato, hipótese e simplificação
-- [docs/VISUAL_SPEC.md](docs/VISUAL_SPEC.md): proposta de melhorias visuais, com requisitos e critérios
+- [docs/VISUAL_SPEC.md](docs/VISUAL_SPEC.md): melhorias visuais, com requisitos, evidências e o que falta
 - [ASSETS_LICENSES.md](ASSETS_LICENSES.md): origem de cada arquivo
 - [spikes/](spikes/README.md): protótipos descartáveis da Fase 0
