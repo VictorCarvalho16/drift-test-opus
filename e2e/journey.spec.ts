@@ -120,6 +120,11 @@ async function record(page: Page, side: 'a' | 'b', want: number, seconds: number
     if ((await game(page, (g) => g.comparacao()))[side].count >= want) return;
     await page.keyboard.press('r');
     await page.waitForFunction(() => (globalThis as unknown as { __jogo: Game }).__jogo.estado().time < 2);
+    // O piloto e a física repetem a mesma volta se a saída for igual: cada nova tentativa sai um pouco depois
+    await page.evaluate(
+      (wait) => (globalThis as unknown as { __jogo: Game }).__jogo.avancar(wait, () => undefined),
+      i * 0.13,
+    );
     await circle(page, seconds);
   }
 }
@@ -522,12 +527,13 @@ test('só com o controle: começa, anda pelo menu, muda um ajuste, troca de aba,
   page,
 }) => {
   const set = await fakePad(page);
-  // Aperta e solta por alguns quadros, como um dedo
+  // Aperta e solta por alguns quadros, como um dedo. No menu, o relógio da página só anda aqui: num PC lento,
+  // o toque cairia entre dois quadros e se perderia, ou passaria de 0,4 s e contaria como segurar
   const press = async (button: number): Promise<void> => {
     await set(button, 1);
-    await page.waitForTimeout(80);
+    await page.clock.runFor(80);
     await set(button, 0);
-    await page.waitForTimeout(80);
+    await page.clock.runFor(80);
   };
   const [A, B, RB, UP, DOWN, RIGHT] = [0, 1, 5, 12, 13, 15];
   const focused = (): Promise<string> =>
@@ -542,7 +548,9 @@ test('só com o controle: começa, anda pelo menu, muda um ajuste, troca de aba,
         (globalThis as unknown as { __shakes: { type: string; strong: number; weak: number }[] }).__shakes,
     );
 
+  await page.clock.install();
   const problems = await open(page);
+  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
   await press(DOWN);
   expect(await focused()).toBe('start');
   await press(A);
@@ -550,10 +558,12 @@ test('só com o controle: começa, anda pelo menu, muda um ajuste, troca de aba,
 
   // Direcional para cima abre os ajustes; segurar não sai andando pelo menu
   await set(UP, 1);
+  await page.clock.runFor(80);
   await expect(page.getByRole('tab', { name: 'Ajustes' })).toHaveAttribute('aria-selected', 'true');
-  await page.waitForTimeout(700);
+  await page.clock.runFor(700);
   expect(await focused()).toContain('Ajustes');
   await set(UP, 0);
+  await page.clock.runFor(80);
   await expect(page.locator('.pad-tips')).toBeVisible();
 
   // Desce até o primeiro controle deslizante e muda o valor
@@ -577,6 +587,7 @@ test('só com o controle: começa, anda pelo menu, muda um ajuste, troca de aba,
   await press(B);
   await expect(page.getByRole('tablist')).toBeHidden();
 
+  await page.clock.resume();
   // Acelerador no fundo e freio de mão: a traseira escorrega e o controle vibra; o menu para tudo
   await set(7, 1, -0.9);
   await expect.poll(() => game(page, (g) => g.estado().speed), { timeout: 20_000 }).toBeGreaterThan(8);
@@ -586,9 +597,33 @@ test('só com o controle: começa, anda pelo menu, muda um ajuste, troca de aba,
     .toBeGreaterThan(0.1);
   await set(0, 0);
   await set(7, 0);
-  await press(9);
+  await set(9, 1);
   await expect(page.getByRole('tablist')).toBeVisible();
   await expect.poll(async () => (await shakes()).at(-1)?.type).toBe('parou');
+  await healthy(page, problems);
+});
+
+test('ajuste mudado logo depois de abrir o item não trava a tela de Ajustes', async ({ page }) => {
+  const problems = await open(page);
+  await start(page);
+  await page.keyboard.press('o');
+  await page.getByRole('button', { name: 'Avançado' }).click();
+  // Tudo antes do próximo quadro, como num celular lento: a garagem ainda não soube qual peça destacar
+  await page.evaluate(async () => {
+    const button = (text: string): HTMLElement =>
+      [...document.querySelectorAll<HTMLElement>('#menu button')].find((b) =>
+        b.textContent.startsWith(text),
+      )!;
+    button('Potência').click();
+    while (!document.getElementById('powerCv')) await Promise.resolve();
+    const slider = document.getElementById('powerCv') as HTMLInputElement;
+    slider.value = '420';
+    slider.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await expect(page.locator('[data-param=powerCv]')).toHaveText('420 cv');
+  await expect(page.locator('.stage')).toContainText('Motor');
+  await page.getByRole('button', { name: 'Direção' }).click();
+  await expect(page.getByRole('button', { name: /^Camber dianteiro/ })).toBeVisible();
   await healthy(page, problems);
 });
 

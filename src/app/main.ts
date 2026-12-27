@@ -748,7 +748,8 @@ async function boot(): Promise<void> {
       if (ids.join() === menu.part.join()) return;
       menu.part = ids;
       showroom.wake();
-      paint();
+      // A tela pede isto de um efeito, que pode rodar no meio de outro redesenho: um dentro do outro trava o menu
+      queueMicrotask(paint);
     },
     turn: (deg) => showroom.turn(deg, 0),
     draft(p) {
