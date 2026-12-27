@@ -73,7 +73,7 @@ interface CarAsset { url: string; scale: Vec3; wheelNodes: [string, string, stri
 
 ## 6. Renderização
 - `WebGPURenderer` com fallback WebGL 2 embutido. Pós-processamento em um único módulo.
-- Presets: Alto (recomendado para a RTX), Médio e Baixo. Corte: pós-processamento → reflexos → densidade → fumaça.
+- Presets: Alto (recomendado para a RTX), Médio e Baixo. Corte: pós-processamento → reflexos → densidade → fumaça. Fumaça e sombra podem ser escolhidas à parte.
 - Shaders e pools criados na carga, com aquecimento antes de liberar o controle, para evitar engasgo na corrida.
 - Reflexo: planar onde a pista for plana (usado no spike 2); probe como base nos demais. Decisão final após medição real.
 

@@ -1,5 +1,14 @@
 import { useEffect, useRef } from 'preact/hooks';
-import type { AssistId, AssistPreset, Backend, Quality } from '../contracts';
+import {
+  shadowLevel,
+  smokeLevel,
+  type AssistId,
+  type AssistPreset,
+  type Backend,
+  type Detail,
+  type DetailChoice,
+  type Quality,
+} from '../contracts';
 import { ASSIST_NAMES, nf, SIMPLIFICATIONS } from './setup-info';
 import type { HudProfile, InputPanel, MenuActions, MenuState } from './state';
 
@@ -256,6 +265,42 @@ const Check = ({
   </label>
 );
 
+const LEVELS: Record<Detail, string> = {
+  alta: 'Alta',
+  media: 'Média',
+  baixa: 'Baixa',
+  desligada: 'Desligada',
+};
+/** Nível de um efeito; o automático diz em qual ele cai. */
+const Level = ({
+  id,
+  name,
+  value,
+  auto,
+  set,
+  note,
+}: {
+  id: string;
+  name: string;
+  value: DetailChoice;
+  auto: string;
+  set(v: DetailChoice): void;
+  note: string;
+}) => (
+  <label>
+    {name}
+    <select id={id} value={value} onChange={(e) => set(e.currentTarget.value as DetailChoice)}>
+      <option value="auto">Automática ({auto.toLowerCase()})</option>
+      {Object.entries(LEVELS).map(([k, text]) => (
+        <option key={k} value={k}>
+          {text}
+        </option>
+      ))}
+    </select>
+    <small>{note}</small>
+  </label>
+);
+
 export function OptionsTab({ s, a }: Props) {
   const o = s.options;
   return (
@@ -396,6 +441,22 @@ export function OptionsTab({ s, a }: Props) {
             <option value="baixo">Baixa</option>
           </select>
         </label>
+        <Level
+          id="smoke"
+          name="Fumaça e borrifo"
+          value={o.smoke}
+          auto={LEVELS[smokeLevel('auto', o.quality, s.touch)]}
+          set={(smoke) => a.option({ smoke })}
+          note="Se o jogo travar no drift, baixe este primeiro. Muda na hora."
+        />
+        <Level
+          id="shadow"
+          name="Sombra"
+          value={o.shadow}
+          auto={LEVELS[shadowLevel('auto', o.quality)]}
+          set={(shadow) => a.option({ shadow })}
+          note="Desligada, fica só o escuro debaixo do carro."
+        />
         <label>
           Vídeo
           <select value={o.backend} onChange={(e) => a.option({ backend: e.currentTarget.value as Backend })}>
@@ -405,8 +466,8 @@ export function OptionsTab({ s, a }: Props) {
         </label>
       </div>
       <p class="note">
-        Em uso agora: {s.activeBackend === 'webgpu' ? 'WebGPU' : 'WebGL 2'}. Qualidade e vídeo mudam ao
-        recarregar. <button onClick={a.reload}>Recarregar agora</button>
+        Em uso agora: {s.activeBackend === 'webgpu' ? 'WebGPU' : 'WebGL 2'}. Qualidade, sombra e vídeo mudam
+        ao recarregar. <button onClick={a.reload}>Recarregar agora</button>
       </p>
       <h3>Controles</h3>
       {s.touch && <Pairs list={TOUCH_KEYS} />}

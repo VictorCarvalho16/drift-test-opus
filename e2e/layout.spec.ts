@@ -156,3 +156,43 @@ test('perfil do painel: esconde blocos, sobrevive a recarregar e a Telemetria de
   await expect(page.locator('.hud-input')).toBeHidden();
   await expect(page.locator('.hud-tires')).toBeVisible();
 });
+
+test('fumaça e sombra têm nível próprio: a fumaça muda na hora, a sombra ao recarregar', async ({ page }) => {
+  const problems: string[] = [];
+  page.on('pageerror', (e) => problems.push(e.message));
+  // Opções salvas antes destes seletores existirem continuam valendo
+  await page.addInitScript(() => {
+    if (localStorage.getItem('porto-jacui.v1')) return;
+    localStorage.setItem(
+      'porto-jacui.v1',
+      JSON.stringify({
+        options: { quality: 'baixo', backend: 'webgl', volume: 0.3, calm: false, hudScale: 100 },
+      }),
+    );
+  });
+  const options = async (): Promise<void> => {
+    await page.goto('/?w=160&h=90&sempausa');
+    await page.getByRole('button', { name: 'Entendi, vamos dirigir' }).click({ timeout: 60_000 });
+    await page.keyboard.press('Escape');
+    await page.getByRole('tab', { name: 'Opções' }).click();
+  };
+  await options();
+  const smoke = page.locator('#smoke');
+  const shadow = page.locator('#shadow');
+  await expect(smoke).toHaveValue('auto');
+  await expect(shadow).toHaveValue('auto');
+  await expect(smoke.locator('option').first()).toHaveText('Automática (baixa)');
+  for (const level of ['alta', 'media', 'desligada', 'baixa']) {
+    await smoke.selectOption(level);
+    await page.keyboard.press('Escape');
+    await page.keyboard.down('ArrowUp');
+    await page.waitForTimeout(500);
+    await page.keyboard.up('ArrowUp');
+    await page.keyboard.press('Escape');
+  }
+  await shadow.selectOption('desligada');
+  await options();
+  await expect(smoke).toHaveValue('baixa');
+  await expect(shadow).toHaveValue('desligada');
+  expect(problems).toEqual([]);
+});

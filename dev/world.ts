@@ -12,6 +12,7 @@ import {
   neutralInput,
   radToDeg,
   type Backend,
+  type DetailChoice,
   type DriverInput,
   type Pose,
   type Quality,
@@ -55,6 +56,8 @@ const make = (): Promise<GameView> =>
     track,
     weather,
     keepLast: true,
+    smoke: (q.get('fumaca') ?? 'auto') as DetailChoice,
+    shadow: (q.get('sombra') ?? 'auto') as DetailChoice,
     dims: {
       wheelbase: CAR.wheelbase,
       track: CAR.track,

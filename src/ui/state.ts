@@ -5,6 +5,7 @@ import type {
   AssistPreset,
   Backend,
   CoachMessage,
+  DetailChoice,
   Comparison,
   LessonDef,
   LessonView,
@@ -25,6 +26,8 @@ export type HudProfile = 'imersivo' | 'padrao' | 'telemetria';
 export type InputPanel = 'perfil' | 'sempre' | 'nunca';
 export interface Options {
   quality: Quality;
+  smoke: DetailChoice;
+  shadow: DetailChoice;
   backend: Backend;
   volume: number;
   /** Menos movimento de câmera. */

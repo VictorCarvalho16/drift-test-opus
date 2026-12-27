@@ -3,7 +3,11 @@ import { pass, saturation, uniform } from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import {
   QUALITY,
+  shadowLevel,
+  smokeLevel,
   type Backend,
+  type Detail,
+  type DetailChoice,
   type CarDims,
   type CarSnapshot,
   type Quality,
@@ -20,6 +24,8 @@ import { shadowCenter, softShadow } from './shadow';
 
 /** Meio tamanho da área coberta pela sombra do sol (m), vista da luz. */
 const SHADOW = { x: 42, y: 30 };
+/** Lado do mapa de sombra em texels. */
+const SHADOW_MAP: Record<Detail, number> = { alta: 4096, media: 2048, baixa: 1024, desligada: 1 };
 
 export interface ViewOptions {
   canvas: HTMLCanvasElement;
@@ -28,6 +34,10 @@ export interface ViewOptions {
   track: TrackDef;
   /** Padrão: seco. */
   weather?: Weather;
+  /** Fumaça e sombra; sem dizer, seguem a qualidade. */
+  smoke?: DetailChoice;
+  shadow?: DetailChoice;
+  touch?: boolean;
   dims: CarDims;
   frontWeight: number;
   /** Guarda a cena anterior para a volta ser rápida. Custa memória de vídeo: não usar no celular. */
@@ -48,7 +58,7 @@ export interface EffectSwitches {
 /** Tudo o que depende da área e do clima. O carro e o fantasma passam de uma cena para a outra. */
 class Scene {
   readonly world: World;
-  readonly smoke: Smoke;
+  smoke: Smoke;
   readonly sparks: Sparks;
   readonly marks: SkidMarks;
   private readonly scene = new T.Scene();
@@ -75,11 +85,13 @@ class Scene {
     private readonly car: CarModel,
     private readonly ghost: Ghost,
     cgHeight: number,
+    smoke: Detail,
+    shadow: Detail,
   ) {
     const q = QUALITY[quality];
     const wet = weather === 'molhado';
     this.night = wet;
-    this.world = new World({ renderer, camera, track, weather, quality });
+    this.world = new World({ renderer, camera, track, weather, quality, shadow: shadow !== 'desligada' });
     const { atmosphere } = this.world;
     const { scene } = this;
     scene.environment = this.world.environment.texture;
@@ -88,9 +100,9 @@ class Scene {
     renderer.toneMappingExposure = atmosphere.exposure;
 
     this.sun = new T.DirectionalLight(atmosphere.lightColor, atmosphere.lightPower);
-    this.sun.castShadow = true;
+    this.sun.castShadow = shadow !== 'desligada';
     const sh = this.sun.shadow;
-    sh.mapSize.setScalar(q.shadowMap);
+    sh.mapSize.setScalar(SHADOW_MAP[shadow]);
     Object.assign(sh.camera, {
       left: -SHADOW.x,
       right: SHADOW.x,
@@ -102,7 +114,7 @@ class Scene {
     sh.bias = -0.0004;
     sh.normalBias = 0.03;
     sh.camera.layers.set(LAYER.shadow);
-    if (quality === 'alto') sh.filterNode = softShadow(259, q.shadowMap);
+    if (shadow === 'alta') sh.filterNode = softShadow(259, SHADOW_MAP.alta);
     // Uma sombra por quadro, dividida entre a imagem e o reflexo
     sh.autoUpdate = false;
     const ambient = (this.ambient = new T.HemisphereLight(
@@ -113,7 +125,7 @@ class Scene {
     for (const l of [this.sun, ambient]) l.layers.enable(LAYER.reflection);
     scene.add(this.sun, this.sun.target, ambient);
 
-    this.smoke = new Smoke(q.smoke, wet);
+    this.smoke = new Smoke(smoke, wet);
     this.sparks = new Sparks(track.solids);
     this.marks = new SkidMarks(wet);
     scene.add(this.world.root, this.marks.mesh, this.smoke.mesh, this.sparks.mesh);
@@ -133,6 +145,15 @@ class Scene {
     this.scene.add(this.car.root, this.ghost.root);
     this.car.setScene([this.sun, this.ambient], this.world.bulbs);
     this.light(this.world.atmosphere);
+  }
+
+  /** Troca o nível da fumaça sem refazer a cena. */
+  puff(level: Detail): void {
+    if (this.smoke.level === level) return;
+    this.smoke.mesh.removeFromParent();
+    this.smoke.dispose();
+    this.smoke = new Smoke(level, this.night);
+    this.scene.add(this.smoke.mesh);
   }
 
   /** Tira o que é emprestado e o que a direção deixou, e mantém o resto pronto para a volta. */
@@ -188,7 +209,8 @@ class Scene {
     });
     this.sun.shadow.intensity = on.shadow ? 1 : 0;
     this.world.mirror(this.camera, on.reflection);
-    this.smoke.mesh.visible = this.sparks.mesh.visible = on.particles;
+    this.sparks.mesh.visible = on.particles;
+    this.smoke.mesh.visible = on.particles && this.smoke.level !== 'desligada';
   }
 
   compile(): Promise<unknown> {
@@ -220,7 +242,7 @@ class Scene {
     const { light } = this.world.atmosphere;
     shadowCenter(target.position.set(p.x, 0, p.z), light, SHADOW, this.sun.shadow.mapSize.x);
     this.sun.position.copy(light).multiplyScalar(120).add(target.position);
-    this.sun.shadow.needsUpdate = true;
+    this.sun.shadow.needsUpdate = this.sun.castShadow;
     this.pipeline.render();
   }
 
@@ -298,6 +320,8 @@ export class GameView {
       this.car,
       this.ghost,
       this.o.dims.cgHeight,
+      this.smokeNow,
+      shadowLevel(this.o.shadow ?? 'auto', this.o.quality),
     );
   }
 
@@ -314,12 +338,22 @@ export class GameView {
       this.camera.setObstacles(track.solids);
       this.scene = back;
       back.enter();
+      back.puff(this.smokeNow);
     } else {
       back?.dispose();
       if (!this.o.keepLast) old.dispose();
       this.scene = this.build(track, weather);
     }
     if (this.o.keepLast) this.parked = old;
+  }
+
+  /** Vale na hora. A sombra não: ela muda todos os materiais e só é lida ao criar a `GameView`. */
+  setSmoke(choice: DetailChoice): void {
+    this.o.smoke = choice;
+    this.scene.puff(this.smokeNow);
+  }
+  private get smokeNow(): Detail {
+    return smokeLevel(this.o.smoke ?? 'auto', this.o.quality, this.o.touch ?? false);
   }
 
   /** Só para a página de desenvolvimento: comparar a cena com e sem cada efeito. */

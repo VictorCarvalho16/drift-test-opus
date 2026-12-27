@@ -9,6 +9,7 @@ const stage = (quality: Quality): Stage => ({
   quality,
   weather: 'seco',
   night: false,
+  shadow: true,
   density: 1,
   glow: null,
   reflection: null,

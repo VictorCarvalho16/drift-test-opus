@@ -96,6 +96,7 @@ Formato: decisão, motivo, alternativas. Mudança de contrato também entra aqui
 | 090 | Névoa mais próxima: 80 a 900 m no seco, 30 a 500 m no molhado | Separa os planos sem apagar o farol nem as setas | Alcance mais curto; volumetria | Em vigor |
 | 091 | Desfoque de movimento só no replay da última tentativa, desligado de fábrica | Direção de arte, seção 5. Calculado pela profundidade, sem custo ao dirigir | Vetores de velocidade; ligar ao dirigir | Em vigor |
 | 092 | Comandos na tela (conforme o perfil, sempre, nunca) e FPS são opções à parte do perfil do painel | O dono sentiu falta dos dois. O FPS mostra a média e o 1% low dos últimos 5 s, no bloco de velocidade, que existe em todos os perfis | Um quarto perfil; FPS em bloco próprio (cobria o ângulo no celular) | Em vigor |
+| 093 | Fumaça e sombra têm nível próprio nas Opções; no automático, a fumaça do celular é a baixa | O dono viu a fumaça pesar no celular. O custo é a área pintada em camadas; Média e Baixa usam menos partículas, menores e mais densas, e a Baixa dispensa o ruído | Só baixar a qualidade geral, que também tira nitidez e cenário | Em vigor; falta o dono testar no celular |
 
 ## Suposições em vigor
 Chrome no Windows; dono iniciante em drift; física realista com assistências ligadas; orçamento zero para assets.

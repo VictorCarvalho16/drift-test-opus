@@ -39,6 +39,8 @@ export const defaults = (touch = false, calm = false): Saved => ({
   assists: { ...ASSIST_PRESETS.iniciante },
   options: {
     quality: touch ? 'medio' : 'alto',
+    smoke: 'auto',
+    shadow: 'auto',
     backend: 'webgpu',
     volume: 0.6,
     calm,
@@ -77,8 +79,11 @@ const Assists = v.object({
   abs: v.boolean(),
   autoGear: v.boolean(),
 });
+const Detail = v.optional(v.picklist(['auto', 'alta', 'media', 'baixa', 'desligada'] as const), 'auto');
 const OptionsSchema = v.object({
   quality: v.picklist(['alto', 'medio', 'baixo'] as const),
+  smoke: Detail,
+  shadow: Detail,
   backend: v.picklist(['webgpu', 'webgl'] as const),
   volume: within(0, 1),
   calm: v.boolean(),

@@ -231,6 +231,10 @@ async function boot(): Promise<void> {
     },
     frontWeight: BASE_SETUP.frontWeight,
     keepLast: !touch,
+    touch,
+    // O medidor compara as qualidades como elas vêm de fábrica
+    smoke: bench ? 'auto' : menu.options.smoke,
+    shadow: bench ? 'auto' : menu.options.shadow,
     ...(w > 0 && h > 0 ? { size: [w, h] as [number, number] } : {}),
   });
   const sound = new CarSound();
@@ -376,6 +380,7 @@ async function boot(): Promise<void> {
   function applyOptions(): void {
     const o = menu.options;
     view.camera.calm = o.calm;
+    if (!bench) view.setSmoke(o.smoke);
     view.camera.anticipate = o.lookAhead;
     view.lean(o.lean);
     view.camera.impact = o.impact;

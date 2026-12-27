@@ -14,6 +14,8 @@ export interface WorldOptions {
   track: TrackDef;
   weather: Weather;
   quality: Quality;
+  /** Falso: sem sombra do sol, e o escuro debaixo do carro compensa. */
+  shadow: boolean;
 }
 
 /** Uma área num clima: tudo o que é fixo na cena. Descartar com `dispose` antes de criar outra. */
@@ -37,6 +39,7 @@ export class World {
       quality: o.quality,
       weather: o.weather,
       night,
+      shadow: o.shadow,
       density: QUALITY[o.quality].density,
       glow: !night
         ? null

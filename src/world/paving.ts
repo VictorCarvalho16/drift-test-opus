@@ -56,7 +56,7 @@ export function pave(m: T.MeshStandardNodeMaterial, p: Paving, stage: Stage): vo
   if (!stage.night) {
     // Um pouco mais fraco que à noite, para não somar com a sombra do sol. Zero não serve: na rua já
     // sombreada pelos prédios, só isto prende o carro no chão
-    m.colorNode = p.color.mul(mix(float(1), contact, 0.75));
+    m.colorNode = p.color.mul(mix(float(1), contact, stage.shadow ? 0.75 : 1));
     m.roughnessNode = p.rough;
     m.normalNode = bumpMap(p.height, float(1));
     return;

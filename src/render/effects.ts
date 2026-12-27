@@ -3,6 +3,7 @@ import {
   attribute,
   cameraPosition,
   color,
+  float,
   fract,
   instancedBufferAttribute,
   length,
@@ -16,7 +17,7 @@ import {
   vec2,
   vec3,
 } from 'three/tsl';
-import { clamp, type BoxDef, type CarSnapshot, type WheelState } from '../contracts';
+import { clamp, type BoxDef, type CarSnapshot, type Detail, type WheelState } from '../contracts';
 
 /** Quanto uma roda solta de fumaça (seco) ou borrifo (molhado), de 0 a 1,3. Roda com mais carga solta mais. */
 export function emission(w: WheelState, speed: number, wet: boolean): number {
@@ -26,6 +27,20 @@ export function emission(w: WheelState, speed: number, wet: boolean): number {
   if (wet) heat = Math.max(heat * 0.8, clamp((speed - 5) / 30, 0, 0.45));
   return heat * clamp(w.load / 3300, 0.35, 1.3);
 }
+
+/**
+ * O custo da fumaça é a área de tela pintada uma por cima da outra, vezes o preço de cada pixel.
+ * `rate` acompanha o número de partículas, para nenhuma sumir antes da hora; `rich` é o desenho com ruído.
+ */
+export const SMOKE: Record<
+  Detail,
+  { count: number; rate: number; size: number; dense: number; rich: boolean }
+> = {
+  alta: { count: 700, rate: 1, size: 1, dense: 1, rich: true },
+  media: { count: 260, rate: 0.36, size: 0.9, dense: 1.4, rich: true },
+  baixa: { count: 90, rate: 0.13, size: 0.75, dense: 2, rich: false },
+  desligada: { count: 0, rate: 0, size: 0, dense: 0, rich: false },
+};
 
 /** Fumaça no seco, névoa de água no molhado. Número fixo de partículas, reaproveitadas em círculo. */
 export class Smoke {
@@ -38,10 +53,14 @@ export class Smoke {
   private head = 0;
   private readonly debt = new Float32Array(4);
 
+  private readonly count: number;
+
   constructor(
-    private readonly count: number,
+    readonly level: Detail,
     private readonly wet: boolean,
   ) {
+    // Uma, invisível, quando desligada: atributo vazio não é aceito pela placa
+    const count = (this.count = Math.max(1, SMOKE[level].count));
     this.place = new T.InstancedBufferAttribute(new Float32Array(count * 4), 4);
     this.look = new T.InstancedBufferAttribute(new Float32Array(count * 2), 2);
     this.place.setUsage(T.DynamicDrawUsage);
@@ -56,9 +75,11 @@ export class Smoke {
     // O borrifo é baixo e largo; a fumaça sobe redonda
     const flat = wet ? 0.55 : 1;
     m.scaleNode = vec2(place.w, place.w.mul(flat));
-    const puff = mx_noise_float(vec3(uv().mul(2.6), look.y))
-      .mul(0.55)
-      .add(0.6);
+    const puff = SMOKE[level].rich
+      ? mx_noise_float(vec3(uv().mul(2.6), look.y))
+          .mul(0.55)
+          .add(0.6)
+      : float(0.6);
     const lit = smoothstep(0.1, 0.9, uv().y);
     m.colorNode = wet
       ? mix(color('#39415c'), color('#8f9cbd'), lit).mul(0.8)
@@ -74,24 +95,27 @@ export class Smoke {
       .mul(look.x);
     this.mesh = new T.Mesh(new T.PlaneGeometry(1, 1), m);
     this.mesh.count = count;
+    this.mesh.visible = level !== 'desligada';
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = 5;
   }
 
   update(s: CarSnapshot, dt: number): void {
+    if (this.level === 'desligada') return;
+    const spec = SMOKE[this.level];
     if (dt > 0)
       for (let i = 0; i < 4; i++) {
         const w = s.wheels[i];
         const heat = emission(w, s.speed, this.wet);
-        this.debt[i] = Math.min(3, this.debt[i] + heat * 95 * dt);
+        this.debt[i] = Math.min(3, this.debt[i] + heat * 95 * spec.rate * dt);
         while (this.debt[i] >= 1) {
           this.debt[i]--;
           this.emit(w, s, heat);
         }
       }
     const drag = Math.exp(-1.7 * dt);
-    const size = this.wet ? 1.8 : 3.6;
-    const dense = this.wet ? 1.35 : 1;
+    const size = (this.wet ? 1.8 : 3.6) * spec.size;
+    const dense = (this.wet ? 1.35 : 1) * spec.dense;
     for (let i = 0; i < this.count; i++) {
       const life = this.wet ? 0.4 + this.strength[i] * 0.65 : 1.5 + this.strength[i] * 1.6;
       this.age[i] += dt;

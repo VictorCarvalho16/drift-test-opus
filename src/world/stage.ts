@@ -91,6 +91,7 @@ export interface Stage {
   readonly quality: Quality;
   readonly weather: Weather;
   readonly night: boolean;
+  readonly shadow: boolean;
   readonly density: number;
   readonly glow: GlowMap | null;
   readonly reflection: T.ReflectorNode | null;
