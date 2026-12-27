@@ -29,6 +29,8 @@ export interface ViewOptions {
   weather?: Weather;
   dims: CarDims;
   frontWeight: number;
+  /** Guarda a cena anterior para a volta ser rápida. Custa memória de vídeo: não usar no celular. */
+  keepLast?: boolean;
   /** Tamanho fixo em pixels, usado só em testes. */
   size?: [number, number];
 }
@@ -42,7 +44,7 @@ export interface EffectSwitches {
   particles: boolean;
 }
 
-/** Tudo o que depende da área e do clima. Trocar um deles descarta e refaz este conjunto. */
+/** Tudo o que depende da área e do clima. O carro e o fantasma passam de uma cena para a outra. */
 class Scene {
   readonly world: World;
   readonly smoke: Smoke;
@@ -62,8 +64,8 @@ class Scene {
   constructor(
     private readonly renderer: T.WebGPURenderer,
     quality: Quality,
-    track: TrackDef,
-    weather: Weather,
+    readonly track: TrackDef,
+    readonly weather: Weather,
     private readonly camera: T.PerspectiveCamera,
     private readonly car: CarModel,
     private readonly ghost: Ghost,
@@ -108,17 +110,33 @@ class Scene {
     this.smoke = new Smoke(q.smoke, wet);
     this.sparks = new Sparks(track.solids);
     this.marks = new SkidMarks(wet);
-    scene.add(this.world.root, car.root, ghost.root, this.marks.mesh, this.smoke.mesh, this.sparks.mesh);
-    car.setScene([this.sun, ambient], this.world.bulbs);
+    scene.add(this.world.root, this.marks.mesh, this.smoke.mesh, this.sparks.mesh);
+    this.enter();
 
     this.image = pass(scene, camera);
     const color = this.image.getTextureNode('output');
     this.glow = q.bloom ? bloom(color, atmosphere.bloom, 0.6, 1) : null;
     this.pipeline = new T.RenderPipeline(renderer);
     this.pipeline.outputNode = saturation(this.glow ? color.add(this.glow) : color, this.vivid);
-    this.light(atmosphere);
     // Com bloom, a lâmpada já brilha: o halo por cima somaria. No reflexo, que não tem bloom, ele fica
     if (this.glow) scene.traverse((o) => o.name === 'halo' && o.layers.disable(LAYER.main));
+  }
+
+  /** Põe o carro, o fantasma e a luz nesta cena: ao criar e ao voltar para ela. */
+  enter(): void {
+    this.scene.add(this.car.root, this.ghost.root);
+    this.car.setScene([this.sun, this.ambient], this.world.bulbs);
+    this.light(this.world.atmosphere);
+  }
+
+  /** Tira o que é emprestado e o que a direção deixou, e mantém o resto pronto para a volta. */
+  leave(): void {
+    this.paint([]);
+    this.marks.clear();
+    this.smoke.clear();
+    this.sparks.clear();
+    this.car.root.removeFromParent();
+    this.ghost.root.removeFromParent();
   }
 
   paint(lanes: readonly Lane[], marks: Parameters<typeof createMarks>[0] = []): void {
@@ -168,7 +186,7 @@ class Scene {
   }
 
   compile(): Promise<unknown> {
-    return this.renderer.compileAsync(this.scene, this.camera);
+    return this.image.compileAsync(this.renderer);
   }
 
   render(heading: number): void {
@@ -183,12 +201,6 @@ class Scene {
   }
 
   dispose(): void {
-    this.paint([]);
-    this.car.root.removeFromParent();
-    this.ghost.root.removeFromParent();
-    // Os materiais dos dois continuam valendo; só a parte ligada a esta cena é solta
-    this.car.release();
-    this.ghost.dispose();
     this.pipeline.dispose();
     this.glow?.dispose();
     this.image.dispose();
@@ -211,6 +223,8 @@ export class GameView {
   private readonly timer: T.GPUTimer;
   private readonly onResize = (): void => this.resize();
   private scene: Scene;
+  /** Última cena usada antes da atual: voltar a ela não refaz nem recompila o cenário. */
+  private parked: Scene | null = null;
 
   private constructor(
     private readonly renderer: T.WebGPURenderer,
@@ -253,8 +267,23 @@ export class GameView {
 
   /** Troca de área ou clima sem recarregar o carro. Chame `warmUp` e `teleported` em seguida. */
   change(track: TrackDef, weather: Weather): void {
-    this.scene.dispose();
-    this.scene = this.build(track, weather);
+    const old = this.scene;
+    const back = this.parked;
+    old.leave();
+    // Os materiais dos dois continuam valendo; só a parte ligada à cena antiga é solta
+    this.car.release();
+    this.ghost.dispose();
+    this.parked = null;
+    if (back?.track === track && back.weather === weather) {
+      this.camera.setObstacles(track.solids);
+      this.scene = back;
+      back.enter();
+    } else {
+      back?.dispose();
+      if (!this.o.keepLast) old.dispose();
+      this.scene = this.build(track, weather);
+    }
+    if (this.o.keepLast) this.parked = old;
   }
 
   /** Só para a página de desenvolvimento: comparar a cena com e sem cada efeito. */
@@ -287,8 +316,10 @@ export class GameView {
   async warmUp(s: CarSnapshot, props: Float32Array): Promise<void> {
     // O fantasma entra uma vez na conta para também sair compilado
     this.ghost.show(s);
-    this.draw(s, s, 1, props, 0, false, 0);
+    this.pose(s, s, 1, props, 0, false, 0);
+    // Primeiro em paralelo, na placa; o desenho seguinte só completa sombra e reflexo
     await this.scene.compile();
+    this.draw(s, s, 1, props, 0, false, 0);
     this.ghost.hide();
   }
 
@@ -323,7 +354,13 @@ export class GameView {
     this.scene.marks.update(s);
   }
 
-  draw(
+  draw(...at: Parameters<GameView['pose']>): void {
+    this.pose(...at);
+    this.scene.render(at[1].heading);
+  }
+
+  /** Carro, cones, efeitos e câmera no lugar, sem desenhar. */
+  private pose(
     a: CarSnapshot,
     b: CarSnapshot,
     k: number,
@@ -337,7 +374,6 @@ export class GameView {
     this.scene.smoke.update(b, dt);
     this.scene.sparks.update(b, dt);
     this.camera.update(this.car.root, b, look, back, dt);
-    this.scene.render(b.heading);
   }
 
   /** Como `draw`, medindo o tempo de GPU em milissegundos (nulo se o navegador não informar). */
@@ -377,7 +413,9 @@ export class GameView {
   /** Solta a placa de vídeo inteira. A tela pode ser usada por outra `GameView` depois. */
   async dispose(): Promise<void> {
     window.removeEventListener('resize', this.onResize);
+    this.scene.leave();
     this.scene.dispose();
+    this.parked?.dispose();
     this.ghost.dispose();
     this.car.dispose();
     await this.renderer.dispose();

@@ -230,6 +230,7 @@ async function boot(): Promise<void> {
       cgHeight: CAR.cgHeight,
     },
     frontWeight: BASE_SETUP.frontWeight,
+    keepLast: !touch,
     ...(w > 0 && h > 0 ? { size: [w, h] as [number, number] } : {}),
   });
   const sound = new CarSound();

@@ -241,6 +241,13 @@ export class SkidMarks {
     }
   }
 
+  /** Apaga todas as marcas. */
+  clear(): void {
+    this.lift();
+    this.dark.clearUpdateRanges();
+    (this.dark.array as Float32Array).fill(0);
+    this.dark.needsUpdate = true;
+  }
   /** Solta as pontas, para não riscar uma linha quando o carro é reposicionado. */
   lift(): void {
     for (const l of this.last) l.on = false;
