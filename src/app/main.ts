@@ -59,6 +59,7 @@ import { FAROL, PATIO } from '../world';
 import { AbTest, type AbPlace } from './ab';
 import { BENCH_STEPS, Benchmark, benchResults, benchSummary, clearBench, FpsMeter } from './benchmark';
 import { Replay, tapeOf, type Tape } from './replay';
+import { Showroom } from './showroom';
 import { Session } from './session';
 import { exportSetup, GARAGE_LIMIT, importSetup, load, save } from './storage';
 
@@ -95,6 +96,7 @@ const menu: MenuState = {
   previous: saved.previous,
   level: saved.level,
   focus: null,
+  part: [],
   presets: SETUP_PRESETS,
   garage: saved.garage,
   place: { ...saved.place, area: TRACKS[saved.place.area] ? saved.place.area : PATIO.id, lesson: 0 },
@@ -237,6 +239,7 @@ async function boot(): Promise<void> {
     shadow: bench ? 'auto' : menu.options.shadow,
     ...(w > 0 && h > 0 ? { size: [w, h] as [number, number] } : {}),
   });
+  const showroom = new Showroom(view);
   const sound = new CarSound();
   // Sem som o jogo continua: só avisa
   const soundReady = sound.prepare().then(
@@ -443,6 +446,7 @@ async function boot(): Promise<void> {
     if (tab !== menu.tab) {
       menu.notice = null;
       menu.focus = null;
+      menu.part = [];
       cancelCapture();
     }
     menu.screen = 'menu';
@@ -730,7 +734,7 @@ async function boot(): Promise<void> {
       if (!session.school?.quiz?.question) menuRoot.querySelector<HTMLElement>('.lesson .primary')?.focus();
     },
     level(l) {
-      Object.assign(menu, { level: l, notice: null, focus: null });
+      Object.assign(menu, { level: l, notice: null, focus: null, part: [] });
       persist();
       paint();
     },
@@ -740,7 +744,15 @@ async function boot(): Promise<void> {
       menu.focus = id;
       paint();
     },
+    look(ids) {
+      if (ids.join() === menu.part.join()) return;
+      menu.part = ids;
+      showroom.wake();
+      paint();
+    },
+    turn: (deg) => showroom.turn(deg, 0),
     draft(p) {
+      showroom.wake();
       menu.draft = { ...menu.draft, ...p };
       menu.notice = null;
       paint();
@@ -951,6 +963,21 @@ async function boot(): Promise<void> {
     }
   }
 
+  // Arrastar no espaço ao lado do painel gira o carro
+  let grab: { id: number; x: number; y: number } | null = null;
+  menuRoot.addEventListener('pointerdown', (e) => {
+    if (e.target !== menuRoot || !showroom.active || grab) return;
+    grab = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    menuRoot.setPointerCapture(e.pointerId);
+  });
+  menuRoot.addEventListener('pointermove', (e) => {
+    if (grab?.id !== e.pointerId) return;
+    showroom.turn((grab.x - e.clientX) * 0.4, (e.clientY - grab.y) * 0.3);
+    grab = { id: e.pointerId, x: e.clientX, y: e.clientY };
+  });
+  for (const e of ['pointerup', 'pointercancel'] as const)
+    menuRoot.addEventListener(e, (up) => grab?.id === up.pointerId && (grab = null));
+
   let last = performance.now();
   let idle = 0;
   let shownSource = input.source;
@@ -984,7 +1011,7 @@ async function boot(): Promise<void> {
       cursor.set(replay.time);
     }
     // Com o menu aberto o carro está parado: dez quadros por segundo bastam e a placa descansa
-    idle = running || replay ? 0 : idle + real;
+    idle = running || replay || showroom.busy ? 0 : idle + real;
     if (bench?.wantsGpu) view.measureGpu(() => draw(dt), bench.gpuTime);
     else if (idle === 0 || idle > 100) {
       draw(dt);
@@ -1018,6 +1045,22 @@ async function boot(): Promise<void> {
   function draw(dt: number): void {
     const { props } = session.sim;
     const o = menu.options;
+    const show = menu.screen === 'menu' && menu.tab === 'ajustes' && o.showCar && !replay;
+    if (show !== showroom.active) {
+      if (show) showroom.open();
+      else {
+        showroom.close();
+        fitCar(replay ? replay.main.setup : session.setup);
+        view.teleported((replay?.a ?? session.cur).heading);
+      }
+    }
+    if (show) {
+      showroom.draw(
+        { track: session.track, setup: menu.draft, focus: menu.part, props, calm: o.calm || o.still },
+        dt,
+      );
+      return;
+    }
     // Na comparação os dois carros precisam ficar nítidos
     view.motionBlur = replay !== null && !replay.other && o.motionBlur && !o.calm;
     if (replay) {
@@ -1063,6 +1106,7 @@ async function boot(): Promise<void> {
       estatisticas: () => view.stats,
       memoria: () => view.memory,
       lugar: () => session.place,
+      garagem: () => showroom.active,
       modo: () => session.mode.view,
       comparacao: () => ab.view(here()),
       replay: () =>

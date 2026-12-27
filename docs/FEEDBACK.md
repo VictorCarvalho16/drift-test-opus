@@ -103,8 +103,10 @@ Prioridade: **1** primeiro lote, **2** segundo, **3** terceiro, **—** fora des
 - **Aceite:** duas quadras vizinhas se distinguem em captura sem painel, de dia e à noite, dentro da meta de FPS.
 - **Depende de:** medir o FPS no Farol molhado, a cena mais pesada. O Pátio seco já cumpre a meta no PC do dono ([GATE3.md](GATE3.md)). Conversa com o TODO-E11.
 
-### PJ-16. Garagem (—)
-O Laboratório já tem desenho, benefício, custo, faixa recomendada, comparação, desfazer e navegação pelo controle. Falta a prévia 3D da peça, de esforço alto. Foi para o [backlog](BACKLOG.md).
+### PJ-16. Garagem
+**Feito** depois da Fase 3, a pedido do dono (decisões 094 e 095). Em Ajustes, o carro aparece ao lado do painel com o ajuste da tela, e a peça escolhida brilha através da lataria. Dá para girar e para esconder o carro. [Captura](evidence/pj16-garagem.jpg). O que segue é o registro original.
+
+O Laboratório já tem desenho, benefício, custo, faixa recomendada, comparação, desfazer e navegação pelo controle. Falta a prévia 3D da peça, de esforço alto.
 
 ### PJ-17. Vento na orla (—)
 Só o mar se move. Foi para o [backlog](BACKLOG.md).
@@ -121,4 +123,4 @@ Só o mar se move. Foi para o [backlog](BACKLOG.md).
 - [x] Medir o FPS no Farol molhado. Medido em 2026-12-26, antes dos trechos novos: 60 FPS, 1% low 55,8.
 - [ ] Repetir a medição com o cenário e a sombra novos, e anotar cinco trocas de clima (PJ-13).
 - [ ] Dizer o nível de ajuda e o câmbio usados na gravação (PJ-01).
-- [ ] Confirmar o que ficou de fora: PJ-16, PJ-17 e a troca dos pesos da nota.
+- [ ] Confirmar o que ficou de fora: PJ-17 e a troca dos pesos da nota.

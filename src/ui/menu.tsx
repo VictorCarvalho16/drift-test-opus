@@ -4,6 +4,7 @@ import { LabTab } from './lab';
 import { ModesTab } from './modes';
 import { AssistTab, Levels, OptionsTab, SafetyNotice } from './options';
 import { ReplayTab } from './review';
+import { Stage } from './showroom';
 import type { Cursor, MenuActions, MenuState, Tab } from './state';
 
 interface Props {
@@ -74,6 +75,9 @@ function arrows(e: KeyboardEvent, a: MenuActions): void {
   a.tab(TABS[next][0]);
 }
 
+/** A tela de Ajustes divide o espaço com o carro. */
+const showsCar = (s: MenuState): boolean => s.screen === 'menu' && s.tab === 'ajustes' && s.options.showCar;
+
 function Menu(props: Props) {
   const { s, a } = props;
   if (s.screen === 'nenhuma') return null;
@@ -108,7 +112,7 @@ function Menu(props: Props) {
       </div>
     );
   if (s.screen === 'inicio') return <Start {...props} />;
-  return (
+  const sheet = (
     <div class="sheet menu">
       <nav>
         <div role="tablist" aria-label="Menu" onKeyDown={(e) => arrows(e, a)}>
@@ -146,12 +150,19 @@ function Menu(props: Props) {
       </p>
     </div>
   );
+  return (
+    <>
+      {sheet}
+      {showsCar(s) && <Stage s={s} a={a} />}
+    </>
+  );
 }
 
 export function renderMenu(root: HTMLElement, state: MenuState, actions: MenuActions, cursor: Cursor): void {
   root.hidden = state.screen === 'nenhuma';
   const watching = state.screen === 'menu' && state.tab === 'replay' && state.replay !== null;
-  document.body.classList.toggle('watching', watching);
+  document.body.classList.toggle('watching', watching || showsCar(state));
+  document.body.classList.toggle('showroom', showsCar(state));
   document.body.classList.toggle('still', state.options.still);
   render(<Menu s={state} a={actions} cursor={cursor} />, root);
 }

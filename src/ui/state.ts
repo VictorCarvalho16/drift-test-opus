@@ -37,6 +37,8 @@ export interface Options {
   inputPanel: InputPanel;
   /** Quadros por segundo no painel. */
   showFps: boolean;
+  /** Carro 3D ao lado dos ajustes. */
+  showCar: boolean;
   /** Câmera que antecipa a curva, de 0 a 1. */
   lookAhead: number;
   /** Inclinação da carroceria ampliada na tela. */
@@ -188,6 +190,8 @@ export interface MenuState {
   level: LabLevel;
   /** Ajuste do Avançado que deve abrir, quando o treinador sugere um. */
   focus: ParamId | null;
+  /** Ajustes mostrados no carro; vazio mostra o carro inteiro. */
+  part: readonly ParamId[];
   presets: readonly PresetView[];
   garage: readonly SetupDoc[];
 
@@ -233,6 +237,10 @@ export interface MenuActions {
 
   level(l: LabLevel): void;
   openParam(id: ParamId): void;
+  /** Mostra no carro as peças destes ajustes. */
+  look(ids: readonly ParamId[]): void;
+  /** Gira a câmera em volta do carro (graus). */
+  turn(deg: number): void;
   draft(p: Partial<SetupParams>): void;
   apply(): void;
   swapPrevious(): void;

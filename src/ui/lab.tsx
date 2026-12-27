@@ -57,12 +57,13 @@ const Facts = ({ feel, cost, range }: { feel: string; cost: string; range?: stri
 );
 
 function Basic({ c, s, a }: Props & { c: BasicControl }) {
+  const show = (): void => a.look([c.picture, ...c.touches.filter((id) => id !== c.picture)]);
   const exact = basicStep(c, s.draft);
   const at = exact || nearestStep(c, s.draft);
   const say = (s.place.weather === 'molhado' && c.wet) || c;
   const moved = c.touches.filter((id) => s.draft[id] !== s.applied[id]);
   return (
-    <section class="param basic">
+    <section class="param basic" onFocusCapture={show} onPointerDown={show}>
       <Diagram id={c.picture} p={s.draft} />
       <div class="param-body">
         <header>
@@ -220,13 +221,21 @@ function Advanced({ s, a }: Props) {
     setGroup(paramInfo(s.focus).group);
     setOpen(s.focus);
   }, [s.focus]);
+  useEffect(() => a.look(open ? [open] : []), [open]);
   return (
     <>
       <div class="chips" role="group" aria-label="Grupos de ajustes">
         {GROUPS.map((g) => {
           const n = PARAMS.filter((p) => p.group === g.id && s.draft[p.id] !== s.applied[p.id]).length;
           return (
-            <button key={g.id} aria-pressed={group === g.id} onClick={() => setGroup(g.id)}>
+            <button
+              key={g.id}
+              aria-pressed={group === g.id}
+              onClick={() => {
+                setGroup(g.id);
+                setOpen(null);
+              }}
+            >
               {g.name}
               {n > 0 && <b class="count">{n}</b>}
             </button>
@@ -287,6 +296,13 @@ export function LabTab({ s, a }: Props) {
           </button>
         ))}
       </div>
+      <button
+        id="show-car"
+        aria-pressed={s.options.showCar}
+        onClick={() => a.option({ showCar: !s.options.showCar })}
+      >
+        {s.options.showCar ? 'Esconder o carro' : 'Ver no carro'}
+      </button>
       {s.notice && (
         <p class={`note ${s.notice.bad ? 'bad' : 'ok'}`} role="status">
           <b>{s.notice.bad ? '✕' : '✓'}</b> {s.notice.text}
