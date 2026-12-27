@@ -179,13 +179,81 @@ export function load(touch = false, calm = false): Saved {
     return defaults(touch, calm);
   }
 }
-/** Devolve falso quando o navegador não deixa guardar (navegação privada ou cota cheia). */
-export function save(s: Saved): boolean {
-  try {
-    localStorage.setItem(KEY, encode(s));
-    return true;
-  } catch {
-    return false;
+function sameParams(a?: SetupParams | null, b?: SetupParams | null): boolean {
+  if (!a || !b) return a === b;
+  return (Object.keys(BASE_SETUP) as (keyof SetupParams)[]).every((key) => a[key] === b[key]);
+}
+
+/** Aplica apenas edições locais. Uma exclusão em outra aba não deve ser desfeita por uma cópia antiga. */
+function mergeGarage(base: SetupDoc[], local: SetupDoc[], latest: SetupDoc[]): SetupDoc[] | null {
+  const byName = (list: SetupDoc[]) => new Map(list.map((doc) => [doc.name, doc]));
+  const before = byName(base);
+  const after = byName(local);
+  const result = byName(latest);
+  for (const name of new Set([...before.keys(), ...after.keys()])) {
+    const old = before.get(name);
+    const next = after.get(name);
+    const current = result.get(name);
+    if (sameParams(old?.params, next?.params) || sameParams(current?.params, next?.params)) continue;
+    if (!sameParams(old?.params, current?.params)) return null;
+    result.delete(name);
+    if (next) result.set(name, next);
+  }
+  return result.size <= GARAGE_LIMIT ? [...result.values()] : null;
+}
+
+export type SaveResult = 'saved' | 'conflict' | 'failed';
+
+/** Uma instância por aba. A referência é o último estado local gravado, não o perfil das outras abas. */
+export class ProfileStore {
+  private base: Saved;
+
+  constructor(initial: Saved) {
+    this.base = structuredClone(initial);
+  }
+
+  async save(state: Saved): Promise<SaveResult> {
+    // O jogador pode continuar mexendo nos controles enquanto outra aba grava.
+    const originalGarage = state.garage;
+    const local = structuredClone(state);
+    const write = (): SaveResult => {
+      const text = localStorage.getItem(KEY);
+      const latest = text === null ? structuredClone(this.base) : decode(text);
+      const base = this.base;
+      if (!sameParams(local.setup, base.setup) || !sameParams(local.previous, base.previous)) {
+        latest.setup = local.setup;
+        latest.previous = local.previous;
+      }
+      for (const key of ['bindings', 'level', 'place'] as const) {
+        if (JSON.stringify(local[key]) !== JSON.stringify(base[key]))
+          Object.assign(latest, { [key]: local[key] });
+      }
+      for (const group of ['options', 'assists'] as const) {
+        for (const [key, value] of Object.entries(local[group])) {
+          if (Reflect.get(base[group], key) !== value) Object.assign(latest[group], { [key]: value });
+        }
+      }
+      latest.school = [...new Set([...latest.school, ...local.school])];
+      for (const [key, score] of Object.entries(local.best))
+        latest.best[key] = Math.max(latest.best[key] ?? 0, score);
+
+      const garage = mergeGarage(base.garage, local.garage, latest.garage);
+      if (garage) latest.garage = garage;
+      localStorage.setItem(KEY, encode(latest));
+      // Se houve conflito, a próxima edição deve partir da versão que sobreviveu.
+      if (!garage && state.garage === originalGarage) {
+        state.garage = latest.garage;
+        local.garage = structuredClone(latest.garage);
+      }
+      this.base = local;
+      return garage ? 'saved' : 'conflict';
+    };
+    try {
+      // Enfile a leitura e a escrita juntas. Em origens sem Web Locks ainda relê antes de gravar.
+      return globalThis.navigator?.locks ? await navigator.locks.request(KEY, write) : write();
+    } catch {
+      return 'failed';
+    }
   }
 }
 
