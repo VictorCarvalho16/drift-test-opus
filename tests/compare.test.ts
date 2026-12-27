@@ -139,7 +139,9 @@ describe('conclusão', () => {
   test('o mesmo carro nos dois lados dá igual, com a física real', async () => {
     await initPhysics();
     const runs = laps({}, 6, 80);
-    const c = compareRuns(runs.slice(0, 3), runs.slice(3), PATIO);
+    // Voltas alternadas: o piloto muda um pouco ao longo do tempo, e isso não pode parecer diferença do carro
+    const [one, two] = [0, 1].map((side) => runs.filter((_, i) => i % 2 === side));
+    const c = compareRuns(one, two, PATIO);
     expect(c.ready).toBe(true);
     expect(c.changed).toEqual([]);
     expect(c.rows.filter((r) => r.better !== 'igual').map((r) => r.id)).toEqual([]);

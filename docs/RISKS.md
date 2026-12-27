@@ -8,7 +8,7 @@
 | R4 | Engasgo por compilação de shader durante a corrida | Média | Médio | 1% low baixo com média alta | Aquecer materiais na carga; pools fixos |
 | R5 | Carro sem o visual que o dono quer | Média | Médio | Reprovação no Gate 1 | Carro trocável; dono baixa um da lista B |
 | R6 | Modelo do Sketchfab extraído de jogo, com licença inválida | Média | Alto | Conta com dezenas de marcas; texto genérico; nomes de motor de jogo | Checagem 3.5 de `assets.md`; na dúvida, CarConcept |
-| R7 | Parâmetros do pneu sem dados reais acima de 20° | Alta | Médio | Contraesterço ou potência fora do esperado por quem conhece | Declarar como simplificado; TMeasy; calibrar com vídeo e playtest |
+| R7 | Parâmetros do pneu sem dados reais acima de 20° | Alta | Médio | Contraesterço ou potência fora do esperado por quem conhece | Declarar como simplificado; comparado com um carro real em drift, a 40° (`PHYSICS_SPEC.md`, 7.1); falta playtest |
 | R8 | Three.js r188 tem poucos dias e muda a API | Média | Médio | Regressão visual | Versão fixa; pós isolado; voltar à 0.187 |
 | R9 | Cidade procedural vazia de dia | Média | Alto | Captura de um quarteirão ao entardecer reprovada | Prédios CC0 mais detalhados; menos área, mais acabamento |
 | R10 | Escopo grande para uma só pessoa validar | Média | Médio | Gates atrasam | Cortar o circuito antes do Laboratório; prioridades do briefing |

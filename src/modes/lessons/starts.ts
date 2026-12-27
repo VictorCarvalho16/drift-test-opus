@@ -3,7 +3,7 @@ import { FRAME, type DriftMeter } from '../drift';
 import { ENTRY, EntryWatch, type Technique } from './entry';
 import { nf } from '../text';
 import { Tries, type Lesson, type LessonCheck } from './lesson';
-import { Pilot } from './pilot';
+import { Pilot, type Path } from './pilot';
 
 type Asked = Exclude<Technique, 'freio-de-mao'>;
 /** Quanto da curva o drift precisa segurar depois da entrada (graus). */
@@ -20,7 +20,7 @@ const ASK: Record<Asked, string> = {
   'power-over': 'Agora, power over: vire e acelere tudo. Sem freio de mão nem embreagem.',
   feint: 'Agora, feint: vire para fora, depois para dentro, e acelere quando o peso passar.',
   tranco:
-    'Agora, tranco: vire acelerando e dê um toque curto na embreagem ou no freio de mão, sem soltar o acelerador.',
+    'Agora, tranco: a uns 65 km/h, em 2ª, vire acelerando e dê um toque curto na embreagem ou no freio de mão, sem soltar o acelerador.',
 };
 
 const def: LessonDef = {
@@ -180,6 +180,37 @@ export class StartsCheck implements LessonCheck {
   }
 }
 
+/** Trajetórias medidas na simulação, uma para cada jeito de entrar. */
+const PATHS: Record<Asked, Path> = {
+  'power-over': [
+    [0, 0],
+    [11, 1],
+    [20, 6],
+    [29, 14],
+    [34, 24],
+    [36, 35],
+    [34, 47],
+  ],
+  feint: [
+    [0, 0],
+    [16, -2],
+    [27, -1],
+    [37, 4],
+    [46, 12],
+    [52, 25],
+    [54, 39],
+  ],
+  tranco: [
+    [0, 0],
+    [12, 1],
+    [24, 6],
+    [34, 15],
+    [42, 26],
+    [46, 38],
+    [49, 46],
+  ],
+};
+
 export class StartsDemo extends Pilot {
   private side = 0;
   constructor(
@@ -193,7 +224,9 @@ export class StartsDemo extends Pilot {
     const k = this.keys;
     const t = this.inPhase;
     if (this.phase === 0) {
-      this.side = this.prepare(car, 15.5);
+      // Tranco em 2ª: mais devagar, a 1ª já está no corte de giro e o toque não faz o giro subir
+      const { asked } = this.check;
+      this.side = this.prepare(car, asked === 'tranco' ? 18 : 15.5, PATHS[asked]);
       if (this.side !== 0) this.go(1);
     } else if (this.phase === 1) {
       const { asked } = this.check;

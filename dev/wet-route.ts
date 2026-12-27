@@ -10,13 +10,13 @@ import { FAROL } from '../src/world';
 export const WET_ROUTE = { from: 120, to: 232, speed: 13, gear: 2 } as const;
 const TURN: Turn = {
   side: 1,
-  at: 149.29,
-  hand: 0.21,
-  angle: 37.4,
-  gain: 1.24,
-  speed: 11.19,
-  drag: 3.19,
-  inner: 3.87,
+  at: 150.19,
+  hand: 0.18,
+  angle: 37.61,
+  gain: 0,
+  speed: 11.09,
+  drag: 3.33,
+  inner: 3.5,
   look: 1.26,
 };
 

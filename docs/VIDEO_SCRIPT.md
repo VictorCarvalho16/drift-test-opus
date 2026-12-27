@@ -19,7 +19,7 @@ Não precisa gastar tempo do vídeo pedindo isto.
 **Pendências já anotadas, sem data:**
 - Carro mais detalhado, com o arquivo de 309 MB que está no seu PC.
 - Texturas reais no cenário.
-- Calibrar atrito, pressão, molhado e diferencial com fontes técnicas.
+- Achar medidas reais de semi-slick e de camber; pressão, carga e diferencial já têm fonte.
 
 **Ideias fora da versão 1. Só entram se você decidir:** mais carros e pistas, trocar o carro pelo menu, volante com force feedback, temperatura e desgaste do pneu, chuva ao vivo, modo foto, fantasma compartilhado e exportar a telemetria. Se uma delas fizer muita falta, diga qual: isso muda a prioridade.
 

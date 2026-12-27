@@ -234,18 +234,20 @@ function compound(p: SetupParams, rear: boolean): Drawing {
     ),
   };
 }
+/** O mesmo ponto ótimo da simulação (psi). */
+const PRESSURE_BEST = 32;
 function pressure(p: SetupParams, rear: boolean): Drawing {
   const v = rear ? p.pressureRear : p.pressureFront;
-  const off = (v - 28) / 17;
+  const off = (v - PRESSURE_BEST) / (v > PRESSURE_BEST ? 13 : 14);
   // Baixa: apoia nas bordas. Alta: apoia no meio
   const curve = 104 + Math.max(-9, Math.min(0, off * 12));
   const width = 64 - 26 * Math.max(0, off) - 8 * Math.max(0, -off);
   return {
     alt: 'Corte do pneu com a área que toca o chão',
     note:
-      Math.abs(v - 27.5) <= 4.5
+      Math.abs(v - PRESSURE_BEST) <= 5
         ? 'Perto do ponto certo: o pneu apoia por inteiro.'
-        : v > 28
+        : v > PRESSURE_BEST
           ? 'Cheio demais: apoia só no meio.'
           : 'Murcho demais: apoia nas bordas e amassa.',
     art: (

@@ -41,10 +41,16 @@ export const CAR = {
   reverse: 3.2,
   clutchCapacity: 750,
   shiftTime: 0.16,
-  /** Diferencial de deslizamento limitado: pré-carga (N·m) e bloqueio em tração e freio-motor. */
-  lsdPreload: 60,
+  /**
+   * Bloqueio = diferença de torque entre as rodas ÷ torque que entra. LSD: rampas de 40° acelerando e 50° no
+   * freio-motor, da tabela do fabricante Drexler; pré-carga (N·m) de unidades de rua. docs/PHYSICS_SPEC.md, 5.1.
+   */
+  lsdPreload: 50,
   lsdAccel: 0.6,
-  lsdDecel: 0.4,
+  lsdDecel: 0.42,
+  /** Diferencial aberto: o atrito das engrenagens deixa a roda com apoio levar até 1,2 vez o torque da outra. */
+  openDrag: 5,
+  openLock: 0.09,
   halfExtents: { x: 0.86, y: 0.3, z: 2.02 },
 } as const;
 

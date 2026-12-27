@@ -68,7 +68,7 @@ const healthy = async (page: Page, problems: string[]): Promise<void> => {
 const circle = (page: Page, seconds: number): Promise<void> =>
   page.evaluate((time) => {
     const g = (globalThis as unknown as { __jogo: Game }).__jogo;
-    const [x, z, radius] = [55, 12, 16];
+    const [x, z, radius] = [55, 12, 15];
     const deg = 180 / Math.PI;
     const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
     const keys = { throttle: 0, brake: 0, steer: 0, handbrake: 0 };
@@ -94,20 +94,21 @@ const circle = (page: Page, seconds: number): Promise<void> =>
           keys.throttle = car.speed < 14 ? 1 : 0;
           if (dz > -6) pull = car.time;
         }
-        if (drifting && now < 8 && car.speed > 11.5) [drifting, pull] = [false, car.time];
+        if (drifting && now < 14 && car.speed > 10) [drifting, pull] = [false, car.time];
         if (!drifting && pull > 0) {
           keys.steer = 1;
-          keys.handbrake = car.time - pull < 0.45 ? 1 : 0;
+          keys.handbrake = car.time - pull < 0.35 ? 1 : 0;
           keys.throttle = 1 - keys.handbrake;
           drifting = now > 21;
         } else if (drifting) {
-          const miss = r + ((car.velocity.x * dx + car.velocity.z * dz) / r) * 0.8 - radius;
-          const want = Math.max(20, Math.min(45, 36.5 + miss * 2));
+          // Olha 1,4 s à frente: com menos que isso, a correção chega tarde e o drift morre
+          const miss = r + ((car.velocity.x * dx + car.velocity.z * dz) / r) * 1.4 - radius;
+          const want = Math.max(20, Math.min(43, 36 + miss));
           const more = guess < want - 3 || now < want - 10;
           const less = !more && guess > want + 6 && rested >= 2;
           rested = less ? 0 : rested + 1;
           keys.steer = more ? 1 : less ? -1 : 0;
-          keys.throttle = guess < want + 15 && !(car.speed > 12.6 - miss * 0.2 && now > 16) ? 1 : 0;
+          keys.throttle = guess < want + 15 && !(car.speed > 12 - miss * 0.2 && now > 16) ? 1 : 0;
         }
       }
       Object.assign(raw, keys);

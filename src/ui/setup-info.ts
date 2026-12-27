@@ -59,7 +59,7 @@ const compounds = (rear: boolean): Choice[] => [
 ];
 const WET = 'O piso molhado é igual na pista toda: sem poças nem trilho seco.';
 const PRESSURE =
-  'A pressão é um fator de aderência com o melhor ponto em 28 psi. No pneu real, esse ponto muda com o carro.';
+  'O efeito vem de um pneu esportivo medido em máquina, de 33 a 45 psi. Fora dessa faixa, é estimativa.';
 const gear = (n: 1 | 2 | 3 | 4 | 5, feel: string): ParamInfo => {
   const id = `gear${n}` as const;
   return {
@@ -126,7 +126,8 @@ export const PARAMS: readonly ParamInfo[] = [
     ],
     goodText: 'Autoblocante (LSD).',
     masks: ['spinControl'],
-    simplified: 'O LSD usa 60% de bloqueio acelerando e 40% no freio-motor, valores estimados.',
+    simplified:
+      'O LSD usa 60% de bloqueio acelerando e 42% no freio-motor, da tabela de um fabricante de LSD. O bloqueio é fixo: o desgaste não entra.',
   },
   {
     id: 'finalDrive',
@@ -176,14 +177,14 @@ export const PARAMS: readonly ParamInfo[] = [
     id: 'pressureFront',
     group: 'pneus',
     title: 'Pressão dianteira',
-    phrase: 'Perto da pressão certa, o pneu gruda mais.',
-    feel: 'Longe de 28 psi, a frente segura menos: com 45 psi, perde uns 9% da aderência.',
-    cost: 'Pressão muito alta ou muito baixa só tira aderência da frente.',
+    phrase: 'Mais cheio na frente, o carro vira menos.',
+    feel: 'Com 45 psi, o pneu responde mais devagar e o carro abre a curva. A aderência máxima quase não muda.',
+    cost: 'Muito cheio, a frente escorrega para fora antes. Muito murcho, também segura um pouco menos.',
     show: (p) => `${nf(p.pressureFront)} psi`,
     step: 1,
     good: [28, 34],
     goodText: 'De 28 a 34 psi.',
-    small: 'De 23 a 32 psi a diferença é pequena: você dificilmente vai sentir.',
+    small: 'De 23 a 34 psi a diferença é pequena: você dificilmente vai sentir.',
     masks: [],
     simplified: PRESSURE,
   },
@@ -192,13 +193,13 @@ export const PARAMS: readonly ParamInfo[] = [
     group: 'pneus',
     title: 'Pressão traseira',
     phrase: 'Bem mais pressão atrás, mais fácil escorregar.',
-    feel: 'Acima de 36 psi a traseira solta um pouco antes. Com 45 psi, o carro arranca pior.',
+    feel: 'Acima de 38 psi a traseira solta um pouco antes. Com 45 psi, o carro arranca pior.',
     cost: 'Menos tração na saída de curva.',
     show: (p) => `${nf(p.pressureRear)} psi`,
     step: 1,
     good: [30, 38],
     goodText: 'De 30 a 38 psi.',
-    small: 'De 23 a 32 psi a diferença é pequena: você dificilmente vai sentir.',
+    small: 'De 23 a 38 psi a diferença é pequena: você dificilmente vai sentir.',
     masks: ['spinControl'],
     simplified: PRESSURE,
   },
@@ -207,7 +208,7 @@ export const PARAMS: readonly ParamInfo[] = [
     group: 'direcao',
     title: 'Esterço máximo',
     phrase: 'Mais espaço para salvar um drift grande.',
-    feel: 'Com 35° o carro só volta de drifts de até uns 44°. Com 50°, volta de até uns 53°.',
+    feel: 'Com 35° o carro só volta de drifts de até uns 44°. Com 50°, volta de até uns 55°.',
     cost: 'Muito esterço no teclado facilita corrigir demais e trocar de lado sem querer.',
     show: (p) => `${nf(p.steerLockDeg)}°`,
     step: 1,
@@ -523,7 +524,7 @@ export const BASICS: readonly BasicControl[] = [
     id: 'aderencia',
     title: 'Aderência traseira',
     phrase: 'Quanto o pneu de trás segura antes de escorregar.',
-    feel: 'Pouca aderência: a traseira solta fácil. Muita: precisa de mais motor para manter o drift.',
+    feel: 'Pouca aderência: a traseira solta fácil. Muita: precisa de mais motor para manter o drift. Da 3 para a 4 quase não muda.',
     cost: 'Pouca, o carro arranca pior. Muita, com pouca potência, o drift morre.',
     ends: ['Solta fácil', 'Gruda'],
     wet: {
@@ -535,11 +536,11 @@ export const BASICS: readonly BasicControl[] = [
     picture: 'compoundRear',
     touches: ['compoundRear', 'pressureRear'],
     steps: [
-      { compoundRear: 1, pressureRear: 38 },
-      { compoundRear: 1, pressureRear: 34 },
+      { compoundRear: 1, pressureRear: 36 },
+      { compoundRear: 2, pressureRear: 44 },
       { compoundRear: 2, pressureRear: 32 },
-      { compoundRear: 2, pressureRear: 28 },
-      { compoundRear: 3, pressureRear: 28 },
+      { compoundRear: 2, pressureRear: 30 },
+      { compoundRear: 3, pressureRear: 30 },
     ],
     masks: ['spinControl'],
   },
@@ -622,13 +623,13 @@ export const ASSIST_NAMES: Record<AssistId, string> = {
 
 /** docs/PHYSICS_SPEC.md, seção 10. */
 export const SIMPLIFICATIONS: readonly string[] = [
-  'Pressão do pneu: um fator de aderência com o melhor ponto em 28 psi, igual para qualquer peso.',
+  'Pressão do pneu: medida em um pneu esportivo só, de 33 a 45 psi. Abaixo disso, é estimativa, e o pneu não esquenta.',
   'Camber: um fator de aderência, com o melhor ponto quando a roda se inclina 2,5° para o lado da força.',
   'Molhado: igual na pista toda. As poças são só visuais e não mudam a aderência. Sem aquaplanagem nem trilho seco. O atrito de cada pneu é uma estimativa.',
   'Altura: muda o centro de gravidade e o curso; a geometria da suspensão fica fixa.',
   'Convergência e Ackermann: iguais em todo o curso da suspensão.',
   'Volta da direção: muda a rapidez, não uma força no volante.',
-  'Diferencial LSD: bloqueio fixo de 60% acelerando e 40% no freio-motor.',
+  'Diferencial LSD: bloqueio fixo de 60% acelerando e 42% no freio-motor.',
   'Sem temperatura nem desgaste do pneu, sem peso separado das rodas, sem apoio do ar e sem torção do chassi.',
   'Turbo: o Médio e o Grande atrasam a força, com tempos estimados. No Original, ele existe só no som.',
 ];

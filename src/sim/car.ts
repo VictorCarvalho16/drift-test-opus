@@ -29,7 +29,9 @@ import {
   buildTire,
   camberLatFactor,
   camberLongFactor,
+  lateralPeakScale,
   loadFactor,
+  loadFactorLong,
   tireForce,
   type TireForce,
   type TireSpec,
@@ -72,6 +74,8 @@ interface Corner {
   vy: number;
   limitX: number;
   limitY: number;
+  /** Deslizamento lateral do pico com a carga deste passo. */
+  latPeak: number;
   /** Frente da roda e normal do piso, no mundo. */
   dirX: number;
   dirY: number;
@@ -191,6 +195,7 @@ export class Car {
         vy: 0,
         limitX: 0,
         limitY: 0,
+        latPeak: 1,
         dirX: 0,
         dirY: 0,
         dirZ: 1,
@@ -360,9 +365,11 @@ export class Car {
       const toward = lean * Math.tanh(-c.vy / 0.3);
       c.camber = lean * c.side;
       c.camberFactor = camberLatFactor(toward);
-      const lf = loadFactor(c.load) * c.load;
-      c.limitX = c.tire.long.mu * lf * camberLongFactor(lean);
-      c.limitY = c.tire.lat.mu * lf * c.camberFactor;
+      c.limitX = c.tire.long.mu * loadFactorLong(c.load) * c.load * camberLongFactor(lean);
+      c.limitY = c.tire.lat.mu * loadFactor(c.load) * c.load * c.camberFactor;
+      c.latPeak =
+        c.tire.lat.peakSlip *
+        lateralPeakScale(c.load, c.front ? this.setup.pressureFront : this.setup.pressureRear);
     }
 
     this.drivetrain(input);
@@ -422,7 +429,7 @@ export class Car {
       rl.omega += (h * drive) / 2 / il;
       rr.omega += (h * drive) / 2 / ir;
       // Diferencial: mesma ideia entre as duas rodas traseiras
-      let lock = 8;
+      let lock = CAR.openDrag + 0.5 * CAR.openLock * Math.abs(drive);
       if (s.diff === 'welded') lock = Infinity;
       else if (s.diff === 'lsd')
         lock = CAR.lsdPreload + 0.5 * (drive * rl.omega >= 0 ? CAR.lsdAccel : CAR.lsdDecel) * Math.abs(drive);
@@ -462,7 +469,7 @@ export class Car {
     c.uy = relax(c.uy, dvy, vr, CAR.relaxLat, h);
     let sx = c.ux / CAR.relaxLong;
     let sy = c.uy / CAR.relaxLat;
-    const rho = Math.hypot(sx / c.tire.long.peakSlip, sy / c.tire.lat.peakSlip);
+    const rho = Math.hypot(sx / c.tire.long.peakSlip, sy / c.latPeak);
     if (rho > 12) {
       const k = 12 / rho;
       c.ux *= k;
@@ -470,7 +477,7 @@ export class Car {
       sx *= k;
       sy *= k;
     }
-    tireForce(c.tire, sx, sy, c.limitX, c.limitY, c.tf);
+    tireForce(c.tire, sx, sy, c.limitX, c.limitY, c.tf, c.latPeak);
     // Amortecimento extra perto de parado, para a deflexão não virar uma mola solta
     const low = clamp(1 - vr / 2, 0, 1);
     let fx = c.tf.fx + low * dvx * 1500;

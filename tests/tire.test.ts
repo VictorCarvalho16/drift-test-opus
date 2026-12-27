@@ -4,7 +4,10 @@ import {
   camberLatFactor,
   COMPOUNDS,
   curve,
+  lateralPeakScale,
   loadFactor,
+  loadFactorLong,
+  PRESSURE_OPTIMUM,
   tireForce,
   type TireForce,
 } from '../src/sim/tire';
@@ -45,23 +48,27 @@ describe('pneu (PHYSICS_SPEC 9, item 5)', () => {
   });
 
   test('na água, menos atrito em todos e o macio perde mais: a ordem se inverte', () => {
-    const mu = (w: 'seco' | 'molhado') => ([1, 2, 3] as const).map((id) => buildTire(id, w, 28).lat.mu);
+    const mu = (w: 'seco' | 'molhado') =>
+      ([1, 2, 3] as const).map((id) => buildTire(id, w, PRESSURE_OPTIMUM).lat.mu);
     const [dry, wet] = [mu('seco'), mu('molhado')];
     expect(dry[0] < dry[1] && dry[1] < dry[2]).toBe(true);
     expect(wet).toEqual([0.62, 0.57, 0.48]);
     dry.forEach((x, i) => expect(wet[i]).toBeLessThan(0.7 * x));
   });
 
-  test('pressão: melhor em 28 psi, pior dos dois lados; mais cheio, pico mais cedo', () => {
-    const at = (psi: number) => buildTire(2, 'seco', psi).lat;
-    expect(at(28).mu).toBe(COMPOUNDS[2].lat.mu);
-    for (const psi of [18, 23, 36, 45]) expect(at(psi).mu).toBeLessThan(at(28).mu);
-    expect(at(45).peakSlip).toBeLessThan(at(28).peakSlip);
-    expect(at(18).peakSlip).toBeGreaterThan(at(28).peakSlip);
+  test('pressão: o atrito quase não muda; em carro leve, mais cheio, pico mais tarde', () => {
+    const mu = (psi: number) => buildTire(2, 'seco', psi).lat.mu;
+    expect(mu(32)).toBe(COMPOUNDS[2].lat.mu);
+    for (const psi of [18, 25, 38, 45]) expect(mu(psi)).toBeLessThan(mu(32));
+    expect(mu(18)).toBeGreaterThan(0.97 * mu(32));
+    for (const load of [2000, 4000, 6000])
+      expect(lateralPeakScale(load, 45)).toBeGreaterThan(lateralPeakScale(load, 32));
+    // Sem medida abaixo de 28 psi, o valor para ali
+    expect(lateralPeakScale(4000, 18)).toBe(lateralPeakScale(4000, 28));
   });
 
   test('atrito cai com a carga e o camber tem um ponto ótimo', () => {
-    expect(loadFactor(5000)).toBeLessThan(loadFactor(3000));
+    for (const f of [loadFactor, loadFactorLong]) expect(f(5000)).toBeLessThan(f(3000));
     const best = camberLatFactor((2.5 * Math.PI) / 180);
     expect(best).toBe(1);
     expect(camberLatFactor(0)).toBeLessThan(best);

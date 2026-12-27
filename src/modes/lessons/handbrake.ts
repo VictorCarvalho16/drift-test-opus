@@ -2,7 +2,7 @@ import { msToKmh, type CarSnapshot, type LessonDef, type TelemetryFrame } from '
 import { FRAME, type DriftMeter } from '../drift';
 import { nf } from '../text';
 import { Tries, type Lesson, type LessonCheck } from './lesson';
-import { Pilot } from './pilot';
+import { Pilot, type Path } from './pilot';
 
 const SPEED = [40, 55] as const;
 const PULL = [0.2, 0.8] as const;
@@ -128,6 +128,17 @@ export class HandbrakeCheck implements LessonCheck {
   }
 }
 
+/** Trajetórias medidas na simulação, do ponto da entrada até o carro endireitar. */
+const PATH: Path = [
+  [0, 0],
+  [8, 0],
+  [14, 5],
+  [18, 12],
+  [17, 20],
+  [13, 27],
+  [5, 32],
+];
+
 class HandbrakeDemo extends Pilot {
   private side = 0;
   constructor(private readonly check: HandbrakeCheck) {
@@ -136,7 +147,7 @@ class HandbrakeDemo extends Pilot {
   protected decide(car: CarSnapshot): boolean {
     if (this.check.done || this.clock > 90) return false;
     if (this.phase === 0) {
-      this.side = this.prepare(car, 13.5);
+      this.side = this.prepare(car, 13.5, PATH);
       if (this.side !== 0) this.go(1);
       return true;
     }
