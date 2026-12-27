@@ -126,6 +126,11 @@ function road(stage: Stage): T.Mesh {
   const seal = smoothstep(0.02, 0.006, abs(max(inner.x, inner.y))).mul(chosen);
   c = mix(c, color('#2c2d30').mul(grain.mul(0.3).add(1)), patch.mul(0.5));
   c = mix(c, color('#19191b'), seal.mul(0.7));
+  // Juntas de concretagem a cada 14 m e trincas seladas com piche, em trechos soltos
+  const joint = line(mod(s, 14).sub(7), 0.018);
+  const cracked = smoothstep(0.05, 0.4, mx_noise_float(p.mul(0.06).add(23)));
+  const crack = line(mx_noise_float(p.mul(0.42).add(fine.mul(0.35))), 0.012).mul(cracked);
+  c = mix(c, color('#1d1d1f'), max(joint.mul(0.45), crack.mul(0.6)).mul(patch.oneMinus()));
   // Bueiros no meio da faixa, um a cada 37 m
   const lid = vec2(mod(s.add(11), 37).sub(18.5), lat.sub(2.1));
   const lidD = length(lid);
