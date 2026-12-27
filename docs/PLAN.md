@@ -75,7 +75,7 @@ Publicar não faz parte da fase: exige autorização do dono.
 
 **Pontos que dependem da opinião do dono:** dificuldade das lições 5 e 7, sons, força da vibração, clareza dos textos e leitura da pista à noite. Detalhes em [GATE3.md](GATE3.md), "Problemas conhecidos".
 
-**Depois da Fase 3:** garagem 3D (PJ-16), feita a pedido do dono em 2026-12-27; falta o teste dele. Modo foto (decisões 100 a 102), feito a pedido do dono em 2026-12-27; falta testar no PC, no iPhone e com um controle real.
+**Depois da Fase 3:** garagem 3D (PJ-16), vento e público na orla (PJ-17) e modo foto (decisões 100 a 103), feitos a pedido do dono em 2026-12-27. Falta o teste dele nos três; o modo foto precisa de teste no PC, no iPhone e com um controle real.
 
 Ideias fora da versão 1 ficam em [BACKLOG.md](BACKLOG.md).
 

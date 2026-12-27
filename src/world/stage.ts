@@ -1,10 +1,13 @@
 import * as T from 'three/webgpu';
-import { exp, max, positionWorld, texture, uniform, vec2 } from 'three/tsl';
+import { exp, max, positionWorld, renderGroup, texture, uniform, vec2 } from 'three/tsl';
 import type { Quality, Weather } from '../contracts';
 
 export type Float = T.Node<'float'>;
 export type Vec2 = T.Node<'vec2'>;
 export type Vec3 = T.Node<'vec3'>;
+
+/** Segundos da cena, para o que se move sozinho: vento, público, mar e farol. Para no modo foto. */
+export const sceneTime = uniform(0).setGroup(renderGroup);
 
 /** Camadas: a sombra e o reflexo desenham só o que se inscreve neles. */
 export const LAYER = { main: 0, reflection: 1, shadow: 2 } as const;

@@ -240,9 +240,9 @@ class Scene {
     this.pipeline.needsUpdate = true;
   }
 
-  render(heading: number): void {
+  render(heading: number, seconds: number): void {
     const p = this.car.root.position;
-    this.world.update(this.camera.position, p.x, p.z, heading);
+    this.world.update(this.camera.position, p.x, p.z, heading, seconds);
     const { target } = this.sun;
     const { light } = this.world.atmosphere;
     shadowCenter(target.position.set(p.x, 0, p.z), light, SHADOW, this.sun.shadow.mapSize.x);
@@ -283,6 +283,9 @@ export class GameView {
   private garage: Garage | null = null;
   /** Câmera do modo foto; nula fora dele. */
   private free: FreeCamera | null = null;
+  /** Relógio do que se move sozinho na cena (s), e a última leitura do relógio do navegador (ms). */
+  private seconds = 0;
+  private seen = performance.now();
 
   private constructor(
     private readonly renderer: T.WebGPURenderer,
@@ -443,7 +446,7 @@ export class GameView {
     this.pose(...at);
     this.scene.smear(this.motionBlur, at[6], this.jumped);
     this.jumped = false;
-    this.scene.render(at[1].heading);
+    this.scene.render(at[1].heading, this.tick());
   }
 
   openGarage(): void {
@@ -467,7 +470,7 @@ export class GameView {
     this.scene.sparks.update(s, 0);
     const moving = this.garage!.update(look, s.position.y, this.camera.camera, this.scene.track.solids, dt);
     this.scene.smear(false, 0, true);
-    this.scene.render(s.heading);
+    this.scene.render(s.heading, this.tick());
     return moving;
   }
 
@@ -515,6 +518,14 @@ export class GameView {
       }
     }
     return copy;
+  }
+
+  /** O modo foto congela também o vento, o público e o mar; ao sair, eles seguem de onde pararam. */
+  private tick(): number {
+    const now = performance.now();
+    if (!this.free) this.seconds += (now - this.seen) / 1000;
+    this.seen = now;
+    return this.seconds;
   }
 
   /** Carro, cones, efeitos e câmera no lugar, sem desenhar. */

@@ -109,7 +109,7 @@ Prioridade: **1** primeiro lote, **2** segundo, **3** terceiro, **—** fora des
 O Laboratório já tem desenho, benefício, custo, faixa recomendada, comparação, desfazer e navegação pelo controle. Falta a prévia 3D da peça, de esforço alto.
 
 ### PJ-17. Vento na orla (—)
-Só o mar se move. Foi para o [backlog](BACKLOG.md).
+**Feito** a pedido do dono em 2026-12-27 (decisões 105 e 106): palmeiras, bandeiras e toldos ao vento, e público atrás da barreira. [Captura](evidence/pj17-orla.jpg). Medido aqui por software, sem placa de vídeo, o quadro ficou de 3 a 6% mais lento. Falta medir no PC e no celular do dono.
 
 ## Ordem
 | Lote | Itens | Critério para fechar |
@@ -123,4 +123,4 @@ Só o mar se move. Foi para o [backlog](BACKLOG.md).
 - [x] Medir o FPS no Farol molhado. Medido em 2026-12-26, antes dos trechos novos: 60 FPS, 1% low 55,8.
 - [ ] Repetir a medição com o cenário e a sombra novos, e anotar cinco trocas de clima (PJ-13).
 - [ ] Dizer o nível de ajuda e o câmbio usados na gravação (PJ-01).
-- [ ] Confirmar o que ficou de fora: PJ-17 e a troca dos pesos da nota.
+- [ ] Confirmar o que ficou de fora: a troca dos pesos da nota.

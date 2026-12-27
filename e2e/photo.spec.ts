@@ -17,17 +17,20 @@ const game = <T>(page: Page, f: (g: Game) => T): Promise<T> =>
   page.evaluate(`(${f.toString()})(globalThis.__jogo)`);
 
 /** Abre em WebGL 2, na qualidade baixa, e dirige alguns segundos. */
-async function drive(page: Page, size = 'w=320&h=180&'): Promise<string[]> {
+async function drive(page: Page, size = 'w=320&h=180&', place = {}): Promise<string[]> {
   const problems: string[] = [];
   page.on('console', (m) => m.type() === 'error' && problems.push(m.text()));
   page.on('pageerror', (e) => problems.push(e.message));
-  await page.addInitScript(() =>
-    localStorage.setItem(
-      'porto-jacui.v1',
-      JSON.stringify({
-        options: { quality: 'baixo', backend: 'webgl', volume: 0, calm: false, hudScale: 100 },
-      }),
-    ),
+  await page.addInitScript(
+    (extra) =>
+      localStorage.setItem(
+        'porto-jacui.v1',
+        JSON.stringify({
+          options: { quality: 'baixo', backend: 'webgl', volume: 0, calm: false, hudScale: 100 },
+          ...extra,
+        }),
+      ),
+    place,
   );
   await page.goto(`/?${size}sempausa`);
   await page.getByRole('button', { name: 'Entendi, vamos dirigir' }).click({ timeout: 60_000 });
@@ -142,6 +145,31 @@ test('modo foto no replay: fotografa o instante escolhido e volta para ele', asy
   expect(await page.evaluate('globalThis.__jogo.garagem()')).toBe(false);
   await page.keyboard.press('f');
   await expect(page.getByRole('tab', { name: 'Ajustes' })).toHaveAttribute('aria-selected', 'true');
+  expect(problems).toEqual([]);
+});
+
+test('no Farol, vento, público e mar param na foto e voltam a andar depois dela', async ({ page }) => {
+  const place = { mode: 'livre', area: 'volta-do-farol-velho', weather: 'seco' };
+  const problems = await drive(page, undefined, { place });
+  await page.keyboard.press('Escape');
+  await page.getByRole('tab', { name: 'Modos' }).click();
+  await page.keyboard.press('f');
+  const shoot = async (): Promise<string> => {
+    const saving = page.waitForEvent('download');
+    await page.keyboard.press('g');
+    const d = await saving;
+    await expect(page.locator('.photo-result img')).toBeVisible();
+    return readFileSync(await d.path()).toString('base64');
+  };
+  const first = await shoot();
+  await page.waitForTimeout(700);
+  expect((await shoot()) === first).toBe(true);
+  // O carro e a câmera são os mesmos: só o que se move sozinho pode mudar
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('tab', { name: 'Modos' })).toBeVisible();
+  await page.waitForTimeout(700);
+  await page.keyboard.press('f');
+  expect((await shoot()) === first).toBe(false);
   expect(problems).toEqual([]);
 });
 
