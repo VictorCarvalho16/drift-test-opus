@@ -29,8 +29,8 @@ O fluxo é de mão única: a simulação não conhece renderizador, interface, �
 |---|---|---|
 | `src/contracts/` | Tipos, unidades, eixos, esquema do setup, eventos | nada |
 | `src/sim/` | Pneu, suspensão, transmissão, direção, assistências, adaptador do Rapier, piloto de teste | contracts, rapier |
-| `src/input/` | Teclas e gamepad para `DriverInput`; remapeamento | contracts |
-| `src/render/` | Renderizador, carro, câmera, fumaça, marcas, fantasma | contracts, world, files, three |
+| `src/input/` | Teclas e gamepad para `DriverInput`; remapeamento; câmera do modo foto | contracts |
+| `src/render/` | Renderizador, carro, câmera do jogo e do modo foto, fumaça, marcas, fantasma | contracts, world, files, three |
 | `src/world/` | Pistas, cenário, clima, reflexo | contracts, three |
 | `src/ui/` | HUD, Laboratório, telemetria, A/B, menus | contracts, preact |
 | `src/coach/` | Regras do treinador | contracts |

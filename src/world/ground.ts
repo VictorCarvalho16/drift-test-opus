@@ -18,13 +18,12 @@ import {
   positionWorld,
   smoothstep,
   step,
-  time,
   vec2,
   vec3,
 } from 'three/tsl';
 import { CIRCLE, EIGHT, HALF_X, HALF_Z } from './patio';
 import { line, pave } from './paving';
-import type { Float as F, Stage, Vec2 as V2 } from './stage';
+import { sceneTime, type Float as F, type Stage, type Vec2 as V2 } from './stage';
 
 const from = (p: V2, x: number, z: number): V2 => p.sub(vec2(x, z)) as unknown as V2;
 
@@ -124,7 +123,7 @@ export function createGround(stage: Stage): T.Mesh {
 /** Mar com ondulação animada no próprio material. */
 export function createSea(night: boolean): T.Mesh {
   const p = positionWorld.xz;
-  const t = time.mul(0.35);
+  const t = sceneTime.mul(0.35);
   const far = smoothstep(500, 40, length(p.sub(vec2(-150, 0))));
   const h = mx_noise_float(vec3(p.x.mul(0.16), p.y.mul(0.3), t))
     .mul(0.55)

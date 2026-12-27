@@ -21,6 +21,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CONE, PROP_STRIDE } from '../contracts';
 import { box, instanced, LodField, place, seeded } from './kit';
 import { passes, streetLit, type Stage } from './stage';
+import { palmSway } from './wind';
 
 const mat4 = new T.Matrix4();
 
@@ -30,7 +31,7 @@ function palmGeometry(
   FRONDS: number,
   N: number,
   ring: number,
-): { trunk: T.BufferGeometry; crown: T.BufferGeometry } {
+): { trunk: T.BufferGeometry; crown: T.BufferGeometry; top: T.Vector3 } {
   const curve = new T.QuadraticBezierCurve3(
     new T.Vector3(0, 0, 0),
     new T.Vector3(0.15, 4.5, 0),
@@ -68,10 +69,10 @@ function palmGeometry(
   const crown = new T.BufferGeometry();
   crown.setAttribute('position', new T.Float32BufferAttribute(verts, 3));
   crown.computeVertexNormals();
-  return { trunk, crown };
+  return { trunk, crown, top };
 }
 
-/** Palmeiras com dois níveis de detalhe. `spots`: x, z, giro, tamanho. */
+/** Palmeiras com dois níveis de detalhe, ao vento. `spots`: x, z, giro, tamanho. */
 export function createPalms(spots: [number, number, number, number][], stage: Stage): LodField {
   const rnd = seeded(20251);
   const near = palmGeometry(rnd, 17, 13, 7);
@@ -92,6 +93,8 @@ export function createPalms(spots: [number, number, number, number][], stage: St
     ),
     stage,
   );
+  tm.positionNode = palmSway(stage, near.top, false);
+  cm.positionNode = palmSway(stage, near.top, true);
   const matrices = new Float32Array(spots.length * 16);
   spots.forEach(([x, z, turn, size], i) => place(x, 0, z, turn, size).toArray(matrices, i * 16));
   const field = new LodField(

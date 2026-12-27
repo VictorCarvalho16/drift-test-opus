@@ -8,3 +8,4 @@ export * from './world';
 export * from './car-asset';
 export * from './quality';
 export * from './garage';
+export * from './photo';

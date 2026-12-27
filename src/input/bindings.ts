@@ -1,3 +1,5 @@
+import type { FlyControls } from '../contracts';
+
 export type HoldAction =
   | 'throttle'
   | 'halfThrottle'
@@ -9,7 +11,8 @@ export type HoldAction =
   | 'lookLeft'
   | 'lookRight'
   | 'lookBack';
-export type TapAction = 'shiftUp' | 'shiftDown' | 'reset' | 'camera' | 'lab' | 'telemetry' | 'mute' | 'pause';
+export type TapAction =
+  'shiftUp' | 'shiftDown' | 'reset' | 'camera' | 'lab' | 'telemetry' | 'mute' | 'pause' | 'photo';
 export type Action = HoldAction | TapAction;
 export type Bindings = Record<Action, readonly string[]>;
 
@@ -33,6 +36,7 @@ export const DEFAULT_BINDINGS: Bindings = {
   telemetry: ['KeyT'],
   mute: ['KeyM'],
   pause: ['KeyP', 'Escape'],
+  photo: ['KeyF'],
 };
 export const TAPS: readonly TapAction[] = [
   'shiftUp',
@@ -43,6 +47,7 @@ export const TAPS: readonly TapAction[] = [
   'telemetry',
   'mute',
   'pause',
+  'photo',
 ];
 /** Botões do gamepad com `mapping: "standard"`. */
 export const PAD_TAPS: Partial<Record<number, TapAction>> = {
@@ -53,6 +58,34 @@ export const PAD_TAPS: Partial<Record<number, TapAction>> = {
   9: 'pause',
   12: 'lab',
   13: 'telemetry',
+  14: 'photo',
+};
+
+export type PhotoTap = 'save' | 'hide' | 'exit';
+/** Modo foto: teclas fixas, pela posição. Valem antes das teclas de dirigir, que podem ter sido trocadas. */
+export const PHOTO_HOLDS: Partial<Record<string, readonly [keyof FlyControls, 1 | -1]>> = {
+  KeyW: ['forward', 1],
+  KeyS: ['forward', -1],
+  KeyD: ['right', 1],
+  KeyA: ['right', -1],
+  KeyE: ['up', 1],
+  KeyQ: ['up', -1],
+  ArrowLeft: ['yaw', 1],
+  ArrowRight: ['yaw', -1],
+  ArrowUp: ['pitch', 1],
+  ArrowDown: ['pitch', -1],
+  Equal: ['zoom', 1],
+  NumpadAdd: ['zoom', 1],
+  Minus: ['zoom', -1],
+  NumpadSubtract: ['zoom', -1],
+};
+export const PHOTO_TAPS: Partial<Record<string, PhotoTap>> = { KeyG: 'save', KeyH: 'hide', Escape: 'exit' };
+export const PAD_PHOTO: Partial<Record<number, PhotoTap>> = {
+  0: 'save',
+  1: 'exit',
+  3: 'hide',
+  9: 'exit',
+  14: 'exit',
 };
 
 /** Nome de cada ação na tela de controles, na ordem em que aparece. */
@@ -75,6 +108,8 @@ export const ACTION_NAMES: Record<Action, string> = {
   telemetry: 'Detalhes dos pneus',
   mute: 'Ligar e desligar o som',
   pause: 'Pausar',
+  // No fim da lista: em dados salvos antes dela, uma tecla já escolhida para outra ação continua com a dona
+  photo: 'Modo foto',
 };
 export const ACTIONS = Object.keys(ACTION_NAMES) as Action[];
 /** Teclas por ação na tela de controles. */
@@ -151,8 +186,15 @@ export const PAD_HELP: [string, string][] = [
   ['Menu ou Options', 'Pausar'],
   ['Direcional para cima', 'Ajustes do carro'],
   ['Direcional para baixo', 'Detalhes dos pneus'],
+  ['Direcional para a esquerda', 'Modo foto'],
   ['No menu: direcional ou analógico', 'Andar pelos itens; para os lados, mudar o valor'],
   ['No menu: A ou ✕', 'Escolher'],
   ['No menu: B ou ○', 'Voltar a dirigir'],
   ['No menu: LB e RB, ou L1 e R1', 'Trocar de aba'],
+  ['Na foto: analógicos', 'O esquerdo anda, o direito gira'],
+  ['Na foto: LT e RT, ou L2 e R2', 'Descer e subir'],
+  ['Na foto: LB e RB, ou L1 e R1', 'Afastar e aproximar o zoom'],
+  ['Na foto: A ou ✕', 'Salvar a imagem'],
+  ['Na foto: Y ou △', 'Esconder e mostrar a barra'],
+  ['Na foto: B ou ○', 'Sair'],
 ];

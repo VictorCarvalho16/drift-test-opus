@@ -3,6 +3,7 @@ import { CompareTab } from './compare';
 import { LabTab } from './lab';
 import { ModesTab } from './modes';
 import { AssistTab, Levels, OptionsTab, SafetyNotice } from './options';
+import { PhotoBar } from './photo';
 import { ReplayTab } from './review';
 import { Stage } from './showroom';
 import type { Cursor, MenuActions, MenuState, Tab } from './state';
@@ -81,6 +82,7 @@ const showsCar = (s: MenuState): boolean => s.screen === 'menu' && s.tab === 'aj
 function Menu(props: Props) {
   const { s, a } = props;
   if (s.screen === 'nenhuma') return null;
+  if (s.screen === 'foto') return s.photo && <PhotoBar p={s.photo} touch={s.touch} a={a} />;
   if (s.screen === 'carregando')
     return (
       <div class="sheet center" role="status">
@@ -163,6 +165,8 @@ export function renderMenu(root: HTMLElement, state: MenuState, actions: MenuAct
   const watching = state.screen === 'menu' && state.tab === 'replay' && state.replay !== null;
   document.body.classList.toggle('watching', watching || showsCar(state));
   document.body.classList.toggle('showroom', showsCar(state));
+  document.body.classList.toggle('photo', state.screen === 'foto');
+  document.body.classList.toggle('photo-clean', state.screen === 'foto' && !!state.photo?.hidden);
   document.body.classList.toggle('still', state.options.still);
   render(<Menu s={state} a={actions} cursor={cursor} />, root);
 }

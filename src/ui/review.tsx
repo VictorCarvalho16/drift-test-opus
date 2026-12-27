@@ -26,6 +26,9 @@ export function ReplayTab({ s, a, cursor }: { s: MenuState; a: MenuActions; curs
           O jogo grava os últimos 30 s. Dirija por alguns segundos, pause e volte aqui para rever a manobra e
           ler a explicação.
         </p>
+        <div class="actions">
+          <button onClick={a.openPhoto}>Fotografar o carro parado</button>
+        </div>
       </>
     );
   return (
@@ -39,6 +42,9 @@ export function ReplayTab({ s, a, cursor }: { s: MenuState; a: MenuActions; curs
             <b ref={clock}>0,0</b> de {nf(r.seconds, 1)} s
           </span>
           <button onClick={a.replayCamera}>Câmera: {r.camera}</button>
+          <button onClick={a.openPhoto} title="Modo foto neste instante">
+            Foto
+          </button>
         </div>
         <div class="timeline">
           <input

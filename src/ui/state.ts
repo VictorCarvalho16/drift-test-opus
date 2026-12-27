@@ -16,7 +16,7 @@ import type {
   SetupParams,
   Weather,
 } from '../contracts';
-import type { Action } from '../input';
+import type { Action, PhotoTap } from '../input';
 
 export type Tab = 'modos' | 'ajustes' | 'replay' | 'comparar' | 'ajudas' | 'opcoes';
 export type LabLevel = 'basico' | 'avancado' | 'salvos';
@@ -177,8 +177,24 @@ export interface PadState {
   shakes: boolean;
 }
 
+export interface PhotoState {
+  /** Entrou dirigindo: sair volta a dirigir, e não ao menu. */
+  driving: boolean;
+  /** Só a imagem na tela. */
+  hidden: boolean;
+  /** Gerando a imagem. */
+  busy: boolean;
+  zoom: number;
+  /** A câmera já andou: no celular, a explicação dá lugar à imagem. */
+  moved: boolean;
+  /** Endereço da última foto, para a miniatura. */
+  shot: string | null;
+  note: string;
+  failed: boolean;
+}
+
 export interface MenuState {
-  screen: 'carregando' | 'inicio' | 'menu' | 'nenhuma' | 'erro' | 'medicao';
+  screen: 'carregando' | 'inicio' | 'menu' | 'nenhuma' | 'erro' | 'medicao' | 'foto';
   tab: Tab;
   message: string;
   /** Resultado da última ação de guardar, importar ou copiar. */
@@ -203,6 +219,8 @@ export interface MenuState {
 
   coach: CoachMessage | null;
   replay: ReplayState | null;
+  /** Presente só no modo foto. */
+  photo: PhotoState | null;
   ab: AbState;
 
   preset: AssistPreset | null;
@@ -259,6 +277,10 @@ export interface MenuActions {
   align(a: Align): void;
   explain(): void;
   replayLast(): void;
+
+  openPhoto(): void;
+  photo(a: PhotoTap): void;
+  photoZoom(zoom: number): void;
 
   abStart(): void;
   abReset(): void;

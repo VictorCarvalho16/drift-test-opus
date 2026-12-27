@@ -1,12 +1,16 @@
-import { clamp, type RawControls } from '../contracts';
+import { clamp, stillFly, type FlyControls, type RawControls } from '../contracts';
 import {
   allowedKey,
   DEFAULT_BINDINGS,
+  PAD_PHOTO,
   PAD_TAPS,
+  PHOTO_HOLDS,
+  PHOTO_TAPS,
   TAPS,
   type Action,
   type Bindings,
   type HoldAction,
+  type PhotoTap,
   type TapAction,
 } from './bindings';
 
@@ -57,6 +61,24 @@ export class Input {
     this.moving = 'held';
   }
   private drives = false;
+  /** Modo foto: teclado e controle movem a câmera, lida em `fly`, e não chegam ao carro nem ao menu. */
+  get flying(): boolean {
+    return this.flies;
+  }
+  set flying(on: boolean) {
+    if (on === this.flies) return;
+    this.flies = on;
+    this.release();
+    // O que já estava apertado ao dirigir só vale depois de solto, gatilhos e analógicos inclusive
+    this.stale = [...this.padDown];
+    this.sticksHeld = true;
+    this.moving = 'held';
+    Object.assign(this.fly, stillFly());
+  }
+  private flies = false;
+  private sticksHeld = false;
+  readonly fly: FlyControls = stillFly();
+  onPhoto: (a: PhotoTap) => void = () => {};
   source: 'teclado' | 'gamepad' | 'toque' = 'teclado';
   /** Zona morta do analógico, de 0 a 0,3. */
   deadzone = STEER_DEADZONE;
@@ -124,15 +146,35 @@ export class Input {
     }
     // Digitando o nome de um ajuste
     if (!this.driving && e.target instanceof Element && e.target.closest(TYPING)) return;
+    if (this.flies) {
+      this.photoKey(e, pressed);
+      return;
+    }
     const action = this.codes.get(e.code);
     if (!pressed) this.down.delete(e.code);
     if (!action || e.ctrlKey || e.altKey || e.metaKey) return;
     const tap = (TAPS as readonly string[]).includes(action);
-    if (!this.driving && !(tap && (action === 'pause' || action === 'lab'))) return;
+    if (!this.driving && !(tap && (action === 'pause' || action === 'lab' || action === 'photo'))) return;
     e.preventDefault();
     if (!pressed || e.repeat) return;
     this.source = 'teclado';
     if (tap) this.tap(action as TapAction);
+    else this.down.add(e.code);
+  }
+
+  private photoKey(e: KeyboardEvent, pressed: boolean): void {
+    if (!pressed) this.down.delete(e.code);
+    if (e.ctrlKey || e.altKey || e.metaKey) return;
+    // As setas mudam o controle deslizante do zoom quando ele tem o foco
+    if (e.code.startsWith('Arrow') && e.target instanceof Element && e.target.matches('input')) return;
+    const own = this.codes.get(e.code);
+    const hold = PHOTO_HOLDS[e.code];
+    const tap = PHOTO_TAPS[e.code] ?? (!hold && (own === 'photo' || own === 'pause') ? 'exit' : undefined);
+    if (!hold && !tap) return;
+    e.preventDefault();
+    if (!pressed || e.repeat) return;
+    this.source = 'teclado';
+    if (tap) this.onPhoto(tap);
     else this.down.add(e.code);
   }
 
@@ -150,6 +192,11 @@ export class Input {
 
   /** Uma vez por quadro: o navegador só atualiza o gamepad nesse ritmo. */
   poll(out: RawControls): void {
+    if (this.flies) {
+      this.pollPhoto();
+      // Se o controle encerrou o modo, esta leitura já é do carro
+      if (this.flies) return;
+    }
     out.throttle = this.held('throttle') ? 1 : this.held('halfThrottle') ? HALF : 0;
     out.brake = this.held('brake') ? 1 : 0;
     out.steer = (this.held('left') ? 1 : 0) - (this.held('right') ? 1 : 0);
@@ -161,20 +208,58 @@ export class Input {
     out.shift = this.shift;
   }
 
+  private pollPhoto(): void {
+    const { fly } = this;
+    Object.assign(fly, stillFly());
+    for (const code of this.down) {
+      const [axis, sign] = PHOTO_HOLDS[code]!;
+      fly[axis] += sign;
+    }
+    const pad = this.findPad();
+    if (!pad) return;
+    // Estes pedidos podem encerrar o modo: por último
+    const taps: PhotoTap[] = [];
+    pad.buttons.forEach((b, i) => {
+      if (b.pressed && !this.padDown[i]) {
+        this.source = 'gamepad';
+        if (PAD_PHOTO[i]) taps.push(PAD_PHOTO[i]);
+      }
+      this.padDown[i] = b.pressed;
+      if (!b.pressed) this.stale[i] = false;
+    });
+    const [x, y, u, v] = [0, 1, 2, 3].map((i) => stickCurve(pad.axes[i] ?? 0, this.deadzone));
+    const sticks = Math.abs(x) + Math.abs(y) + Math.abs(u) + Math.abs(v) > 0;
+    if (!sticks) this.sticksHeld = false;
+    else if (!this.sticksHeld) {
+      this.source = 'gamepad';
+      fly.right += x;
+      fly.forward -= y;
+      fly.yaw -= u;
+      fly.pitch -= v;
+    }
+    const value = (i: number): number => (this.stale[i] ? 0 : (pad.buttons[i]?.value ?? 0));
+    fly.up += triggerCurve(value(RT)) - triggerCurve(value(LT));
+    fly.zoom += value(5) - value(4);
+    for (const k of Object.keys(fly) as (keyof FlyControls)[]) fly[k] = clamp(fly[k], -1, 1);
+    for (const t of taps) this.onPhoto(t);
+  }
+
   /** O pedido de marcha vale para um único passo da simulação. */
   consumeShift(out: RawControls): void {
     out.shift = this.shift = 0;
   }
 
-  private gamepad(out: RawControls): void {
+  private findPad(): Gamepad | null {
     let pad: Gamepad | null = null;
     for (const p of listPads()) if (p?.connected && p.mapping === 'standard') pad ??= p;
     this.pad = pad;
-    if (!pad) {
-      this.padName = '';
-      return;
-    }
-    this.padName = pad.id;
+    this.padName = pad?.id ?? '';
+    return pad;
+  }
+
+  private gamepad(out: RawControls): void {
+    const pad = this.findPad();
+    if (!pad) return;
     pad.buttons.forEach((b, i) => {
       const fresh = b.pressed && !this.padDown[i];
       this.padDown[i] = b.pressed;

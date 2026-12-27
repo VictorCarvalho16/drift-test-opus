@@ -12,8 +12,20 @@ test.use({
   isMobile: true,
   hasTouch: true,
 });
-const until = (page: Page, f: string): Promise<unknown> =>
-  page.waitForFunction(`(${f})(globalThis.__jogo.estado())`, null, { timeout: 45_000 });
+type Car = ReturnType<Game['estado']>;
+const car = (page: Page): Promise<Car> =>
+  page.evaluate(() => {
+    const { time, speed, driftAngle } = (globalThis as unknown as { __jogo: Game }).__jogo.estado();
+    return { time, speed, driftAngle };
+  });
+/** Com o relógio da página parado, avança quadro a quadro até a condição: o dedo solta na hora certa em qualquer PC. */
+async function until(page: Page, done: (c: Car) => boolean, seconds = 10): Promise<void> {
+  for (let t = 0; t < seconds; t += 0.05) {
+    if (done(await car(page))) return;
+    await page.clock.fastForward(50);
+  }
+  expect(done(await car(page)), `em ${seconds} s de jogo: ${done.toString()}`).toBe(true);
+}
 
 /** Dedos na tela agora, pelo nome do botão. */
 async function press(page: Page, cdp: CDPSession, ...names: string[]): Promise<void> {
@@ -56,6 +68,7 @@ for (const [name, size] of [
         }),
       ),
     );
+    await page.clock.install();
     await page.goto('/?w=320&h=180');
     await page.getByRole('button', { name: 'Entendi, vamos dirigir' }).tap({ timeout: 60_000 });
 
@@ -66,7 +79,7 @@ for (const [name, size] of [
         return [r.left, r.top, r.right, r.bottom];
       }),
     );
-    expect(boxes).toHaveLength(8);
+    expect(boxes).toHaveLength(9);
     boxes.forEach(([l, t, r, b], i) => {
       expect(l).toBeGreaterThanOrEqual(0);
       expect(t).toBeGreaterThanOrEqual(0);
@@ -78,26 +91,28 @@ for (const [name, size] of [
     });
 
     const cdp = await page.context().newCDPSession(page);
+    await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
     await press(page, cdp, 'Acelerar');
-    await until(page, '(s) => s.speed > 14');
+    await until(page, (c) => c.speed > 14);
     await press(page, cdp);
     await press(page, cdp, 'Virar à esquerda', 'Freio de mão');
-    const begin = await page.evaluate(() => (globalThis as unknown as { __jogo: Game }).__jogo.estado().time);
-    await until(page, `(s) => s.time > ${begin + 0.4}`);
+    const begin = (await car(page)).time;
+    // Freio de mão curto: a partir de 0,6 s, com o volante todo virado, o carro perde velocidade e o drift morre
+    await until(page, (c) => c.time > begin + 0.3);
     // O polegar direito vai do freio de mão para o acelerador
     await press(page, cdp, 'Virar à esquerda', 'Acelerar');
-    await until(page, '(s) => s.driftAngle > 0.35');
+    await until(page, (c) => c.driftAngle > 0.35);
+    await page.clock.runFor(100);
     await expect(page.locator('[data-id=verdict]')).toHaveText('Ângulo bom');
     // O painel só calcula a média das ajudas depois de 1 s de drift
-    const drifting = await page.evaluate(
-      () => (globalThis as unknown as { __jogo: Game }).__jogo.estado().time,
-    );
-    await until(page, `(s) => s.time > ${drifting + 1.5}`);
+    const drifting = (await car(page)).time;
+    await until(page, (c) => c.time > drifting + 1.5);
     await press(page, cdp);
+    await page.clock.resume();
     await expect(page.locator('#touch .on')).toHaveCount(0);
 
     await page.getByRole('button', { name: 'Largada' }).tap();
-    await until(page, '(s) => s.speed < 1');
+    await expect.poll(async () => (await car(page)).speed, { timeout: 20_000 }).toBeLessThan(1);
     await page.getByRole('button', { name: 'Ajustes' }).tap();
     await expect(page.locator('#touch')).toBeHidden();
     await expect(page.getByRole('tab', { name: 'Ajustes' })).toBeVisible();
@@ -137,7 +152,9 @@ test('celular de qualquer tamanho: os botões não cobrem uns aos outros nem o p
     [568, 320],
     [667, 330],
     [750, 342],
+    [812, 375],
     [844, 390],
+    [870, 400],
   ] as const) {
     await page.setViewportSize({ width, height });
     const boxes = await page
