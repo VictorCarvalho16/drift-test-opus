@@ -22,7 +22,8 @@ describe('sustentam o drift no piso para o qual foram feitos', () => {
       for (const assist of [ASSIST_PRESETS.iniciante, ASSIST_PRESETS.intermediario]) {
         const r = keyboardPilot({ setup: params, weather, assist });
         expect(r.spun).toBe(false);
-        expect(r.holdSeconds).toBeGreaterThan(10);
+        // São 12 s de drift menos os 2 primeiros; a troca de fase cai em até um décimo antes ou depois
+        expect(r.holdSeconds).toBeGreaterThan(9.9);
         expect(r.inBand).toBeGreaterThan(0.95);
       }
       // E sem assistência nenhuma, com o piloto de círculo

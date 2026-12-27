@@ -10,13 +10,29 @@ import { wrap } from '../drift';
 
 /** Tempo entre decisões (s): ritmo de quem aperta teclas. */
 const BEAT = 0.1;
-/** Cantos livres do pátio, para onde a demonstração vai entre uma entrada e outra (m). */
+/** Pontos livres do pátio, para onde a demonstração vai entre uma entrada e outra (m). */
 const FAR = [
-  [70, 55],
-  [-80, 60],
-  [-80, -60],
-  [70, -60],
+  [85, 60],
+  [25, 65],
+  [-25, 65],
+  [-90, 60],
+  [-95, 0],
+  [-90, -60],
+  [-25, -65],
+  [25, -65],
+  [85, -60],
+  [95, 0],
 ] as const;
+
+/** Folga até um cone (m). */
+const PASS = 3.5;
+/** O drift abre ou fecha um pouco a cada vez: a entrada tem de caber nestes tamanhos da trajetória medida. */
+const SIZES = [0.85, 1, 1.15] as const;
+/** Até onde a trajetória pode ir antes dos muros do pátio (m). */
+const WALL = [113, 83] as const;
+
+/** Por onde o carro passa depois de uma entrada: metros à frente e para o lado do drift. */
+export type Path = readonly (readonly [number, number])[];
 
 export interface Orbit {
   radius: number;
@@ -37,6 +53,8 @@ export interface Orbit {
  */
 export abstract class Pilot implements DemoDriver {
   protected readonly keys: RawControls = neutralControls();
+  /** Cones da área, para a demonstração não escolher uma entrada que passe por cima deles. */
+  cones: readonly { x: number; z: number }[] = [];
   /** Ângulo de drift com sinal (graus) e a variação dele (graus/s). */
   protected angle = 0;
   protected rate = 0;
@@ -135,8 +153,9 @@ export abstract class Pilot implements DemoDriver {
   /**
    * Prepara a próxima entrada: endireita, vai para o lado mais livre do pátio e segura a velocidade.
    * Devolve o lado (+1 esquerda, -1 direita) em que há espaço para derrapar; 0 enquanto não dá.
+   * `path` é por onde o carro vai passar depois da entrada.
    */
-  protected prepare(car: CarSnapshot, speed: number): number {
+  protected prepare(car: CarSnapshot, speed: number, path: Path): number {
     if (Math.abs(this.angle) > 12) {
       if (Math.abs(this.angle) > 60) this.keys.brake = 1;
       return 0;
@@ -147,24 +166,31 @@ export abstract class Pilot implements DemoDriver {
     const dz = Math.cos(course);
     if (this.inPhase < 0.5) this.goal = -1;
     if (this.goal < 0) {
-      let best = -Infinity;
+      let best = Infinity;
       for (let i = 0; i < FAR.length; i++) {
         const gx = FAR[i][0] - x;
         const gz = FAR[i][1] - z;
         const far = Math.hypot(gx, gz);
-        const score = Math.min(far, 90) * (1.5 + (gx * dx + gz * dz) / (far || 1));
-        if (score > best) {
-          best = score;
+        if (far < 40) continue;
+        // Quanto anda até um ponto em que a entrada cabe, mais o que gasta para virar até lá
+        const turn = 1 - (gx * dx + gz * dz) / far;
+        let at = 10 + 25 * turn;
+        while (at < far - 25 && !this.room(x, z, gx / far, gz / far, at, path)) at += 5;
+        const cost = (at < far - 25 ? at : at + 200) + 90 * turn;
+        if (cost < best) {
+          best = cost;
           this.goal = i;
         }
       }
     }
     const [gx, gz] = FAR[this.goal];
     if (Math.hypot(gx - x, gz - z) < 25) this.goal = -1;
-    const off = Math.abs(this.aim(car, Math.atan2(gx - x, gz - z)));
+    const off = Math.abs(this.aim(car, this.around(x, z, Math.atan2(gx - x, gz - z))));
     // Muro perto: reduz para conseguir virar
     const close = Math.abs(x + dx * 22) > 114 || Math.abs(z + dz * 22) > 84;
     this.pace(car, close ? 6 : off > 25 ? Math.min(speed, 10) : speed);
+    // Virar acelerando já soltaria a traseira: seria uma entrada fora de hora
+    if (off > 12 && this.keys.steer !== 0 && car.speed > 6) this.keys.throttle = 0;
     // Encostado no muro: dá ré virando para o outro lado
     this.stuck =
       car.speed < 0.7 && this.clock > 3 ? this.stuck + BEAT : car.forwardSpeed < -0.5 ? this.stuck : 0;
@@ -175,11 +201,46 @@ export abstract class Pilot implements DemoDriver {
       this.keys.steer *= -1;
     }
     if (off > 8 || Math.abs(car.speed - speed) > 0.8 || this.inPhase < 1) return 0;
-    const side = dx * -z + dz * x > 0 ? -1 : 1;
-    const px = x + dx * 40;
-    const pz = z + dz * 40;
-    const fits = (a: number, b: number): boolean => Math.abs(a) < 108 && Math.abs(b) < 78;
-    return fits(px, pz) && fits(px + dz * side * 45, pz - dx * side * 45) ? side : 0;
+    // Ainda corrigindo o rumo: a entrada sairia diferente a cada vez
+    if (Math.abs(car.yawRate) > 0.08) return 0;
+    return this.room(x, z, dx, dz, 0, path);
+  }
+  /** Lado em que a trajetória cabe, começando `ahead` metros à frente; 0 se em nenhum. Prefere o do meio do pátio. */
+  private room(x: number, z: number, dx: number, dz: number, ahead: number, path: Path): number {
+    const px = x + dx * ahead;
+    const pz = z + dz * ahead;
+    const side = dx * -pz + dz * px > 0 ? -1 : 1;
+    const fits = (way: number): boolean => SIZES.every((k) => this.free(px, pz, dx * k, dz * k, way, path));
+    return fits(side) ? side : fits(-side) ? -side : 0;
+  }
+  /** Desvia o rumo do primeiro cone que está no caminho reto até o destino. */
+  private around(x: number, z: number, heading: number): number {
+    const [s, c] = [Math.sin(heading), Math.cos(heading)];
+    let near = 30;
+    let turn = 0;
+    for (const k of this.cones) {
+      const ahead = (k.x - x) * s + (k.z - z) * c;
+      const left = (k.x - x) * c - (k.z - z) * s;
+      if (ahead < 2 || ahead > near || Math.abs(left) > PASS) continue;
+      near = ahead;
+      turn = Math.atan2(left - Math.sign(left || 1) * (PASS + 0.5), ahead);
+    }
+    return heading + turn;
+  }
+  /** A trajetória não passa perto de cone nem de muro. (dx, dz) é a frente do carro vezes o tamanho dela. */
+  private free(x: number, z: number, dx: number, dz: number, side: number, path: Path): boolean {
+    const wx = (p: readonly [number, number]): number => x + dx * p[0] + dz * p[1] * side;
+    const wz = (p: readonly [number, number]): number => z + dz * p[0] - dx * p[1] * side;
+    for (let i = 1; i < path.length; i++) {
+      const [ax, az] = [wx(path[i - 1]), wz(path[i - 1])];
+      const [bx, bz] = [wx(path[i]) - ax, wz(path[i]) - az];
+      if (Math.abs(ax + bx) > WALL[0] - PASS || Math.abs(az + bz) > WALL[1] - PASS) return false;
+      for (const k of this.cones) {
+        const t = clamp(((k.x - ax) * bx + (k.z - az) * bz) / (bx * bx + bz * bz), 0, 1);
+        if (Math.hypot(ax + bx * t - k.x, az + bz * t - k.z) < PASS) return false;
+      }
+    }
+    return true;
   }
   protected aimAt(car: CarSnapshot, x: number, z: number): number {
     return this.aim(car, Math.atan2(x - car.position.x, z - car.position.z));

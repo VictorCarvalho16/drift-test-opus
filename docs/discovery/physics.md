@@ -338,13 +338,13 @@ Pneus: μp, K/Fz, sp e q são as entradas, no formato longitudinal / lateral. B,
 | Cáster para drift | Cerca de 7°, máximo de 9°, contra 5 a 12° | 7°, com faixa de 4 a 10° |
 
 ## 13. Incertezas e pendências
-- [ ] Abrir as fontes [28] a [34] em um ambiente com acesso e comparar com a tabela 9.2.
+- [x] Comparar com um drift real medido: feito em 2026-12-27 com o MARTY de Stanford (`PHYSICS_SPEC.md`, 7.1). As outras fontes de [28] a [34] não foram abertas.
 - [ ] Confirmar em Pacejka as equações de B, C, E derivados e o sinal de PDY3.
-- [ ] Obter dados reais de semi-slick e de pneu com α acima de 20°. Hoje a faixa de drift é extrapolação plausível.
+- [ ] Obter dados reais de semi-slick. Para α acima de 20°, o atrito que sobra bate com o do Toyota Supra em drift (`PHYSICS_SPEC.md`, 3.1).
 - [ ] Medir o custo da física completa no Chrome do computador do dono.
 - [ ] Ajustar em playtest o ganho do autoesterço, a taxa de direção no teclado e o piso q.
 - [ ] Verificar o contato dos raycasts em zebras e emendas. Se houver tranco, usar mais raios ou `castShape`.
-- [ ] Refazer a tabela 9.2 com LSD em vez de eixo soldado e com o camber incluído.
+- [x] Refazer a tabela 9.2 com LSD e camber: raios de 15 e 20 m medidos no simulador (`PHYSICS_SPEC.md`, 7).
 
 ## 14. Fontes
 Acesso em 2026-12-25. "Sem data" indica que a página ou o arquivo não informava data.

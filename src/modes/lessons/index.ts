@@ -7,6 +7,7 @@ import { handbrakeLesson } from './handbrake';
 import { labLesson } from './lab';
 import type { Lesson } from './lesson';
 import { linkedLesson } from './linked';
+import { Pilot } from './pilot';
 import { startsLesson } from './starts';
 import { turboLesson } from './turbo';
 import { weightLesson } from './weight';
@@ -27,6 +28,12 @@ export interface LessonOptions {
 }
 
 export function createLesson(number: number, o: LessonOptions): Lesson {
+  const lesson = build(number, o);
+  if (lesson.demo instanceof Pilot) lesson.demo.cones = o.track.cones;
+  return lesson;
+}
+
+function build(number: number, o: LessonOptions): Lesson {
   switch (number) {
     case 1:
       return weightLesson(o.seed);

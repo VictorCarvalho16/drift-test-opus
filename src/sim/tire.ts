@@ -1,4 +1,4 @@
-import type { Weather } from '../contracts';
+import { clamp, type Weather } from '../contracts';
 
 /**
  * Pneu: Magic Formula normalizada (pico 1 em ρ = 1), derivada de quatro grandezas legíveis.
@@ -44,28 +44,41 @@ const WET: Record<1 | 2 | 3, TireSpec> = {
   3: { long: makeCurve(0.52, 0.11, 24, 0.68), lat: makeCurve(0.48, 0.135, 20, 0.76) },
 };
 
-/** Simplificação: parábola com máximo em 28 psi a frio, sem depender da carga. */
-export const PRESSURE_OPTIMUM = 28;
-const PRESSURE_GRIP = 0.00025;
-const PRESSURE_STIFFNESS = 0.003;
+/**
+ * Pressão a frio e atrito: quase plano. Na máquina, de 33 a 41 psi o pico lateral varia menos de 1% a 4 kN
+ * (docs/PHYSICS_SPEC.md, 3.1). O ponto ótimo e a queda fora dessa faixa são hipóteses.
+ */
+export const PRESSURE_OPTIMUM = 32;
+const PRESSURE_GRIP = 0.0001;
 export const pressureGrip = (psi: number): number => 1 - PRESSURE_GRIP * (psi - PRESSURE_OPTIMUM) ** 2;
-/** Pneu mais cheio dobra menos: o pico chega com menos deslizamento. */
-export const pressureStiffness = (psi: number): number => 1 + PRESSURE_STIFFNESS * (psi - PRESSURE_OPTIMUM);
 
-/** Pneu pronto para uma roda: composto, piso e pressão. */
+/** Pneu pronto para uma roda: composto, piso e o efeito da pressão no atrito. */
 export function buildTire(compound: 1 | 2 | 3, weather: Weather, psi: number): TireSpec {
   const t = (weather === 'molhado' ? WET : COMPOUNDS)[compound];
   const grip = pressureGrip(psi);
-  const stiff = pressureStiffness(psi);
-  const adjust = (a: AxisCurve): AxisCurve => ({ ...a, mu: a.mu * grip, peakSlip: a.peakSlip / stiff });
+  const adjust = (a: AxisCurve): AxisCurve => ({ ...a, mu: a.mu * grip });
   return { long: adjust(t.long), lat: adjust(t.lat) };
 }
 
 const NOMINAL_LOAD = 3900;
-const LOAD_SENSITIVITY = 0.17;
-/** Quanto o atrito cai (ou sobe) conforme a carga se afasta da nominal. */
-export const loadFactor = (load: number): number =>
-  Math.max(0.6, 1 - LOAD_SENSITIVITY * (load / NOMINAL_LOAD - 1));
+const loadSensitivity =
+  (k: number) =>
+  (load: number): number =>
+    Math.max(0.6, 1 - k * (load / NOMINAL_LOAD - 1));
+/** Quanto o atrito cai (ou sobe) conforme a carga se afasta da nominal, de lado e de frente. */
+export const loadFactor = loadSensitivity(0.16);
+export const loadFactorLong = loadSensitivity(0.14);
+
+/**
+ * Multiplica o deslizamento lateral do pico conforme a carga e a pressão, medido em máquina (PHYSICS_SPEC, 3.1).
+ * Com mais carga o pico chega mais tarde. Com mais pressão também, em carro leve: a área de contato encolhe;
+ * só perto de 10 kN a carcaça mais firme inverte o efeito. Abaixo de 28 psi não há medida, e o valor para ali.
+ */
+export function lateralPeakScale(load: number, psi: number): number {
+  const x = clamp(load, 0, 10000) / 2000 - 2;
+  const perPsi = -0.019 + 0.0036 * (clamp(load, 2000, 10000) / 1000 - 4);
+  return (1 + 0.0425 * x + 0.0275 * x * x) / (1 + perPsi * (clamp(psi, 28, 45) - PRESSURE_OPTIMUM));
+}
 
 /** Simplificação: parábola com máximo quando a roda se inclina 2,5° para o lado da força. */
 export const CAMBER_OPTIMUM = (2.5 * Math.PI) / 180;
@@ -88,6 +101,7 @@ export interface TireForce {
 /**
  * Força no plano de contato. `sx` e `sy` são os deslizamentos (positivos geram força positiva).
  * Até o pico a direção segue a elipse; escorregando, a força se opõe ao movimento real da borracha.
+ * `latPeak` é o deslizamento lateral do pico nesta carga e pressão.
  */
 export function tireForce(
   t: TireSpec,
@@ -96,9 +110,10 @@ export function tireForce(
   limitX: number,
   limitY: number,
   out: TireForce,
+  latPeak = t.lat.peakSlip,
 ): void {
   const kx = sx / t.long.peakSlip;
-  const ky = sy / t.lat.peakSlip;
+  const ky = sy / latPeak;
   const rho = Math.hypot(kx, ky);
   if (rho < 1e-9) {
     out.fx = out.fy = out.rho = out.use = 0;

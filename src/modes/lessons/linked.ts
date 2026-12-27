@@ -211,45 +211,56 @@ export class LinkedCheck implements LessonCheck {
 
 /**
  * Como a demonstração faz as quatro curvas ligadas da Volta do Farol Velho: um balanço para a esquerda, freio de
- * mão para a primeira e troca de lado antes de cada uma das outras. Valores achados por busca na simulação.
+ * mão para a primeira e troca de lado antes de cada uma das outras. Valores achados por busca na simulação, com a
+ * aderência variando de −2% a +2%: a demonstração não pode depender de um valor exato do pneu.
  */
 const FAROL_ID = 'volta-do-farol-velho';
 const FAROL_TURNS: readonly Turn[] = [
+  { side: 1, at: 89.02, hand: 0, angle: 39.2, gain: 4.9, speed: 10.72, drag: 7.21, inner: 2.91, look: 0.79 },
+  {
+    side: -1,
+    at: 97.8,
+    hand: 0.43,
+    angle: 33.61,
+    gain: 2.62,
+    speed: 21.74,
+    drag: 5.42,
+    inner: 4.53,
+    look: 0.83,
+  },
   {
     side: 1,
-    at: 89.84,
-    hand: 0.04,
-    angle: 37.47,
-    gain: 6.33,
-    speed: 11.99,
-    drag: 5.83,
-    inner: 3.55,
-    look: 0.64,
+    at: 137.44,
+    hand: 0.14,
+    angle: 37.94,
+    gain: 3.27,
+    speed: 16.68,
+    drag: 3.51,
+    inner: 6.12,
+    look: 1.22,
   },
   {
     side: -1,
-    at: 99.95,
-    hand: 0.51,
-    angle: 38.99,
-    gain: 3.8,
-    speed: 18.19,
-    drag: 5.99,
-    inner: 3.56,
-    look: 0.93,
+    at: 236.77,
+    hand: 0.29,
+    angle: 41.67,
+    gain: 2.55,
+    speed: 17.83,
+    drag: 6.24,
+    inner: 3.28,
+    look: 0.75,
   },
-  { side: 1, at: 136.86, hand: 0.14, angle: 40, gain: 0.79, speed: 16.72, drag: 1.9, inner: 3.71, look: 1.4 },
   {
-    side: -1,
-    at: 239.44,
-    hand: 0.15,
-    angle: 40.13,
-    gain: 5.67,
-    speed: 15.57,
-    drag: 6.2,
-    inner: 3.34,
-    look: 0.6,
+    side: 1,
+    at: 298.26,
+    hand: 0.29,
+    angle: 39.65,
+    gain: 0,
+    speed: 14.22,
+    drag: 7.71,
+    inner: -0.76,
+    look: 1.53,
   },
-  { side: 1, at: 294.47, hand: 0, angle: 41.73, gain: 0, speed: 14.82, drag: 3.55, inner: -0.41, look: 1.48 },
 ];
 
 /** Precisa de uma pista com eixo e curvas. */

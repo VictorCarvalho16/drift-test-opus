@@ -129,7 +129,7 @@ Todos os testes usam um **piloto virtual com ganhos fixos** e mudam um parâmetr
 | 8 (mais convergente) | Pico de giro após alívio (T7) | Cai | Acima de cerca de +0,3° [H], o carro endireita e o drift acaba ao aliviar |
 | 9 | β máximo recuperável (T4 com perturbação) | Sobe | Em regime, sem efeito enquanto o contraesterço pedido ficar abaixo do batente |
 | 10 | Diferença de ângulo entre rodas (T10); velocidade perdida (T4) | Ambas sobem | O sinal do efeito em velocidade depende do esterço: em carro real o Ackermann muda ao longo do curso (S27) |
-| 11-12 | Aderência de pico do eixo (T1, T3) | Sobe até o ideal, depois cai | Inverte na pressão ideal (28 psi [H]). Testar os dois lados |
+| 11-12 | Aderência de pico do eixo (T1, T3) | Sobe até o ideal, depois cai | Inverte na pressão ideal (28 psi [H]). Testar os dois lados. **Corrigido em 2026-12-27:** a aderência quase não muda; ver `PHYSICS_SPEC.md`, 3.1 |
 | 13 tras. | Potência na roda para β 30° (T4) | Sobe | Se a frente não acompanhar, o carro abre a linha em vez de derrapar |
 | 14-15 | Tempo de subida da rolagem (T2) | Cai | Em piso irregular a aderência média cai. Endurecer só um eixo muda o equilíbrio como uma barra |
 | 16-17 | Tempo até 90% da transferência lateral (T2) | Sobe | **Transferência final não pode mudar mais que 2%**. Se mudar, é defeito do simulador |
@@ -207,7 +207,7 @@ Todos os testes usam um **piloto virtual com ganhos fixos** e mudam um parâmetr
 | Tema | Divergência | Escolha |
 |---|---|---|
 | Pressão traseira | 20-30 psi para tração ou 35-45 para soltar (S17); LFS manda encher atrás (S35) | Não é contradição, são objetivos diferentes. Fácil usa 36 com pouca potência; Alta velocidade usa 28 |
-| Pressão mais alta sempre tira aderência? | Fontes não falam de ponto ótimo de forma confiável | Curva com pico em 28 psi a frio [H], para que baixar de 36 a 28 aumente a aderência |
+| Pressão mais alta sempre tira aderência? | Fontes não falam de ponto ótimo de forma confiável | Curva com pico em 28 psi a frio [H], para que baixar de 36 a 28 aumente a aderência. **Substituído em 2026-12-27** por medida de máquina (`PHYSICS_SPEC.md`, 3.1) |
 | Barras | MotoIQ: frente 20-50% mais rígida (S22). LFS e guias amadores: frente mole, traseira dura (S35) | MotoIQ, por ser guia técnico de carro real. O contrário aparece como exercício |
 | Amortecedor traseiro | MotoIQ: mais rígido solta a traseira; mais mole traciona, mas pode ficar arisco (S18) | Respeitar: vale na transição, não em regime |
 | Cambagem traseira | Zero (S9) ou até -2° (S11) | -0,75°. Outro guia sugere +0,5°; vale como limite da faixa |
@@ -221,7 +221,7 @@ Cada controle vai de 1 a 5; o 3 é o Equilibrado. A tela mostra quais parâmetro
 | Controle | Mexe em | Posição 1 → 5 | Por que entrou |
 |---|---|---|---|
 | **Potência** | Motor | 180 / 220 / 270 / 350 / 450 cv | Causa mais visível de patinar. Liga com zerinho e power over |
-| **Aderência traseira** | Composto e pressão tras. | 1 e 38 psi / 1 e 34 / 2 e 32 / 2 e 28 / 3 e 28 | Mostra a troca central: grip atrás pede potência |
+| **Aderência traseira** | Composto e pressão tras. | 1 e 36 psi / 2 e 44 / 2 e 32 / 2 e 30 / 3 e 30 | Mostra a troca central: grip atrás pede potência |
 | **Ângulo de esterço** | Esterço e Ackermann | 40°, 70% / 45°, 55% / 50°, 40% / 55°, 30% / 62°, 20% | Resolve a frustração número 1: rodar por falta de contraesterço |
 | **Equilíbrio** | Barras | diant./tras. 380/110, 320/150, 260/190, 220/230, 180/270 | MotoIQ aponta a rigidez de rolagem traseira como o ajuste de maior efeito em drift (S24) |
 | **Firmeza** | Molas diant./tras., ζ fixo | 50/38, 62/46, 75/55, 88/65, 105/78 | Torna visível a transferência de peso, tema da lição 1 e das curvas ligadas |

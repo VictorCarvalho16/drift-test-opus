@@ -71,7 +71,7 @@ Publicar não faz parte da fase: exige autorização do dono.
 
 **Pendências anotadas, sem data.** O dono decide se entram nesta fase:
 - Texturas reais no cenário (TODO-E11).
-- Calibrar atrito, molhado, pressão e LSD com fontes técnicas (TODO-E3 e TODO-E4).
+- ~~Calibrar atrito, molhado, pressão e LSD com fontes técnicas (TODO-E3 e TODO-E4).~~ Feito e aprovado pelo dono em 2026-12-27.
 
 **Pontos que dependem da opinião do dono:** dificuldade das lições 5 e 7, sons, força da vibração, clareza dos textos e leitura da pista à noite. Detalhes em [GATE3.md](GATE3.md), "Problemas conhecidos".
 
@@ -98,8 +98,9 @@ Ideias fora da versão 1 ficam em [BACKLOG.md](BACKLOG.md).
 - [x] TODO-E14: motor trocado por gravação CC0 de um 6 em linha turbo (`ASSETS_LICENSES.md`, som-01).
 - [ ] TODO-E1: licenças. ambientCG e Kenney já conferidos na origem; Poly Haven com autor, data e tamanho conferidos. Faltam a página de licença do Poly Haven, os sons (Freesound, OpenGameArt) e tudo do Sketchfab. Ver `discovery/assets.md`, seção 12.
 - [x] TODO-E2: entardecer seco feito no pátio. Falta a avaliação do dono.
-- [ ] TODO-E3: abrir as fontes técnicas de setup e de equilíbrio de drift. A rede bloqueou a maioria.
-- [ ] TODO-E4: calibrar valores marcados [H] em `PHYSICS_SPEC.md`, principalmente atrito por composto, molhado, pressão e LSD.
+- [x] TODO-E3: fontes técnicas de pneu, diferencial e equilíbrio de drift abertas em 2026-12-27. Parte continua fechada (Lenzo, Gadola). Lista em `PHYSICS_SPEC.md`, 3.1, 5.1 e 7.1.
+- [x] TODO-E4: pressão, efeito da carga, LSD, diferencial aberto e pneu de rua calibrados com fonte (2026-12-27).
+- [ ] TODO-E15: sem fonte ainda: semi-slick, compostos 2 e 3 no molhado, camber e pressão abaixo de 33 psi.
 - [x] TODO-E5: direções e inversões conferidas no simulador real, todo parâmetro com teste (`tests/causal.test.ts`, `tests/causal-setup.test.ts`).
 - [x] TODO-E6: carro ajustado à física: bitola de 1,62 m e entre-eixos de 2,66 m.
 - [ ] TODO-E7: nomes no INPI, só se for publicar.

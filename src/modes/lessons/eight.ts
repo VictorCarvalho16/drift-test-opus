@@ -130,14 +130,14 @@ export class EightCheck implements LessonCheck {
   }
 }
 
-/** Valores achados por varredura na simulação: o carro contorna cada cone a 14 a 21 m, sem perder o drift. */
-const ORBIT: Orbit = { radius: 16, look: 0.6, angle: 34, least: 18, gain: 1.7, speed: 13, ease: 0.1 };
+/** Valores achados por varredura na simulação: o carro contorna cada cone a 11 a 21 m, sem perder o drift. */
+const ORBIT: Orbit = { radius: 14.3, look: 1.23, angle: 39.3, least: 23.6, gain: 0.6, speed: 13, ease: 0.07 };
 /** Só troca depois de contornar este tanto do cone (rad): o outro cone já aparece à frente antes disso. */
-const LAP = 2.6;
+const LAP = 2.63;
 /** Troca quando a reta do rumo atual passa a esta distância do outro cone (m). */
-const TURN_IN = 15;
+const TURN_IN = 13;
 /** Ângulo do lado novo em que volta a seguir o contorno do cone (graus). */
-const CAUGHT = 22;
+const CAUGHT = 21;
 class EightDemo extends Pilot {
   private cone = 0;
   /** Quanto já contornou o cone atual (rad). */

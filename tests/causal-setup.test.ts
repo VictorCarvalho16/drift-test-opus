@@ -155,21 +155,28 @@ const rows: Row[] = [
     id: 'pressureFront',
     metric: 'T1 aceleração lateral máxima (g)',
     run: (t) => circle(t).maxG,
-    levels: [18, 23, 28, 36, 45],
+    levels: [18, 25, 32, 38, 45],
     shape: { pico: 2 },
+  },
+  {
+    id: 'pressureFront',
+    metric: 'T1 subesterço a 0,8 g (°)',
+    run: (t) => circle(t).understeer,
+    levels: [28, 32, 38, 45],
+    shape: 'sobe',
   },
   {
     id: 'pressureRear',
     metric: 'T5 até 60 km/h (s)',
     run: launch,
-    levels: [18, 23, 28, 36, 45],
+    levels: [18, 25, 32, 38, 45],
     shape: { vale: 2 },
   },
   {
     id: 'pressureRear',
     metric: 'T3 acelerador que solta a traseira',
     run: throttleToSlide,
-    levels: [28, 32, 36, 45],
+    levels: [32, 36, 40, 45],
     shape: 'cai',
   },
   {
@@ -385,9 +392,10 @@ describe('limites previstos na tabela', () => {
     const b = stepSteer({ p: { [id]: hi } }).finalTransfer;
     expect(Math.abs(a / b - 1)).toBeLessThan(0.02);
   });
-  test('esterço além de 50° não aumenta o ângulo recuperado com 270 cv', () => {
+  test('esterço além de 55° não aumenta o ângulo recuperado com 270 cv', () => {
     const [a, b] = [55, 65].map((steerLockDeg) => recoverable({ p: { steerLockDeg } }));
-    expect(b).toBe(a);
+    // A medida tem resolução de 0,5°; de 35° a 50° de esterço, a diferença passa de 10°
+    expect(Math.abs(b - a)).toBeLessThan(1);
   });
   test('peso não muda a velocidade do drift em equilíbrio como muda a potência', () => {
     const [a, b] = [1000, 1600].map((massKg) => driftCircle({ p: { massKg } }));

@@ -2,13 +2,13 @@ import { type CarSnapshot, type LessonDef, type TelemetryFrame } from '../../con
 import { FRAME, type DriftMeter } from '../drift';
 import { nf } from '../text';
 import { Tries, type Lesson, type LessonCheck } from './lesson';
-import { Pilot } from './pilot';
+import { Pilot, type Path } from './pilot';
 
 /** Parte 1: do turbo vazio ao cheio, em linha reta, com o acelerador no fundo. */
 const EMPTY = 0.1;
 const FULL = 0.85;
 const PEDAL = 0.7;
-const HALF = 0.5;
+const HALF = 0.6;
 const FILLS = 2;
 /** Parte 2: pressão ao passar de `ANGLE`, e a menor pressão aceita nos `HOLD` segundos seguintes. */
 const ANGLE = 20;
@@ -72,6 +72,11 @@ export class TurboCheck implements LessonCheck {
   /** Já encheu as vezes pedidas: a vez agora é do drift. */
   get sliding(): boolean {
     return this.fills >= FILLS;
+  }
+
+  /** O próximo enchimento já emenda com o drift. */
+  get last(): boolean {
+    return this.fills >= FILLS - 1;
   }
 
   step({ car }: TelemetryFrame, drift: DriftMeter): void {
@@ -167,10 +172,28 @@ export class TurboCheck implements LessonCheck {
   }
 }
 
+/** Trajetórias medidas na simulação: encher em linha reta e, na última vez, emendar com o drift. */
+const FILL: Path = [
+  [0, 0],
+  [60, 0],
+];
+const SLIDE: Path = [
+  [0, 0],
+  [30, 0],
+  [42, 3],
+  [55, 11],
+  [66, 25],
+  [73, 42],
+  [75, 60],
+  [72, 75],
+];
+
 /** Esvazia e enche em linha reta; depois, acelera reto até o turbo encher e só então vira. */
 export class TurboDemo extends Pilot {
   private side = 0;
-  constructor(private readonly check: { done: boolean; sliding: boolean }) {
+  /** O turbo já esvaziou: hora de pisar. */
+  private empty = false;
+  constructor(private readonly check: { done: boolean; sliding: boolean; last: boolean }) {
     super();
   }
   protected decide(car: CarSnapshot): boolean {
@@ -178,13 +201,19 @@ export class TurboDemo extends Pilot {
     const k = this.keys;
     const t = this.inPhase;
     if (this.phase === 0) {
-      this.side = this.prepare(car, 13);
-      if (this.side !== 0) this.go(1);
+      this.side = this.prepare(car, 11, this.check.last ? SLIDE : FILL);
+      // Só toques curtos: encher pela metade no caminho pareceria uma tentativa
+      if (car.boost > 0.35) k.throttle = 0;
+      if (this.side !== 0) {
+        this.empty = false;
+        this.go(1);
+      }
     } else if (this.phase === 1) {
       // Reto: solta até esvaziar e pisa até encher
+      if (t > 0.3 && car.boost < 0.05) this.empty = true;
       if (this.check.sliding) this.go(2);
-      else if (t > 1) k.throttle = 1;
-      if (t > 1.5 && car.boost > 0.9) this.go(this.check.sliding ? 2 : 0);
+      else if (this.empty) k.throttle = 1;
+      if (this.empty && car.boost > 0.9) this.go(this.check.sliding ? 2 : 0);
       else if (t > 6) this.go(0);
     } else if (this.phase === 2) {
       k.throttle = 1;
@@ -200,7 +229,7 @@ export class TurboDemo extends Pilot {
 }
 
 export function turboLesson(): Lesson {
-  // Três drifts em seguida deixariam a demonstração longa
-  const demoCheck = new TurboCheck(2);
+  // Um drift certo mostra o que fazer; três deixariam a demonstração longa
+  const demoCheck = new TurboCheck(1);
   return { def, check: new TurboCheck(), demoCheck, demo: new TurboDemo(demoCheck) };
 }

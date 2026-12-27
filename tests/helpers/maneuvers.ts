@@ -440,10 +440,14 @@ function comesBack(t: Try, deg: number): boolean {
   sim.dispose();
   return ok;
 }
-/** Maior ângulo (graus, resolução de 0,5°) de que o piloto ainda volta. */
+/**
+ * Maior ângulo (graus, resolução de 0,5°) até o qual o piloto sempre volta. Sobe de 3 em 3 graus: acima do limite
+ * há ângulos isolados em que o carro volta por sorte, e uma busca só por metades pode cair em um deles.
+ */
 export function recoverable(t: Try = {}): number {
   let lo = 32;
-  let hi = 80;
+  while (lo < 80 && comesBack(t, lo + 3)) lo += 3;
+  let hi = lo + 3;
   while (hi - lo > 0.5) {
     const mid = (lo + hi) / 2;
     if (comesBack(t, mid)) lo = mid;
