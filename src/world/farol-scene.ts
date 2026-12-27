@@ -26,6 +26,8 @@ import {
   type Post,
 } from './props';
 import { at, sideways } from './route';
+import { createLandmarks, LANDMARKS } from './landmarks';
+import { SECTORS, sectorAt, type Sector } from './sectors';
 import { createSigns, signLamps, type Sign } from './signs';
 import { passes, streetLit, type Lamp, type Stage } from './stage';
 import { createStreet, isSeaside } from './street';
@@ -33,20 +35,27 @@ import { createStreet, isSeaside } from './street';
 const EDGE = KERB + BARRIER.thick;
 
 /** Postes a cada 26 m, alternando o lado; na orla ficam todos no calçadão. */
-function posts(): Post[] {
-  const out: Post[] = [];
+type TownPost = Post & { sector: Sector };
+function posts(): TownPost[] {
+  const out: TownPost[] = [];
   const n = Math.round(AXIS.length / 26);
   for (let i = 0; i < n; i++) {
     const p = at(AXIS, ((i + 0.5) / n) * AXIS.length);
     const side = isSeaside(p.s) ? -1 : i % 2 ? 1 : -1;
     const c = sideways(p, side * (p.width / 2 + EDGE + 0.55));
-    out.push({ ...c, yaw: p.heading - (side * Math.PI) / 2 });
+    out.push({ ...c, yaw: p.heading - (side * Math.PI) / 2, sector: sectorAt(p.s) });
   }
   return out;
 }
 const POSTS = posts();
 const streetLamps = (): Lamp[] =>
-  bulbs(POSTS, STREET_POST).map(([x, , z]) => ({ x, z, radius: 9.5, color: '#ffb46b', power: 4.6 }));
+  bulbs(POSTS, STREET_POST).map(([x, , z], i) => ({
+    x,
+    z,
+    radius: 9.5,
+    color: SECTORS[POSTS[i].sector].lamp,
+    power: 4.6,
+  }));
 
 /** Letreiros: um deitado em cada comércio e alguns em pé, saindo da fachada dos sobrados. */
 function signs(): Sign[] {
@@ -86,7 +95,11 @@ function backdrop(density: number): Shell[] {
       const size = 13 + rnd() * 5;
       const c = { x: x + jx, z: z + jz };
       let road = Infinity;
-      for (const p of AXIS.points) road = Math.min(road, Math.hypot(p.x - c.x, p.z - c.z));
+      let s = 0;
+      for (const p of AXIS.points) {
+        const d = Math.hypot(p.x - c.x, p.z - c.z);
+        if (d < road) [road, s] = [d, p.s];
+      }
       if (road < 26 || road > 260 || keep > 0.35 + density * 0.6) continue;
       if (Math.hypot(c.x - LIGHTHOUSE.x, c.z - LIGHTHOUSE.z) < 70) continue;
       const family = families[Math.floor(kind * 4)];
@@ -94,8 +107,21 @@ function backdrop(density: number): Shell[] {
         family === 'sobrado'
           ? 1 + 2 * 3.9
           : 1 + 3.3 * (road < 45 ? 2 + Math.floor(tall * 4) : 4 + Math.floor(tall * tall * 14));
-      const b: Shell = { ...c, w: size, d: size, h, heading: 0, kind: 'building', family, seed, front: 1 };
+      const b: Shell = {
+        ...c,
+        w: size,
+        d: size,
+        h,
+        heading: 0,
+        kind: 'building',
+        family,
+        seed,
+        front: 1,
+        sector: sectorAt(s),
+      };
       const clash = (o: BoxDef): boolean => distanceToBox(o, c.x, c.z) < size * 0.72;
+      // Os marcos ficam livres, também do lado de quem chega
+      if (Object.values(LANDMARKS).some((l) => Math.hypot(l.x - c.x, l.z - c.z) < 27)) continue;
       if (BUILDINGS.some(clash) || out.some((o) => Math.hypot(o.x - c.x, o.z - c.z) < size)) continue;
       out.push(b);
     }
@@ -221,7 +247,12 @@ export function createFarol(stage: Stage): Place {
   g.add(
     createStreet(stage),
     createBuildings(street, backdrop(stage.density), stage, { x: 30, z: 20 }),
-    createPosts(POSTS, STREET_POST, stage),
+    createPosts(POSTS, STREET_POST, stage, (i) => SECTORS[POSTS[i].sector].lamp),
+    createLandmarks(
+      POSTS.filter((p) => p.sector !== 'orla'),
+      POSTS.filter((p) => p.sector === 'sobrados'),
+      stage,
+    ),
     createSigns(SIGNS, stage),
     palms.root,
     tower.root,

@@ -22,10 +22,11 @@ import {
 import type { BoxDef } from '../contracts';
 import type { Building, Family } from './farol';
 import { frame, Mesher, seeded, type Point } from './kit';
+import { SECTORS, type Sector } from './sectors';
 import { passes, streetLit, type Float, type Stage } from './stage';
 
 /** Atributos lidos pelo material único das fachadas. */
-const SIZES = { cell: 2, win: 4, tone: 3, trim: 3, look: 4 };
+const SIZES = { cell: 2, win: 4, tone: 3, trim: 3, look: 4, cool: 1 };
 const NO_WINDOW = [9, 9, 9, 9];
 
 interface Pattern {
@@ -53,22 +54,13 @@ const STREET: Record<Family, Pattern> = {
   comercio: { module: 4.2, win: [0.05, 0.95, 0.03, 0.76], shutters: 0 },
   apartamentos: { module: 4.4, win: [0.12, 0.88, 0.02, 0.72], shutters: 0 },
 };
-const TONES: Record<Family, string[]> = {
-  sobrado: ['#c9745a', '#d9a45b', '#6fa3a0', '#d8c9a8', '#a9bfa0', '#c58f94', '#7d93b5'],
-  comercio: ['#b9b2a6', '#8f9a9c', '#c7b48f', '#a3978d', '#6e7f86'],
-  apartamentos: ['#d5cbb9', '#c2a893', '#a8b0b3', '#cdb79c', '#b7a7a0'],
-};
-const TRIMS: Record<Family, string[]> = {
-  sobrado: ['#f0e8d8', '#2f6f73', '#3d5a45', '#f0e8d8'],
-  comercio: ['#3a4146', '#d9d2c4', '#7a3f33'],
-  apartamentos: ['#efe8da', '#8a4b3a', '#5d6d74'],
-};
 const rgb = (hex: string, k = 1): number[] => new T.Color(hex).multiplyScalar(k).toArray();
 
 export interface Shell extends BoxDef {
   family: Family;
   seed: number;
   front: 1 | -1;
+  sector: Sector;
 }
 
 /** Um prédio: paredes com janelas desenhadas no material e ornamentos em geometria. */
@@ -76,9 +68,11 @@ function raise(m: Mesher, b: Shell, detail: number): void {
   const rnd = seeded(1 + Math.floor(b.seed * 1e6));
   const pick = (list: string[]): string => list[Math.floor(rnd() * list.length)];
   const { family } = b;
-  const base = pick(TONES[family]);
+  const style = SECTORS[b.sector];
+  const cool = [style.cool];
+  const base = pick(style.tones[family]);
   const tone = rgb(base);
-  const trim = rgb(pick(TRIMS[family]));
+  const trim = rgb(pick(style.trims));
   const to = frame(b.x, b.z, b.heading);
   const ground = family === 'sobrado' ? 3.9 : 4.1;
   const floorHeight = family === 'sobrado' ? 3.9 : 3.3;
@@ -92,6 +86,7 @@ function raise(m: Mesher, b: Shell, detail: number): void {
     tone: t,
     trim,
     look: [seed, 0, 0, 0],
+    cool,
   });
   /** `along` é o sentido da esquerda para a direita de quem olha a face. */
   const wall = (
@@ -112,6 +107,7 @@ function raise(m: Mesher, b: Shell, detail: number): void {
       tone,
       trim,
       look: [b.seed, lit, p.shutters, shop],
+      cool,
     });
   };
   const f = b.front;
@@ -160,7 +156,8 @@ function raise(m: Mesher, b: Shell, detail: number): void {
     }
   } else if (family === 'comercio') {
     // Marquise sobre a loja e platibanda
-    m.box(to, span(0, 1.5), [ground - 0.32, ground - 0.02], [-hd, hd], plain(rgb(base, 0.7)));
+    if (!style.awning || detail < 0.5)
+      m.box(to, span(0, 1.5), [ground - 0.32, ground - 0.02], [-hd, hd], plain(rgb(base, 0.7)));
     m.box(to, span(-0.25, 0.1), [top, top + 1], [-hd, hd], plain(tone));
     if (detail > 0.5)
       for (let z = -hd + 0.2; z < hd; z += b.d / Math.max(2, Math.round(b.d / 6.2)))
@@ -179,6 +176,23 @@ function raise(m: Mesher, b: Shell, detail: number): void {
       }
     m.box(to, span(0, 1.4), [ground - 0.4, ground - 0.15], [-hd * 0.5, hd * 0.5], plain());
     m.box(to, [-1.6, 1.6], [top, top + 2.6], [-2.2, 2.2], plain(rgb(base, 0.85)));
+  }
+  if (style.awning && detail > 0.5 && family !== 'apartamentos') {
+    // Toldo listrado com saia, visto por cima e por baixo
+    const stripes = style.awning[Math.floor(b.seed * 97) % style.awning.length].map((c) => plain(rgb(c)));
+    const n = Math.round((b.d - 0.6) / 0.8);
+    const w = (b.d - 0.6) / n;
+    const [high, low, skirt, out] = [ground - 0.35, ground - 1.05, ground - 1.4, face + 1.9 * f];
+    for (let i = 0; i < n; i++) {
+      const z = -hd + 0.3 + i * w;
+      const c = stripes[i % 2];
+      const both = (p0: Point, p1: Point, p2: Point, p3: Point): void => {
+        m.quad([p0, p1, p2, p3], c);
+        m.quad([p1, p0, p3, p2], c);
+      };
+      both(to(out, low, z), to(out, low, z + w), to(face, high, z + w), to(face, high, z));
+      both(to(out, skirt, z), to(out, skirt, z + w), to(out, low, z + w), to(out, low, z));
+    }
   }
   if (detail > 0.5 && family !== 'sobrado')
     for (let i = 0; i < 3; i++) {
@@ -250,7 +264,11 @@ function facadeMaterial(stage: Stage): T.MeshStandardNodeMaterial {
 
   if (stage.night) {
     const on = step(look.y.oneMinus(), h1).mul(closed.oneMinus()).mul(pane).mul(bars.oneMinus());
-    const tint = mix(vec3(1, 0.62, 0.3), vec3(0.62, 0.82, 1), step(0.78, hash(key.add(900))));
+    const tint = mix(
+      vec3(1, 0.62, 0.3),
+      vec3(0.62, 0.82, 1),
+      step(hash(key.add(900)), attribute<'float'>('cool', 'float')),
+    );
     const inner = smoothstep(-0.2, 1, rel.y).mul(0.7).add(0.25);
     const power = mix(float(0.75), float(1.5), look.w).mul(curtain.mul(-0.45).add(1));
     streetLit(m, c, stage, tint.mul(on).mul(inner).mul(power).mul(h2.mul(0.6).add(0.55)));
@@ -258,8 +276,8 @@ function facadeMaterial(stage: Stage): T.MeshStandardNodeMaterial {
   return m;
 }
 
-const SECTORS = 8;
-/** Prédios da rua e do fundo, em malhas por setor para o descarte fora da tela funcionar. */
+const SLICES = 8;
+/** Prédios da rua e do fundo, em malhas por fatia para o descarte fora da tela funcionar. */
 export function createBuildings(
   street: Building[],
   backdrop: Shell[],
@@ -268,12 +286,12 @@ export function createBuildings(
 ): T.Group {
   const g = new T.Group();
   const material = facadeMaterial(stage);
-  const near = Array.from({ length: SECTORS }, () => new Mesher(SIZES));
-  const far = Array.from({ length: SECTORS }, () => new Mesher(SIZES));
-  const sector = (b: BoxDef): number =>
-    Math.floor(((Math.atan2(b.z - center.z, b.x - center.x) / Math.PI + 1) / 2) * SECTORS) % SECTORS;
-  for (const b of street) raise(near[sector(b)], b, stage.quality === 'baixo' ? 0.4 : 1);
-  for (const b of backdrop) raise(far[sector(b)], b, 0);
+  const near = Array.from({ length: SLICES }, () => new Mesher(SIZES));
+  const far = Array.from({ length: SLICES }, () => new Mesher(SIZES));
+  const slice = (b: BoxDef): number =>
+    Math.floor(((Math.atan2(b.z - center.z, b.x - center.x) / Math.PI + 1) / 2) * SLICES) % SLICES;
+  for (const b of street) raise(near[slice(b)], b, stage.quality === 'baixo' ? 0.4 : 1);
+  for (const b of backdrop) raise(far[slice(b)], b, 0);
   for (const m of near)
     if (!m.empty) g.add(passes(new T.Mesh(m.build(), material), { shadow: true, reflection: true }));
   for (const m of far) if (!m.empty) g.add(passes(new T.Mesh(m.build(), material), { shadow: true }));
