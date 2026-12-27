@@ -15,6 +15,7 @@ import { CAR_ASSET, CarModel } from './car-model';
 import { ChaseCamera } from './chase-camera';
 import { createLanes, createMarks, SkidMarks, Smoke, Sparks, type Lane } from './effects';
 import { Ghost } from './ghost';
+import { MotionBlur } from './motion-blur';
 import { shadowCenter, softShadow } from './shadow';
 
 /** Meio tamanho da área coberta pela sombra do sol (m), vista da luz. */
@@ -57,6 +58,10 @@ class Scene {
   private readonly sun: T.DirectionalLight;
   private readonly ambient: T.HemisphereLight;
   private readonly vivid = uniform(1);
+  private readonly blur: MotionBlur;
+  /** Saída normal e, depois do primeiro uso, a com desfoque. */
+  private readonly plain: T.Node;
+  private blurred: T.Node | null = null;
   private lanes: T.Mesh | null = null;
   private numbers: T.Group | null = null;
   private readonly night: boolean;
@@ -69,6 +74,7 @@ class Scene {
     private readonly camera: T.PerspectiveCamera,
     private readonly car: CarModel,
     private readonly ghost: Ghost,
+    cgHeight: number,
   ) {
     const q = QUALITY[quality];
     const wet = weather === 'molhado';
@@ -114,10 +120,10 @@ class Scene {
     this.enter();
 
     this.image = pass(scene, camera);
-    const color = this.image.getTextureNode('output');
-    this.glow = q.bloom ? bloom(color, atmosphere.bloom, 0.6, 1) : null;
+    this.glow = q.bloom ? bloom(this.image.getTextureNode('output'), atmosphere.bloom, 0.6, 1) : null;
+    this.blur = new MotionBlur(cgHeight);
     this.pipeline = new T.RenderPipeline(renderer);
-    this.pipeline.outputNode = saturation(this.glow ? color.add(this.glow) : color, this.vivid);
+    this.pipeline.outputNode = this.plain = this.finish(this.image.getTextureNode('output'));
     // Com bloom, a lâmpada já brilha: o halo por cima somaria. No reflexo, que não tem bloom, ele fica
     if (this.glow) scene.traverse((o) => o.name === 'halo' && o.layers.disable(LAYER.main));
   }
@@ -189,6 +195,24 @@ class Scene {
     return this.image.compileAsync(this.renderer);
   }
 
+  private finish(color: T.Node<'vec4'>): T.Node {
+    return saturation(this.glow ? color.add(this.glow) : color, this.vivid);
+  }
+
+  /** Troca entre a imagem normal e a com desfoque. Sem ele, o custo é zero. */
+  smear(on: boolean, dt: number, cut: boolean): void {
+    if (on) this.blur.frame(this.camera, this.car.root, dt, cut);
+    const { image } = this;
+    if (on)
+      this.blurred ??= this.finish(
+        this.blur.apply(image.getTextureNode('output'), image.getTextureNode('depth')),
+      );
+    const node = on ? this.blurred! : this.plain;
+    if (this.pipeline.outputNode === node) return;
+    this.pipeline.outputNode = node;
+    this.pipeline.needsUpdate = true;
+  }
+
   render(heading: number): void {
     const p = this.car.root.position;
     this.world.update(this.camera.position, p.x, p.z, heading);
@@ -225,6 +249,9 @@ export class GameView {
   private scene: Scene;
   /** Última cena usada antes da atual: voltar a ela não refaz nem recompila o cenário. */
   private parked: Scene | null = null;
+  /** Desfoque de movimento, só para o replay. */
+  motionBlur = false;
+  private jumped = true;
 
   private constructor(
     private readonly renderer: T.WebGPURenderer,
@@ -262,7 +289,16 @@ export class GameView {
 
   private build(track: TrackDef, weather: Weather): Scene {
     this.camera.setObstacles(track.solids);
-    return new Scene(this.renderer, this.o.quality, track, weather, this.camera.camera, this.car, this.ghost);
+    return new Scene(
+      this.renderer,
+      this.o.quality,
+      track,
+      weather,
+      this.camera.camera,
+      this.car,
+      this.ghost,
+      this.o.dims.cgHeight,
+    );
   }
 
   /** Troca de área ou clima sem recarregar o carro. Chame `warmUp` e `teleported` em seguida. */
@@ -323,12 +359,18 @@ export class GameView {
     this.ghost.hide();
   }
 
+  /** Só a câmera mudou de lugar: o próximo quadro não deixa rastro. */
+  cut(heading: number): void {
+    this.camera.snap(heading);
+    this.jumped = true;
+  }
+
   /** O carro mudou de lugar de repente. */
   teleported(heading: number): void {
     this.scene.marks.lift();
     this.scene.smoke.clear();
     this.scene.sparks.clear();
-    this.camera.snap(heading);
+    this.cut(heading);
   }
 
   /** Amplia na tela a inclinação da carroceria. */
@@ -356,6 +398,8 @@ export class GameView {
 
   draw(...at: Parameters<GameView['pose']>): void {
     this.pose(...at);
+    this.scene.smear(this.motionBlur, at[6], this.jumped);
+    this.jumped = false;
     this.scene.render(at[1].heading);
   }
 

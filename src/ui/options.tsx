@@ -331,6 +331,12 @@ export function OptionsTab({ s, a }: Props) {
           note="A câmera avança um pouco quando o carro bate. Não funciona com menos movimento ligado."
         />
         <Check
+          on={o.motionBlur && !o.calm}
+          set={(motionBlur) => a.option({ motionBlur })}
+          name="Desfoque de movimento no replay"
+          note="Só no replay da última tentativa, nunca dirigindo. Não funciona com menos movimento ligado."
+        />
+        <Check
           on={o.calm}
           set={(calm) => a.option({ calm })}
           name="Menos movimento de câmera"

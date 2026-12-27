@@ -35,6 +35,8 @@ export interface Options {
   lean: boolean;
   /** Empurrão da câmera nas batidas. */
   impact: boolean;
+  /** Desfoque de movimento no replay. */
+  motionBlur: boolean;
   /** Desenhos parados e telas sem transição. */
   still: boolean;
   /** Avisos do painel sem troca rápida de cor. */

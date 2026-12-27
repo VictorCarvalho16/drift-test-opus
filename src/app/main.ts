@@ -820,7 +820,7 @@ async function boot(): Promise<void> {
     },
     replayCamera() {
       view.camera.next();
-      if (replay) view.camera.snap(replay.a.heading);
+      if (replay) view.cut(replay.a.heading);
       paint();
     },
     align(a) {
@@ -1004,6 +1004,9 @@ async function boot(): Promise<void> {
   }
   function draw(dt: number): void {
     const { props } = session.sim;
+    const o = menu.options;
+    // Na comparação os dois carros precisam ficar nítidos
+    view.motionBlur = replay !== null && !replay.other && o.motionBlur && !o.calm;
     if (replay) {
       if (replay.ghost) view.showGhost(replay.ghost, replay.other!.setup.frontWeight);
       view.draw(replay.a, replay.b, replay.k, props, 0, false, replay.playing ? dt : 0);
