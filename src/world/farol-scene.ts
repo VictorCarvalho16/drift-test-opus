@@ -1,6 +1,7 @@
 import * as T from 'three/webgpu';
 import { attribute, color, mix, mx_noise_float, positionWorld, smoothstep, step, vec3 } from 'three/tsl';
 import type { BoxDef } from '../contracts';
+import { createCrowd, type Person } from './crowd';
 import { createBuildings, type Shell } from './facades';
 import {
   AXIS,
@@ -28,6 +29,7 @@ import {
 import { at, sideways } from './route';
 import { createLandmarks, LANDMARKS } from './landmarks';
 import { SECTORS, sectorAt, type Sector } from './sectors';
+import { createCloth, crowdSpots } from './seafront';
 import { createSigns, signLamps, type Sign } from './signs';
 import { passes, streetLit, type Lamp, type Stage } from './stage';
 import { createStreet, isSeaside } from './street';
@@ -155,25 +157,39 @@ function palmSpots(density: number): [number, number, number, number][] {
   return out.filter(([x, z]) => road(x, z));
 }
 
+const BENCHES = Array.from({ length: 9 }, (_, i) => {
+  const p = at(AXIS, -30 + i * 18);
+  return { ...sideways(p, -(p.width / 2 + EDGE + 1.9)), heading: p.heading };
+});
+const STALLS = [22, 58, 98].map((s) => {
+  const p = at(AXIS, s);
+  return { ...sideways(p, -(p.width / 2 + EDGE + 5.4)), heading: p.heading };
+});
+
+/** Público da orla para uma densidade, desviando do que já está no calçadão. */
+export function farolCrowd(density: number): Person[] {
+  const palms = palmSpots(density).map(([x, z]) => ({ x, z, r: 0.75 }));
+  return crowdSpots(density, [
+    ...palms,
+    ...POSTS.map(({ x, z }) => ({ x, z, r: 0.5 })),
+    ...BENCHES.map(({ x, z }) => ({ x, z, r: 1.15 })),
+    ...STALLS.map(({ x, z }) => ({ x, z, r: 3.1 })),
+  ]);
+}
+
 /** Bancos, canteiros, quiosques e barcos: poucas peças, todas numa malha. */
 function furniture(stage: Stage): T.Object3D {
   const g = new T.Group();
   const m = new Mesher({ tone: 3 });
   const tone = (hex: string): { tone: number[] } => ({ tone: new T.Color(hex).toArray() });
-  for (let s = -30; s < 116; s += 18) {
-    const p = at(AXIS, s);
-    const c = sideways(p, -(p.width / 2 + EDGE + 1.9));
-    const to = frame(c.x, c.z, p.heading);
+  for (const c of BENCHES) {
+    const to = frame(c.x, c.z, c.heading);
     m.box(to, [-0.25, 0.25], [0.42, 0.5], [-0.9, 0.9], tone('#7a4a2e'));
     m.box(to, [-0.2, 0.2], [0.06, 0.42], [-0.75, -0.6], tone('#8e8a82'));
     m.box(to, [-0.2, 0.2], [0.06, 0.42], [0.6, 0.75], tone('#8e8a82'));
   }
-  const stalls = [22, 58, 98].map((s) => {
-    const p = at(AXIS, s);
-    return { ...sideways(p, -(p.width / 2 + EDGE + 5.4)), heading: p.heading };
-  });
   const paints = ['#1f8f8f', '#c9502a', '#d9a45b'];
-  stalls.forEach((k, i) => {
+  STALLS.forEach((k, i) => {
     const to = frame(k.x, k.z, k.heading);
     m.box(to, [-1.3, 1.3], [0, 1.05], [-1.9, 1.9], tone(paints[i]));
     m.box(to, [-1.2, -1], [1.05, 2.5], [-1.8, 1.8], tone('#d8cdb8'));
@@ -255,6 +271,8 @@ export function createFarol(stage: Stage): Place {
     ),
     createSigns(SIGNS, stage),
     palms.root,
+    createCloth(stage),
+    createCrowd(farolCrowd(stage.density), stage),
     tower.root,
     furniture(stage),
     rocks(stage.density),
