@@ -96,7 +96,7 @@ Ideias fora da versão 1 ficam em [BACKLOG.md](BACKLOG.md).
 - [x] TODO-V10: iPhone testado pelo dono em 2026-12-25: abriu, rodou bem, drift com ajudas. Era para conferir: abre, tem som, dá para fazer drift com os botões, em pé e deitado, e se roda liso. Só foi testado em iPhone emulado, sem placa de vídeo.
 - [x] TODO-E13: carro trocado pela versão do GLB original (texturas de 4096 px reduzidas para 1024 e 512), com `tools/car-jdm/` adaptado. Falta a avaliação do dono, inclusive no celular.
 - [x] TODO-E14: motor trocado por gravação CC0 de um 6 em linha turbo (`ASSETS_LICENSES.md`, som-01).
-- [ ] TODO-E1: licenças. ambientCG e Kenney já conferidos na origem; Poly Haven com autor, data e tamanho conferidos. A página de licença do Poly Haven foi conferida em 2026-12-27 (CC0). Faltam os sons (Freesound, OpenGameArt) e tudo do Sketchfab. Ver `discovery/assets.md`, seção 12.
+- [x] TODO-E1: autores e licenças dos assets usados no jogo registrados em [ASSETS_LICENSES.md](../ASSETS_LICENSES.md). Os sete sons são do Freesound. A ficha do Sketchfab confirma SpatialNeglect e CC BY 4.0.
 - [x] TODO-E2: entardecer seco feito no pátio. Falta a avaliação do dono.
 - [x] TODO-E3: fontes técnicas de pneu, diferencial e equilíbrio de drift abertas em 2026-12-27. Parte continua fechada (Lenzo, Gadola). Lista em `PHYSICS_SPEC.md`, 3.1, 5.1 e 7.1.
 - [x] TODO-E4: pressão, efeito da carga, LSD, diferencial aberto e pneu de rua calibrados com fonte (2026-12-27).

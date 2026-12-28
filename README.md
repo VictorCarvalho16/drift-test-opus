@@ -1,5 +1,9 @@
 # Porto Jaçuí
 
+**[Jogar no navegador](https://victorcarvalho16.github.io/drift-test-opus/)** · [Enviar feedback](https://github.com/VictorCarvalho16/drift-test-opus/issues/new?template=playtest.md) · [Créditos e licenças](https://victorcarvalho16.github.io/drift-test-opus/creditos.html)
+
+Versão pública de testes. O feedback pelo GitHub é público e exige uma conta. O código do jogo usa a licença MIT. Os modelos, sons e texturas seguem as [licenças dos respectivos autores](ASSETS_LICENSES.md).
+
 Jogo de drift 3D para navegador que ensina setup de carro: ajustar, dirigir, ver a telemetria, receber uma explicação, comparar e ajustar de novo.
 
 ![Volta do Farol Velho no molhado, em drift](docs/evidence/vis00-percurso-molhado.jpg)

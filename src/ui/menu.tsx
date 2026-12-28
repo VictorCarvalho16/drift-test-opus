@@ -38,6 +38,22 @@ function Start({ s, a }: Props) {
           acelera, o analógico vira e <kbd>A</kbd> ou <kbd>✕</kbd> é o freio de mão.
         </p>
       )}
+      <p class="playtest-links">
+        <a
+          href="https://victorcarvalho16.github.io/drift-test-opus/creditos.html"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Créditos e licenças
+        </a>
+        <a
+          href="https://github.com/VictorCarvalho16/drift-test-opus/issues/new?template=playtest.md"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Enviar feedback no GitHub
+        </a>
+      </p>
       <div class="start-buttons">
         <button class="primary" id="start" onClick={a.start}>
           Entendi, vamos dirigir

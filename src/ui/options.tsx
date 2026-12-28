@@ -553,6 +553,14 @@ export function OptionsTab({ s, a }: Props) {
       </details>
       <details>
         <summary>Créditos</summary>
+        <a
+          class="credit"
+          href="https://victorcarvalho16.github.io/drift-test-opus/creditos.html"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Autores, obras originais e licenças
+        </a>
         <p class="credit">{s.credit} O resto do cenário é feito por código para este jogo.</p>
       </details>
     </>

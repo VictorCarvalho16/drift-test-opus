@@ -2347,3 +2347,15 @@ summary::before {
     text-align: center;
   }
 }
+
+.playtest-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  font-size: 0.92rem;
+}
+.playtest-links a,
+a.credit {
+  color: #ffbd83;
+  text-underline-offset: 3px;
+}

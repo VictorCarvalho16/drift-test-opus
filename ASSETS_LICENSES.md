@@ -1,6 +1,6 @@
 # Licenças dos assets
 
-Todo asset entra aqui no mesmo commit que adiciona o arquivo. Sem licença clara, não entra. Uso atual: local, não comercial.
+Todo asset entra aqui no mesmo commit que adiciona o arquivo. Sem licença clara, não entra. Uso atual em teste público não comercial. As licenças dos assets são independentes da licença MIT do código. [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 | ID | Arquivo | Título original | Autor | Origem | Licença | NC? | Data | SHA-256 do original | Modificações |
 |---|---|---|---|---|---|---|---|---|---|
@@ -27,7 +27,9 @@ SHA-256 do `car.glb` do jogo: `d740d9df70aae0c272319829191d5ce4495fa23123acd08a1
 
 **Ressalva do som-01:** o autor diz que é um Toyota Supra com turbo, mas não informa o motor. O nome da marca aparece só no crédito, que repete o título original.
 
-**Ressalvas do car-02:** a carroceria lembra um Toyota Supra, mesmo sem emblemas; o dono aceitou para uso local. Publicar exige rever isso. O arquivo não cita outro jogo como origem, mas a descrição da página no Sketchfab não foi conferida.
+**Modelo car-02.** A [ficha do Sketchfab](https://api.sketchfab.com/v3/models/67613c6c3f8941479fb38b2c3506d319) identifica SpatialNeglect e CC BY 4.0. A descrição do autor não indica outro jogo como origem. A carroceria lembra um Toyota Supra. O projeto é independente, sem vínculo com montadoras ou endosso dos autores.
+
+As capturas e amostras em `docs/evidence/` e `spikes/evidence/` documentam versões do projeto. Os créditos dos modelos, sons e texturas utilizados nelas permanecem os da tabela acima.
 
 ## Feito por código neste projeto
 Céu, mar, a cor e o desenho do piso e das fachadas, prédios, galpões, contêineres, palmeiras, guindastes, farol, cones, fumaça, marcas de pneu e os sons de turbo, vento, mar, raspão e cone. O grão do asfalto, do reboco e do concreto vem das texturas acima.
