@@ -127,6 +127,8 @@ export class Replay {
   readonly b: CarSnapshot = createSnapshot();
   /** Fração entre `a` e `b`. */
   k = 0;
+  props: Float32Array | undefined;
+  private propsIndex = -1;
   playing = false;
   align: Align = 'instante';
   /** Quadro atual, com fração. */
@@ -192,6 +194,8 @@ export class Replay {
   private read(): void {
     const { log } = this.main;
     const i = Math.floor(this.at);
+    this.props = log.propsAt?.(i, this.props, this.propsIndex);
+    this.propsIndex = i;
     log.read(i, this.frameA);
     log.read(Math.min(log.length - 1, i + 1), this.frameB);
     this.k = this.at - i;

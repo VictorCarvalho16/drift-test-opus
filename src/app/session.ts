@@ -176,10 +176,10 @@ export class Session {
     mode.step(frame);
     if (demo) return;
     this.driven++;
-    this.recorder.push(frame);
+    this.recorder.push(frame, this.sim.props);
     if (this.place.mode === 'livre' && this.transitions.step(frame.car))
       this.port.onTransition(this.transitions.count);
-    const run = this.runs.step(frame, assists);
+    const run = this.runs.step(frame, assists, this.sim.props);
     if (run) this.port.onRun(run);
   }
 

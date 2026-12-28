@@ -52,16 +52,21 @@ O treinador foi medido com pilotos automáticos, em roteiros parecidos com os da
 **Precisam do seu teste**
 - FPS no iPhone. No PC, Pátio seco e Farol molhado cumpriram a meta.
 - Controle real. A vibração e o menu pelo controle passam com um controle simulado; a força de cada efeito foi escolhida no papel, sem sentir na mão. O navegador não dá acesso à resistência dos gatilhos do DualSense. No Firefox o controle não vibra. Dar nome a um ajuste e escolher arquivo ainda pedem teclado e mouse.
-- **Lição 7.** O piloto automático conclui, mas ele foi ajustado por busca e só passa em condições exatas. Não sei se uma pessoa consegue; se não der, afrouxo o critério.
-- Lição 5 (Oito): com reação de 0,2 s, o piloto não concluiu em 150 s. Pode estar difícil. Medido antes de os cones passarem de 30 para 46 m entre si; não repeti a medida.
+- **Lições 5 e 7.** Falta jogar as duas, anotar quantas tentativas foram necessárias e avaliar se o critério é justo. Os resultados dos pilotos abaixo não medem a dificuldade para uma pessoa.
+
+### Medições de 28/12/2026
+
+- **Lição 5 (Oito).** Com 46 m entre os centros, o piloto completou quatro trocas seguidas em 78,05 s dentro do limite de 150 s. A medição anterior, com 30 m, não tinha chegado ao fim.
+- **Lição 7 (curvas ligadas).** A demonstração normal completa o percurso. Com atraso, o piloto atingiu no máximo 84,03% de progresso e encerrou sua trajetória após 22,12 s sem completar o exercício.
+- Para repetir, rode `npx vitest run tests/reaction.test.ts --silent=false`. O teste aplica os comandos dos pilotos das demonstrações na prática com atraso de 48 passos de física (200 ms), no seco e com as ajudas da demonstração. Uma execução determinística por lição, sem alterar os critérios.
+- **Replay.** Em `tests/replay-cones.test.ts`, 30 s a 60 Hz com dois cones e uma colisão no quadro 48 ocupam 842.400 bytes para o carro e mais 57.016 bytes para as poses dos cones (+6,8%). São os dados dos vetores numéricos, sem contar objetos e índices do navegador. O custo varia com o movimento dos cones.
+- **Comparação A/B.** O IndexedDB guarda até cinco passadas de cada lado. Dez gravações de 30 s com o movimento do teste acima somam 8.994.160 bytes de vetores. Com a capacidade de 61 s por passada, só os dados do carro podem chegar a 17.128.800 bytes. O jogo avisa na aba Comparar se o armazenamento falhar ou a versão salva for incompatível.
+- **Lições.** Os passos de teclado usam a primeira tecla atribuída a cada ação. Quando a ação está sem tecla, o passo indica qual comando precisa ser configurado.
 
 **Limitações**
 - Pátio, Treino Livre e Desafio: dar uma volta e andar 48 m reto, repetindo, rende pontos sem teto. Segue a regra escrita e exige dirigir.
 - No Desafio, cortar caminho tira o bônus e o recorde, mas os pontos simples já ganhos ficam.
 - O treinador quase sempre diz "sem causa" quando a direção vai de um lado para o outro (acha 4 de 20 casos).
-- O replay não mostra os cones derrubados; a tela avisa.
-- A comparação A/B some ao recarregar a página.
-- Os textos das lições citam as teclas de fábrica; a tela avisa se você trocou alguma.
 - As lições foram feitas para o seco.
 
 **Simplificações da física**, mostradas em Opções: atrito no molhado e pressão são estimativas; pneu sem temperatura nem desgaste; sem apoio do ar.

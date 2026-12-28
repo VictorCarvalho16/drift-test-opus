@@ -29,11 +29,11 @@ const def: LessonDef = {
       touch: 'Comece o drift em volta do primeiro cone, com o cone do lado de dentro.',
     },
     {
-      keys: 'Quando o outro cone aparecer à frente, segure a tecla contrária (A ou D).',
+      keys: 'Quando o outro cone aparecer à frente, segure a tecla contrária ({left} ou {right}).',
       touch: 'Quando o outro cone aparecer à frente, segure a seta contrária (◀ ou ▶).',
     },
     {
-      keys: 'O peso passa, o carro cruza reto e escorrega para o outro lado. Mantenha o W.',
+      keys: 'O peso passa, o carro cruza reto e escorrega para o outro lado. Mantenha o {throttle}.',
       touch: 'O peso passa, o carro cruza reto e escorrega para o outro lado. Mantenha Acelerar.',
     },
   ],
@@ -138,17 +138,20 @@ const LAP = 2.63;
 const TURN_IN = 13;
 /** Ângulo do lado novo em que volta a seguir o contorno do cone (graus). */
 const CAUGHT = 21;
-class EightDemo extends Pilot {
+export class EightDemo extends Pilot {
   private cone = 0;
   /** Quanto já contornou o cone atual (rad). */
   private swept = 0;
   private bearing = 0;
   private side = -1;
-  constructor(private readonly check: EightCheck) {
+  constructor(
+    private readonly check: EightCheck,
+    private readonly limit = 90,
+  ) {
     super();
   }
   protected decide(car: CarSnapshot): boolean {
-    if (this.check.done || this.clock > 90) return false;
+    if (this.check.done || this.clock > this.limit) return false;
     const here = EIGHT[this.cone];
     const bearing = Math.atan2(car.position.x - here.x, car.position.z - here.z);
     this.swept += wrap(bearing - this.bearing) * this.side;

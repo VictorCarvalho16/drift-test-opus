@@ -2,6 +2,7 @@ import {
   createAssistReport,
   createSnapshot,
   neutralControls,
+  PROP_STRIDE,
   REPLAY_SECONDS,
   TELEMETRY_RATE,
   type TelemetryFrame,
@@ -17,11 +18,34 @@ export const createFrame = (): TelemetryFrame => ({
   assist: createAssistReport(),
 });
 
+// Por cone que se moveu desde a última amostra registrada: deslocamento no vetor e pose completa.
+type Changes = (Float32Array | undefined)[];
+function applyChanges(out: Float32Array, delta?: Float32Array): void {
+  if (!delta) return;
+  for (let i = 0; i < delta.length; i += PROP_STRIDE + 1) {
+    for (let j = 0; j < PROP_STRIDE; j++) out[delta[i] + j] = delta[i + 1 + j];
+  }
+}
+
 /** Quadros já guardados, do mais antigo ao mais novo. */
-class Tape implements TelemetryLog {
+export class Tape implements TelemetryLog {
   readonly length: number;
-  constructor(private readonly data: Float32Array) {
+  constructor(
+    readonly data: Float32Array,
+    readonly base?: Float32Array,
+    readonly changes: Changes = [],
+  ) {
     this.length = data.length / FRAME_FLOATS;
+  }
+  propsAt(index: number, out?: Float32Array, previous = -1): Float32Array | undefined {
+    if (!this.base) return;
+    const result = out ?? new Float32Array(this.base.length);
+    if (!out || previous < 0 || previous > index) {
+      result.set(this.base);
+      previous = -1;
+    }
+    for (let i = previous + 1; i <= index; i++) applyChanges(result, this.changes[i]);
+    return result;
   }
   read(index: number, out: TelemetryFrame): void {
     if (index < 0 || index >= this.length) throw new RangeError(`Quadro ${index} de ${this.length}`);
@@ -29,10 +53,13 @@ class Tape implements TelemetryLog {
   }
 }
 
-/** Gravador em anel: guarda os últimos `seconds` a TELEMETRY_RATE. Só aloca ao ser criado e em `copy`. */
+/** Gravador em anel: guarda os últimos `seconds` a TELEMETRY_RATE. As poses alteradas ficam em blocos imutáveis. */
 export class Recorder implements TelemetryLog {
   private readonly data: Float32Array;
   private readonly capacity: number;
+  private base: Float32Array | undefined;
+  private changes: Changes = [];
+  private lastProps: Float32Array | undefined;
   private head = 0;
   private count = 0;
 
@@ -49,18 +76,42 @@ export class Recorder implements TelemetryLog {
   }
   clear(): void {
     this.head = this.count = 0;
+    this.base = this.lastProps = undefined;
+    this.changes.length = 0;
   }
-  push(frame: TelemetryFrame): void {
+  push(frame: TelemetryFrame, props?: Float32Array): void {
+    // Ao descartar o quadro mais antigo, avance a pose de referência do anel.
+    if (this.full && this.base) applyChanges(this.base, this.changes[this.head]);
+    this.changes[this.head] = props?.length ? this.recordProps(props) : undefined;
     pack(frame, this.data, this.head * FRAME_FLOATS);
     this.head = (this.head + 1) % this.capacity;
     if (this.count < this.capacity) this.count++;
+  }
+  private recordProps(props: Float32Array): Float32Array | undefined {
+    if (!this.base || !this.lastProps) {
+      this.base = props.slice();
+      this.lastProps = props.slice();
+      return;
+    }
+    let moved: number[] | undefined;
+    for (let i = 0; i < props.length; i += PROP_STRIDE) {
+      for (let j = 0; j < PROP_STRIDE; j++) {
+        // Despreza ruído abaixo de 2 mm ou 0,002 por componente do quatérnio.
+        if (Math.abs(props[i + j] - this.lastProps[i + j]) < 0.002) continue;
+        moved ??= [];
+        moved.push(i);
+        for (let k = 0; k < PROP_STRIDE; k++) moved.push((this.lastProps[i + k] = props[i + k]));
+        break;
+      }
+    }
+    return moved ? new Float32Array(moved) : undefined;
   }
   read(index: number, out: TelemetryFrame): void {
     if (index < 0 || index >= this.count) throw new RangeError(`Quadro ${index} de ${this.count}`);
     unpack(this.data, this.slot(index) * FRAME_FLOATS, out);
   }
   /** Cópia independente dos quadros de `from` a `to` (sem incluir `to`). */
-  copy(from = 0, to = this.count): TelemetryLog {
+  copy(from = 0, to = this.count): Tape {
     const a = Math.max(0, Math.min(from, this.count));
     const n = Math.max(0, Math.min(to, this.count) - a);
     const out = new Float32Array(n * FRAME_FLOATS);
@@ -68,7 +119,13 @@ export class Recorder implements TelemetryLog {
     const first = Math.min(n, this.capacity - start);
     out.set(this.data.subarray(start * FRAME_FLOATS, (start + first) * FRAME_FLOATS));
     if (first < n) out.set(this.data.subarray(0, (n - first) * FRAME_FLOATS), first * FRAME_FLOATS);
-    return new Tape(out);
+    const base = this.base?.slice();
+    if (base) for (let i = 0; i < a; i++) applyChanges(base, this.changes[this.slot(i)]);
+    return new Tape(
+      out,
+      base,
+      this.base ? Array.from({ length: n }, (_, i) => this.changes[this.slot(a + i)]) : [],
+    );
   }
   private slot(index: number): number {
     return (this.head - this.count + index + this.capacity) % this.capacity;

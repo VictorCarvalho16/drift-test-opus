@@ -16,6 +16,8 @@ export interface TelemetryFrame {
 export interface TelemetryLog {
   /** Quadros guardados; 0 é o mais antigo. */
   readonly length: number;
+  /** Se out já contém a pose do quadro previous, só aplica as mudanças seguintes. */
+  propsAt?(index: number, out?: Float32Array, previous?: number): Float32Array | undefined;
   read(index: number, out: TelemetryFrame): void;
 }
 

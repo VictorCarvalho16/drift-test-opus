@@ -3,6 +3,13 @@ import type { Weather } from '../contracts';
 import { nf } from './setup-info';
 import type { LessonState, MenuActions, MenuState } from './state';
 
+export function lessonKeys(text: string, rows: MenuState['keys']): string {
+  return text.replace(/\{(\w+)\}/g, (_, id: string) => {
+    const row = rows.find((k) => k.id === id);
+    return row?.keys[0]?.label ?? '[' + (row?.name ?? id) + ' sem tecla]';
+  });
+}
+
 interface Props {
   s: MenuState;
   a: MenuActions;
@@ -46,7 +53,7 @@ function Quiz({ l, a }: { l: LessonState; a: MenuActions }) {
 
 function Lesson({ s, a, l, back }: Props & { l: LessonState; back(): void }) {
   const { def, phase, progress, feedback } = l.view;
-  const changed = s.keys.filter((k) => k.changed);
+
   const next = s.lessons.find((x) => x.def.number === def.number + 1);
   const done = phase === 'concluida';
   return (
@@ -118,15 +125,9 @@ function Lesson({ s, a, l, back }: Props & { l: LessonState; back(): void }) {
       <h3>Como fazer</h3>
       <ol class="steps">
         {def.steps.map((x) => (
-          <li key={x.keys}>{s.touch ? x.touch : x.keys}</li>
+          <li key={x.keys}>{s.touch ? x.touch : lessonKeys(x.keys, s.keys)}</li>
         ))}
       </ol>
-      {!s.touch && changed.length > 0 && (
-        <p class="note">
-          Os passos usam as teclas de fábrica. Você trocou:{' '}
-          {changed.map((k) => `${k.name} = ${k.keys.map((x) => x.label).join(' ou ')}`).join('; ')}.
-        </p>
-      )}
       <h3>Para concluir</h3>
       <p>{def.criterion}</p>
       {def.simplified && (

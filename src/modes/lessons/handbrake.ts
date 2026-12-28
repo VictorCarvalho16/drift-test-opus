@@ -20,11 +20,11 @@ const def: LessonDef = {
   steps: [
     { keys: 'Chegue reto, entre 40 e 55 km/h.', touch: 'Chegue reto, entre 40 e 55 km/h.' },
     {
-      keys: 'Segure A ou D e aperte Espaço por menos de meio segundo.',
+      keys: 'Segure {left} ou {right} e aperte {handbrake} por menos de meio segundo.',
       touch: 'Segure ◀ ou ▶ e aperte Freio de mão por menos de meio segundo.',
     },
     {
-      keys: 'Solte o Espaço, aperte W e segure o drift por 2 s.',
+      keys: 'Solte o {handbrake}, aperte {throttle} e segure o drift por 2 s.',
       touch: 'Solte o Freio de mão, segure Acelerar e mantenha o drift por 2 s.',
     },
   ],

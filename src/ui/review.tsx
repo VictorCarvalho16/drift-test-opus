@@ -124,8 +124,7 @@ export function ReplayTab({ s, a, cursor }: { s: MenuState; a: MenuActions; curs
         ))}
       </div>
       <p class="simplified">
-        Arraste nos gráficos para mover o replay. A área clara do ângulo é a faixa de 20° a 45°. Os cones
-        aparecem onde ficaram no fim, porque o replay grava só o carro.
+        Arraste nos gráficos para mover o replay. A área clara do ângulo é a faixa de 20° a 45°.
       </p>
       {r.source === 'comparacao' && (
         <div class="actions">

@@ -14,10 +14,13 @@ const def: LessonDef = {
   title: 'Zerinho',
   goal: 'Soltar a traseira com o acelerador e continuar girando no mesmo lugar.',
   steps: [
-    { keys: 'Parado, segure A ou D.', touch: 'Parado, segure ◀ ou ▶.' },
-    { keys: 'Aperte W até a traseira escorregar.', touch: 'Segure Acelerar até a traseira escorregar.' },
+    { keys: 'Parado, segure {left} ou {right}.', touch: 'Parado, segure ◀ ou ▶.' },
     {
-      keys: 'Continue segurando a direção. Se o ângulo crescer demais, solte o W por um instante.',
+      keys: 'Aperte {throttle} até a traseira escorregar.',
+      touch: 'Segure Acelerar até a traseira escorregar.',
+    },
+    {
+      keys: 'Continue segurando a direção. Se o ângulo crescer demais, solte o {throttle} por um instante.',
       touch: 'Continue segurando a seta. Se o ângulo crescer demais, solte Acelerar por um instante.',
     },
   ],

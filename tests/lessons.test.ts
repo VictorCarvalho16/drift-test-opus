@@ -11,6 +11,8 @@ import { Ghost, LOOP, type GhostPlan } from './helpers/circuit';
 import { initPhysics } from './helpers/drive';
 import { inGear, throttleToSlide } from './helpers/maneuvers';
 import { drive, Rig, script } from './helpers/record';
+import { lessonKeys } from '../src/ui/modes';
+import { DEFAULT_BINDINGS, keyLabel, type Action } from '../src/input/bindings';
 import { attend } from './helpers/school';
 
 beforeAll(initPhysics);
@@ -22,6 +24,22 @@ const context = () => ({
 
 describe('conteúdo', () => {
   const defs = listLessons(PATIO, LOOP);
+  test('os passos mostram a tecla atual do freio de mão e mantêm o texto de toque', () => {
+    const rows = (Object.keys(DEFAULT_BINDINGS) as Action[]).map((id) => ({
+      id,
+      name: id,
+      keys: DEFAULT_BINDINGS[id].map((code) => ({ fixed: false, label: keyLabel(code) })),
+    }));
+    const steps = defs.flatMap((d) => d.steps);
+    const step = steps.find((s) => s.keys.includes('{handbrake}'))!;
+    expect(lessonKeys(step.keys, rows)).toContain('Espaço');
+    rows.find((k) => k.id === 'handbrake')!.keys[0].label = 'V';
+    expect(lessonKeys(step.keys, rows)).toMatch(/\bV\b/);
+    for (const s of steps) {
+      expect(lessonKeys(s.keys, rows)).not.toMatch(/sem tecla|[{}]/);
+      expect(s.touch).not.toContain('{');
+    }
+  });
   test('são nove, com passos para teclado e para toque', () => {
     expect(defs.map((d) => d.number)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
     for (const d of defs) {

@@ -61,6 +61,7 @@ import { FAROL, PATIO } from '../world';
 import { AbTest, type AbPlace } from './ab';
 import { BENCH_STEPS, Benchmark, benchResults, benchSummary, clearBench, FpsMeter } from './benchmark';
 import { deliver, download, photoName, toPng } from './photo';
+import { openComparison, readComparison, writeComparison } from './ab-store';
 import { Replay, tapeOf, type Tape } from './replay';
 import { Showroom } from './showroom';
 import { Session } from './session';
@@ -224,6 +225,26 @@ async function boot(): Promise<void> {
   const h = Number(query.get('h'));
 
   await RAPIER.init();
+  let comparisonDb: IDBDatabase | undefined;
+  const unavailable =
+    'Não foi possível acessar a comparação salva. As passadas desta sessão podem se perder ao recarregar.';
+  if (!bench) {
+    try {
+      comparisonDb = await openComparison();
+      const previous = await readComparison(comparisonDb);
+      if (previous) ab.restore(previous, TRACKS);
+    } catch {
+      ab.warning = unavailable;
+    }
+  }
+  function saveComparison(): void {
+    if (!comparisonDb) return;
+    ab.warning = '';
+    void writeComparison(comparisonDb, ab.snapshot()).catch(() => {
+      ab.warning = unavailable;
+      paint();
+    });
+  }
   const createSession = (place: Place): Session =>
     new Session(
       RAPIER,
@@ -234,7 +255,7 @@ async function boot(): Promise<void> {
         assists,
         touch,
         onRun(run) {
-          const said = ab.add(run, here());
+          const said = ab.add(run, here(), saveComparison);
           if (said) hud.toast(said, 5);
           extra.ab = ab.hint(here());
         },
@@ -353,7 +374,6 @@ async function boot(): Promise<void> {
       id,
       name: ACTION_NAMES[id],
       keys: saved.bindings[id].map((c) => ({ label: keyLabel(c), fixed: c === 'Escape' })),
-      changed: saved.bindings[id].join() !== DEFAULT_BINDINGS[id].join(),
     }));
     if (menu.replay && replay) {
       menu.replay.playing = replay.playing;
@@ -1020,6 +1040,7 @@ async function boot(): Promise<void> {
     abStart() {
       const begin = (): void => {
         ab.start(here());
+        saveComparison();
         session.restart();
         placeCar();
         drive();
@@ -1034,6 +1055,7 @@ async function boot(): Promise<void> {
     },
     abReset() {
       ab.reset();
+      saveComparison();
       extra.ab = '';
       paint();
     },
@@ -1228,7 +1250,7 @@ async function boot(): Promise<void> {
     view.motionBlur = replay !== null && !replay.other && o.motionBlur && !o.calm;
     if (replay) {
       if (replay.ghost) view.showGhost(replay.ghost, replay.other!.setup.frontWeight);
-      view.draw(replay.a, replay.b, replay.k, props, 0, false, replay.playing ? dt : 0);
+      view.draw(replay.a, replay.b, replay.k, replay.props ?? props, 0, false, replay.playing ? dt : 0);
     } else
       view.draw(session.prev, session.cur, acc / DT, props, input.look, input.lookBack, running ? dt : 0);
   }
