@@ -122,13 +122,13 @@ export class RunTracker {
     return true;
   }
 
-  step(frame: TelemetryFrame, assists?: AssistConfig): Run | null {
+  step(frame: TelemetryFrame, assists?: AssistConfig, props?: Float32Array): Run | null {
     if (!this.section) return null;
     this.event = this.section.step(frame.car);
     if (this.start) this.checkAssists(assists ?? this.context().assists);
     let run: Run | null = null;
     if (this.event === 'completou' && this.start) {
-      this.tape.push(frame);
+      this.tape.push(frame, props);
       const now = this.context();
       if (same(now, this.start)) {
         const log = this.tape.copy();
@@ -147,7 +147,7 @@ export class RunTracker {
       this.start = { setup: { ...now.setup }, assists: { ...now.assists }, weather: now.weather };
       this.tape.clear();
     } else if (this.event === 'cancelou' || this.event === 'fora') this.start = null;
-    if (this.start) this.tape.push(frame);
+    if (this.start) this.tape.push(frame, props);
     return run;
   }
 }

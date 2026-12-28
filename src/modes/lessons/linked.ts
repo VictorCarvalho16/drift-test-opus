@@ -37,7 +37,7 @@ const defFor = (track: TrackDef, route: RouteLine, stretch: Stretch): LessonDef 
       touch: 'Passe pela faixa marcada no lado de dentro de cada curva.',
     },
     {
-      keys: 'Antes do fim da curva, segure a tecla contrária (A ou D) para já chegar de lado na próxima.',
+      keys: 'Antes do fim da curva, segure a tecla contrária ({left} ou {right}) para já chegar de lado na próxima.',
       touch: 'Antes do fim da curva, segure a seta contrária (◀ ou ▶) para já chegar de lado na próxima.',
     },
     {

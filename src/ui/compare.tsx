@@ -43,9 +43,11 @@ function Side({
 export function CompareTab({ s, a }: { s: MenuState; a: MenuActions }) {
   const { ab } = s;
   const cursor = useMemo(() => new Cursor(), []);
+  const warning = ab.warning && <p role="alert">{ab.warning}</p>;
   if (ab.step === 'inicio')
     return (
       <>
+        {warning}
         <h2>O que mudou de verdade?</h2>
         <p>Compare dois ajustes no mesmo trecho da pista. O jogo mede, e você vê se a diferença é real.</p>
         <ol class="steps">
@@ -78,6 +80,7 @@ export function CompareTab({ s, a }: { s: MenuState; a: MenuActions }) {
   const changed = ab.a.setup && ab.b.setup ? changesBetween(ab.a.setup, ab.b.setup) : [];
   return (
     <>
+      {warning}
       <p class="note">
         Trecho: <b>{ab.where}</b>
       </p>

@@ -1,5 +1,6 @@
 import type { AssistConfig, Comparison, Run, SetupParams, TrackDef, Weather } from '../contracts';
 import { compareRuns, MIN_RUNS, sectionFor } from '../modes';
+import { restoreRun, storeRun, type SavedComparison } from './ab-store';
 import type { AbState, AbStep } from '../ui';
 
 /** Passadas guardadas por lado: as mais novas substituem as antigas. */
@@ -23,6 +24,55 @@ export class AbTest {
   b: Run[] = [];
   private result: Comparison | null = null;
 
+  warning = '';
+  snapshot(): SavedComparison | null {
+    if (!this.home) return null;
+    return {
+      version: 1,
+      home: { ...this.home, track: this.home.track.id },
+      a: this.a.map(storeRun),
+      b: this.b.map(storeRun),
+    };
+  }
+  restore(saved: SavedComparison, tracks: Record<string, TrackDef>): void {
+    try {
+      if (
+        saved.version !== 1 ||
+        !Object.hasOwn(tracks, saved.home.track) ||
+        saved.a.length > KEEP ||
+        saved.b.length > KEEP
+      )
+        throw new Error();
+      const track = tracks[saved.home.track];
+      const home = { ...saved.home, track };
+      const a = saved.a.map(restoreRun),
+        b = saved.b.map(restoreRun);
+      if (
+        !home.setup ||
+        !home.assists ||
+        !['seco', 'molhado'].includes(home.weather) ||
+        (b.length && a.length < MIN_RUNS)
+      )
+        throw new Error();
+      for (const r of [...a, ...b]) {
+        if (
+          r.trackId !== track.id ||
+          r.weather !== home.weather ||
+          !same(home.assists, r.assists) ||
+          !same(a.includes(r) ? home.setup : b[0].setup, r.setup)
+        )
+          throw new Error();
+      }
+      const result = b.length ? compareRuns(a, b, track) : null;
+      if (result?.rows.length === 0) throw new Error();
+      this.home = home;
+      this.a = a;
+      this.b = b;
+      this.result = result;
+    } catch {
+      this.warning = 'A comparação salva é antiga ou inválida e foi ignorada. Comece uma nova.';
+    }
+  }
   get active(): boolean {
     return this.home !== null;
   }
@@ -65,7 +115,7 @@ export class AbTest {
   }
 
   /** Guarda a passada do lado certo. Devolve o aviso para a tela; vazio quando não há comparação. */
-  add(run: Run, now: AbPlace): string {
+  add(run: Run, now: AbPlace, onRecorded?: () => void): string {
     if (!this.home || now.lesson) return '';
     const why = this.blocked(now);
     if (why) return `Passada fora da comparação. ${why}`;
@@ -87,6 +137,7 @@ export class AbTest {
     side.push(run);
     if (side.length > KEEP) side.shift();
     this.result = this.b.length ? compareRuns(this.a, this.b, track) : null;
+    onRecorded?.();
     const n = Math.min(side.length, MIN_RUNS);
     const next =
       side.length !== MIN_RUNS
@@ -103,6 +154,7 @@ export class AbTest {
     const { home, a, b } = this;
     const track = home?.track ?? now.track;
     return {
+      warning: this.warning,
       step: this.step(now.setup),
       need: MIN_RUNS,
       a: { count: a.length, setup: home ? (a[0]?.setup ?? home.setup) : null },

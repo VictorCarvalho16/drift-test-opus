@@ -186,7 +186,15 @@ describe('comparação guiada e replay', () => {
     assists = ASSIST_PRESETS.iniciante;
 
     // Fantasma do lado A no replay do lado B
-    const { main, ghost } = ab.pair!;
+    const restored = new AbTest();
+    const snapshot = structuredClone(ab.snapshot()!);
+    restored.restore({ ...snapshot, version: 0 }, { [PATIO.id]: PATIO });
+    expect(restored.active).toBe(false);
+    expect(restored.warning).toMatch(/antiga/);
+    const resumed = new AbTest();
+    resumed.restore(snapshot, { [PATIO.id]: PATIO });
+    expect(resumed.view(here())).toEqual(view);
+    const { main, ghost } = resumed.pair!;
     const r = new Replay({ log: main.log, setup }, { log: ghost.log, setup }, PATIO);
     r.align = 'lugar';
     const angle = (p: { x: number; z: number }): number => Math.atan2(p.z - 12, p.x - 55);

@@ -17,13 +17,13 @@ const def: LessonDef = {
   title: 'O peso do carro',
   goal: 'Sentir que frear, acelerar e virar mudam o peso em cada pneu.',
   steps: [
-    { keys: 'Aperte W até uns 40 km/h.', touch: 'Segure Acelerar até uns 40 km/h.' },
+    { keys: 'Aperte {throttle} até uns 40 km/h.', touch: 'Segure Acelerar até uns 40 km/h.' },
     {
-      keys: 'Peso para a frente: aperte S. Para trás: solte e aperte W de novo.',
+      keys: 'Peso para a frente: aperte {brake}. Para trás: solte e aperte {throttle} de novo.',
       touch: 'Peso para a frente: Freio. Para trás: solte e segure Acelerar de novo.',
     },
     {
-      keys: 'Peso para o lado: segure A ou D. O peso vai para o lado de fora da curva.',
+      keys: 'Peso para o lado: segure {left} ou {right}. O peso vai para o lado de fora da curva.',
       touch: 'Peso para o lado: segure ◀ ou ▶. O peso vai para o lado de fora da curva.',
     },
   ],

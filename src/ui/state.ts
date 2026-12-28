@@ -144,6 +144,7 @@ export class Cursor {
 
 export type AbStep = 'inicio' | 'a' | 'mudar' | 'b' | 'pronto';
 export interface AbState {
+  warning: string;
   step: AbStep;
   need: number;
   a: { count: number; setup: SetupParams | null };
@@ -160,7 +161,6 @@ export interface KeyRow {
   id: Action;
   name: string;
   keys: { label: string; fixed: boolean }[];
-  changed: boolean;
 }
 /** O que a tela de teclas está esperando. */
 export interface KeyCapture {

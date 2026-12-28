@@ -69,7 +69,7 @@ interface CarAsset { url: string; scale: Vec3; wheelNodes: [string, string, stri
 - **Telemetria:** buffer circular de `Float32Array`, 30 s a 60 Hz, com posição na pista para o A/B.
 - **Replay:** estados gravados, não ressimulação. Funciona mesmo entre navegadores.
 - **Determinismo prometido:** mesmo build, mesmo navegador e mesma máquina. `Math.sin/exp/pow` já diferem entre Node e Chromium.
-- **Salvamento:** `localStorage` com versão e migração. Nada sai do computador.
+- **Salvamento:** Perfil no `localStorage` com versão e migração. Comparação A/B no IndexedDB, com versão e vetores de telemetria e poses de cones. Nada sai do computador.
 
 ## 6. Renderização
 - `WebGPURenderer` com fallback WebGL 2 embutido. Pós-processamento em um único módulo.

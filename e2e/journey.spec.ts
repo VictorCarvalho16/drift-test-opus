@@ -263,6 +263,11 @@ test('compara dois ajustes de ponta a ponta e vê o fantasma no replay', async (
   await page.getByRole('button', { name: 'Começar pelo lado A' }).click();
   await record(page, 'a', 3, 60);
   await expect(page.locator('[data-id=abtext]')).toHaveText('Lado A pronto. Mude um ajuste.');
+  const measured = await game(page, (g) => g.comparacao().a.count);
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Antes de começar' })).toBeVisible({ timeout: 60000 });
+  await start(page);
+  expect(await game(page, (g) => g.comparacao())).toMatchObject({ step: 'mudar', a: { count: measured } });
   await page.keyboard.press('o');
   await page.getByRole('button', { name: 'Avançado' }).click();
   await page.getByRole('button', { name: /^Potência/ }).click();
@@ -717,5 +722,20 @@ test('garagem: o carro acompanha o ajuste, gira, esconde e devolve o jogo como e
   expect(await page.evaluate('JSON.stringify(globalThis.__jogo.estado().position)')).toBe(before);
   await page.getByRole('button', { name: 'Dirigir' }).click();
   await expect.poll(shown).toBe(false);
+  await healthy(page, problems);
+});
+
+test('lição 4 mostra o freio de mão remapeado', async ({ page }) => {
+  const problems = await open(page);
+  await start(page);
+  await page.keyboard.press('o');
+  await tab(page, 'Opções');
+  await page.getByRole('button', { name: 'Trocar a tecla Espaço de Freio de mão' }).click();
+  await page.keyboard.press('v');
+  await tab(page, 'Modos');
+  await page.getByRole('radio', { name: /Escola de Drift/ }).click();
+  await page.getByRole('button', { name: /^4/ }).click();
+  await expect(page.locator('.steps')).toContainText('aperte V por menos de meio segundo');
+  await expect(page.locator('.steps')).not.toContainText('Espaço');
   await healthy(page, problems);
 });

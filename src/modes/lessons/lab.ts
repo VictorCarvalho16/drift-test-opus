@@ -47,7 +47,7 @@ const def: LessonDef = {
       touch: 'Tente segurar o drift no círculo por 30 s com o carro mal ajustado e repare no defeito.',
     },
     {
-      keys: 'Abra o Laboratório (O), mude um ajuste e meça mais 30 s no círculo.',
+      keys: 'Abra o Laboratório ({lab}), mude um ajuste e meça mais 30 s no círculo.',
       touch: 'Abra o Laboratório, mude um ajuste e meça mais 30 s no círculo.',
     },
   ],

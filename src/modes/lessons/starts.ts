@@ -29,15 +29,15 @@ const def: LessonDef = {
   goal: 'Soltar a traseira com o acelerador, com o balanço do carro e com um tranco.',
   steps: [
     {
-      keys: 'Power over: a 50-60 km/h, segure A ou D e aperte W até a traseira sair.',
+      keys: 'Power over: a 50-60 km/h, segure {left} ou {right} e aperte {throttle} até a traseira sair.',
       touch: 'Power over: a 50-60 km/h, segure ◀ ou ▶ e Acelerar até a traseira sair.',
     },
     {
-      keys: 'Feint: vire meio segundo para fora da curva, troque para dentro e aperte W.',
+      keys: 'Feint: vire meio segundo para fora da curva, troque para dentro e aperte {throttle}.',
       touch: 'Feint: vire meio segundo para fora da curva, troque para dentro e segure Acelerar.',
     },
     {
-      keys: 'Tranco (clutch kick): virando com W apertado, dê um toque curto em L, a embreagem.',
+      keys: 'Tranco (clutch kick): virando com {throttle} apertado, dê um toque curto em {clutch}, a embreagem.',
       touch:
         'Tranco: virando com Acelerar apertado, dê um toque curto no Freio de mão. Ele abre a embreagem, o giro sobe e volta de uma vez.',
     },

@@ -22,11 +22,11 @@ const def: LessonDef = {
       touch: 'Acelere até uns 45 km/h e chegue com o círculo à sua esquerda.',
     },
     {
-      keys: 'Segure A e dê um toque no Espaço para a traseira soltar. Depois, W.',
+      keys: 'Segure {left} e dê um toque no {handbrake} para a traseira soltar. Depois, {throttle}.',
       touch: 'Segure ◀ e dê um toque no Freio de mão para a traseira soltar. Depois, Acelerar.',
     },
     {
-      keys: 'Abrindo demais? Mais ângulo: toque em A. Fechando demais? Toque em D.',
+      keys: 'Abrindo demais? Mais ângulo: toque em {left}. Fechando demais? Toque em {right}.',
       touch: 'Abrindo demais? Mais ângulo: toque em ◀. Fechando demais? Toque em ▶.',
     },
   ],

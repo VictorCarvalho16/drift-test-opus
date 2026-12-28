@@ -250,7 +250,7 @@ Não recarregue a página no meio: a comparação se perde.
 | O treinador acertou 97% das causas em testes com pilotos automáticos | Que ele acerta 97% com pessoas: isso não foi medido |
 | O FPS que você mediu no seu PC | FPS em outros computadores |
 
-**Limitações que vale dizer:** o atrito no molhado é uma estimativa; o pneu não esquenta nem gasta; o replay não grava o movimento dos cones; no Firefox o controle não vibra; os gatilhos do controle do PS5 não oferecem resistência.
+**Limitações que vale dizer:** o atrito no molhado é uma estimativa; o pneu não esquenta nem gasta; no Firefox o controle não vibra; os gatilhos do controle do PS5 não oferecem resistência.
 
 ## Se for publicar o vídeo
 O jogo foi feito para uso local. Antes de publicar:

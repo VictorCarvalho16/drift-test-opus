@@ -24,15 +24,15 @@ const def: LessonDef = {
   goal: 'Sentir a força chegar atrasada e pisar antes de precisar dela.',
   steps: [
     {
-      keys: 'Reto, a uns 50 km/h: solte o W por 1 s, depois aperte até o fim e veja a barra Turbo encher.',
+      keys: 'Reto, a uns 50 km/h: solte o {throttle} por 1 s, depois aperte até o fim e veja a barra Turbo encher.',
       touch: 'Reto, a uns 50 km/h: solte Acelerar por 1 s, depois segure e veja a barra Turbo encher.',
     },
     {
-      keys: 'Para o drift: aperte W ainda reto. Com a barra acima da metade, vire com A ou D.',
+      keys: 'Para o drift: aperte {throttle} ainda reto. Com a barra acima da metade, vire com {left} ou {right}.',
       touch: 'Para o drift: segure Acelerar ainda reto. Com a barra acima da metade, vire com ◀ ou ▶.',
     },
     {
-      keys: 'No drift, não solte o W por muito tempo: o turbo esvazia, e a força demora a voltar.',
+      keys: 'No drift, não solte o {throttle} por muito tempo: o turbo esvazia, e a força demora a voltar.',
       touch: 'No drift, não solte Acelerar por muito tempo: o turbo esvazia, e a força demora a voltar.',
     },
   ],
