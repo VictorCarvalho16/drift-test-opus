@@ -38,13 +38,13 @@ const TEMPLATE = `
 <div class="hud-angle" role="img" aria-label="Ângulo de drift">
   <svg viewBox="0 0 260 122" width="300">
     <defs><pattern id="hatch" width="7" height="7" patternTransform="rotate(45)" patternUnits="userSpaceOnUse">
-      <rect width="7" height="7" fill="#1fa3a3"/><rect width="2.4" height="7" fill="#0c4b4d"/></pattern></defs>
+      <rect width="7" height="7" fill="var(--ag-ice-cyan)"/><rect width="2.4" height="7" fill="#176c82"/></pattern></defs>
     <path d="${arc(-70, 70, 104)}" class="track"/>
     <path d="${arc(-BAND[1], -BAND[0], 104)}" class="band"/><path d="${arc(BAND[0], BAND[1], 104)}" class="band"/>
     ${TICKS.map((t) => `<path d="M ${polar(t, 88)} L ${polar(t, 94)}" class="tick"/>`).join('')}
     <g data-id="needle"><path d="M 130 14 L 124 34 L 136 34 Z" class="needle"/></g>
   </svg>
-  <div class="angle-value"><b data-id="angle">0°</b><span data-id="verdict">Reto</span></div>
+  <div class="angle-value"><small>Ângulo</small><b data-id="angle">0°</b><span data-id="verdict">Reto</span></div>
 </div>
 <div class="hud-left">
   <div class="hud-setup" data-id="setup"></div>
@@ -197,8 +197,8 @@ export class Hud {
     const side = Math.round(Math.abs(left - 0.5) * 100) + 50;
     el.weighttext.textContent = `Peso: ${Math.round(front * 100)}% na frente${side > 54 ? `, ${side}% ${left > 0.5 ? 'à esquerda' : 'à direita'}` : ''}`;
     const abs = Math.round(Math.abs(deg));
-    el.angle.textContent = `${abs}°`;
-    el.verdict.textContent =
+    write(el.angle, `${abs}°`);
+    const verdict =
       s.speed < 2 || abs < 6
         ? 'Reto'
         : abs < BAND[0]
@@ -208,9 +208,17 @@ export class Hud {
             : abs < 90
               ? 'Demais'
               : 'Rodou';
-    el.speed.textContent = String(Math.round(msToKmh(s.speed)));
-    el.gear.textContent = s.gear < 0 ? 'Ré' : `${s.gear}ª`;
-    el.rpmtext.textContent = `${Math.round(s.rpm / 50) * 50} rpm${s.limiter ? ' · limite' : ''}`;
+    write(el.verdict, verdict);
+    const warning = s.speed >= 2 && abs > BAND[1];
+    el.verdict.classList.toggle('warning', warning);
+    el.verdict.classList.toggle('target', s.speed >= 2 && abs >= BAND[0] && !warning);
+    write(el.speed, String(Math.round(msToKmh(s.speed))));
+    write(el.gear, s.gear < 0 ? 'Ré' : `${s.gear}ª`);
+    write(
+      el.rpmtext,
+      s.limiter ? '▲ Limite' : `${s.rpm > 6700 ? '▲ ' : ''}${Math.round(s.rpm / 50) * 50} rpm`,
+    );
+    el.rpmtext.classList.toggle('warning', s.limiter || s.rpm > 6700);
     for (let i = 0; i < 4; i++) {
       const w = s.wheels[i];
       const tile = el[`fill${i}`].parentElement!;

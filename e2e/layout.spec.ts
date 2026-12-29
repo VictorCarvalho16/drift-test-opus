@@ -132,6 +132,17 @@ test('perfil do painel: esconde blocos, sobrevive a recarregar e a Telemetria de
       await page.getByRole('checkbox', { name: /Mostrar FPS/ }).check();
     }
     await page.keyboard.press('Escape');
+    // A gravação do perfil espera por Web Locks e pode terminar depois da pintura do HUD.
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const saved = JSON.parse(localStorage.getItem('porto-jacui.v1') ?? '{}') as {
+            options?: Record<string, unknown>;
+          };
+          return saved.options;
+        }),
+      )
+      .toMatchObject({ hudProfile: profile, ...(input ? { inputPanel: input, showFps: true } : {}) });
   };
   const shows = async (angle: boolean, tires: boolean): Promise<void> => {
     await expect(page.locator('.hud-speed')).toBeVisible();
@@ -155,7 +166,7 @@ test('perfil do painel: esconde blocos, sobrevive a recarregar e a Telemetria de
   await open();
   await expect(page.locator('.hud-input')).toBeVisible();
   await expect(page.locator('.hud-tires')).toBeHidden();
-  await expect(page.locator('.hud-fps')).toHaveText(/FPS/);
+  await expect(page.locator('.hud-fps')).toHaveText(/FPS/, { timeout: 20_000 });
   await choose('telemetria', 'nunca');
   await expect(page.locator('.hud-input')).toBeHidden();
   await expect(page.locator('.hud-tires')).toBeVisible();

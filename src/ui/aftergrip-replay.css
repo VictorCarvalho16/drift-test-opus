@@ -1,0 +1,126 @@
+/* Replay e comparação usam o mesmo código de linhas, inclusive em monocromia. */
+.sheet
+  :is(
+    .clock,
+    .plot-value,
+    .plot-top,
+    .plot-bottom,
+    .count-runs,
+    .evidence dd,
+    .table-wrap td,
+    .track-position output
+  ) {
+  font: var(--ag-data);
+  font-size: 0.94rem;
+  font-variant-numeric: tabular-nums;
+}
+.transport {
+  border-bottom: 1px solid var(--line);
+}
+.transport .clock b,
+.track-position output,
+.table-wrap .is-b td:last-child {
+  color: var(--hot);
+}
+.timeline input,
+.track-position input {
+  min-height: var(--ag-touch-min);
+  accent-color: var(--hot);
+}
+.timeline i {
+  color: var(--alert);
+  pointer-events: none;
+}
+.track-position {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+}
+.track-position input {
+  grid-column: 1 / -1;
+  width: 100%;
+  margin: 0;
+}
+.plot {
+  min-width: 0;
+}
+.plot header {
+  gap: 0 10px;
+  padding-bottom: 4px;
+}
+.plot-value {
+  color: var(--muted);
+}
+.plot-area {
+  background: var(--surface);
+  border-radius: 2px;
+}
+.plot-band {
+  fill: rgb(139 70 255 / 24%);
+}
+.plot-line,
+.swatch,
+.side-box {
+  --series: var(--hot);
+}
+.plot-line.s1,
+.swatch.s1,
+.side-b {
+  --series: var(--alert);
+}
+.plot .plot-line {
+  stroke: var(--series);
+}
+.sheet .swatch {
+  border-top-color: var(--series);
+}
+.sheet :is(.plot-top, .plot-bottom) {
+  font-size: 0.75rem;
+  line-height: 1.25;
+  background: var(--ink);
+  padding-inline: 3px;
+}
+.side-box {
+  border-radius: 2px;
+  border-top: 3px solid var(--series);
+  overflow-wrap: anywhere;
+}
+.side-b {
+  border-top-style: dashed;
+}
+.side-box.now {
+  background: var(--surface);
+  border-color: var(--series);
+}
+.side-box.now b {
+  color: var(--series);
+}
+.table-wrap th {
+  background: var(--ink);
+}
+.table-wrap th:first-child {
+  position: sticky;
+  left: 0;
+  min-width: 7rem;
+  max-width: 9rem;
+}
+.table-wrap thead th:nth-child(2) {
+  color: var(--hot);
+}
+.table-wrap thead th:nth-child(3) {
+  color: var(--alert);
+}
+@media (max-width: 500px) {
+  .sides {
+    grid-template-columns: 1fr;
+  }
+  .table-wrap :is(th, td) {
+    padding-inline: 5px;
+  }
+}
+/* O transporte fixo não deve cobrir os gráficos no painel reduzido. */
+@media (max-height: 600px), (max-width: 900px) {
+  .watching .transport {
+    position: static;
+  }
+}

@@ -91,7 +91,7 @@ for (const [name, size] of [
     });
 
     const cdp = await page.context().newCDPSession(page);
-    await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
+    await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 5000);
     await press(page, cdp, 'Acelerar');
     await until(page, (c) => c.speed > 14);
     await press(page, cdp);

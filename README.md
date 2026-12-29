@@ -1,12 +1,16 @@
-# Porto Jaçuí
+# AFTERGRIP
+
+**GRIP ENDS. SKILL BEGINS.**
 
 **[Jogar no navegador](https://victorcarvalho16.github.io/drift-test-opus/)** · [Enviar feedback](https://github.com/VictorCarvalho16/drift-test-opus/issues/new?template=playtest.md) · [Créditos e licenças](https://victorcarvalho16.github.io/drift-test-opus/creditos.html)
 
-Versão pública de testes. O feedback pelo GitHub é público e exige uma conta. O código do jogo usa a licença MIT. Os modelos, sons e texturas seguem as [licenças dos respectivos autores](ASSETS_LICENSES.md).
+Versão pública de testes. O feedback pelo GitHub é público e exige uma conta. O código do jogo usa a licença MIT. Os modelos, sons, texturas e fontes seguem as [licenças dos respectivos autores](ASSETS_LICENSES.md).
 
-Jogo de drift 3D para navegador que ensina setup de carro: ajustar, dirigir, ver a telemetria, receber uma explicação, comparar e ajustar de novo.
+Aprenda drift em 3D nas ruas de Porto Jaçuí. Ajuste o carro, faça uma volta e compare a telemetria com a tentativa anterior. Jogue no navegador com teclado, controle ou toque.
 
-![Volta do Farol Velho no molhado, em drift](docs/evidence/vis00-percurso-molhado.jpg)
+![Abertura de AFTERGRIP em Porto Jaçuí](docs/evidence/aftergrip-desktop.jpg)
+
+O carro das capturas é uma adaptação de [JDM style Drift Car](https://sketchfab.com/3d-models/jdm-style-drift-car-67613c6c3f8941479fb38b2c3506d319), de SpatialNeglect ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).
 
 - **Escola de Drift:** 9 lições. **Treino Livre:** sem regras. **Desafio:** pontos por ângulo, velocidade e linha.
 - **Duas áreas:** Pátio da Salina e o circuito Volta do Farol Velho, no seco ao entardecer ou molhado à noite.
@@ -16,7 +20,7 @@ Jogo de drift 3D para navegador que ensina setup de carro: ajustar, dirigir, ver
 
 > Jogo educativo e simplificado. Não substitui instrutor nem mecânico. Drift real só em local fechado e autorizado, com equipamento de segurança.
 
-## Jogar
+## Rodar localmente
 Precisa do [Node.js](https://nodejs.org) 22 ou mais novo e do Chrome.
 ```
 npm ci
@@ -51,6 +55,7 @@ As teclas podem ser trocadas em Opções. Também funciona por toque no celular 
 | `npm run e2e` | Gera o build e roda os testes no navegador. `E2E_PORT` troca a porta |
 | `npm run dev`, depois `/dev/world.html` | Página para fotografar as áreas |
 
+- [Identidade visual do AFTERGRIP](docs/aftergrip/README.md)
 - [docs/PLAN.md](docs/PLAN.md): situação, próximos passos e o que falta validar
 - [docs/VIDEO_SCRIPT.md](docs/VIDEO_SCRIPT.md): roteiro do vídeo e do teste completo
 - [docs/SESSION_REPORT.md](docs/SESSION_REPORT.md): tokens, tempo de trabalho e loops gastos até aqui
