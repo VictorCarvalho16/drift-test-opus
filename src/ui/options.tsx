@@ -35,7 +35,8 @@ const TOUCH_KEYS: [string, string][] = [
   ['◀ e ▶', 'Virar'],
   ['Acelerar', 'Segure para andar'],
   ['Freio', 'Frear; parado, dá ré'],
-  ['Freio de mão', 'Solta a traseira'],
+  ['Freio de mão', 'Freia as rodas traseiras e aciona a embreagem'],
+  ['Embreagem', 'Mantenha o acelerador, toque e solte rápido para dar o tranco'],
   ['Ajustes', 'Pausa e abre este painel'],
   ['Câmera', 'Atrás, no capô ou do alto'],
   ['Largada', 'Volta ao ponto inicial'],
@@ -398,8 +399,9 @@ export function OptionsTab({ s, a }: Props) {
             <option value="nunca">Nunca</option>
           </select>
           <small>
-            Volante, acelerador, freio e freio de mão. Mostra a sua tecla, o resultado no carro e o que a
-            ajuda cortou.
+            Volante, acelerador, freio, freio de mão e embreagem. Veja o comando aplicado e os cortes da
+            ajuda. Na embreagem, 0% indica pedal solto e 100% indica pedal pressionado. “Auto” indica que o
+            freio de mão acionou a embreagem.
           </small>
         </label>
       </div>

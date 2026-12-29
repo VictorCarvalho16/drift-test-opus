@@ -1,7 +1,8 @@
+import type { DriverInput } from '../src/contracts';
 import { devices, expect, test, type CDPSession, type Page } from '@playwright/test';
 
 interface Game {
-  estado(): { time: number; speed: number; driftAngle: number };
+  estado(): { time: number; speed: number; driftAngle: number; input: DriverInput };
   erros: string[];
 }
 const phone = devices['iPhone 14'];
@@ -15,8 +16,8 @@ test.use({
 type Car = ReturnType<Game['estado']>;
 const car = (page: Page): Promise<Car> =>
   page.evaluate(() => {
-    const { time, speed, driftAngle } = (globalThis as unknown as { __jogo: Game }).__jogo.estado();
-    return { time, speed, driftAngle };
+    const { time, speed, driftAngle, input } = (globalThis as unknown as { __jogo: Game }).__jogo.estado();
+    return { time, speed, driftAngle, input };
   });
 /** Com o relógio da página parado, avança quadro a quadro até a condição: o dedo solta na hora certa em qualquer PC. */
 async function until(page: Page, done: (c: Car) => boolean, seconds = 10): Promise<void> {
@@ -28,7 +29,11 @@ async function until(page: Page, done: (c: Car) => boolean, seconds = 10): Promi
 }
 
 /** Dedos na tela agora, pelo nome do botão. */
-async function press(page: Page, cdp: CDPSession, ...names: string[]): Promise<void> {
+async function press(
+  page: Page,
+  cdp: CDPSession,
+  ...names: string[]
+): Promise<{ id: number; x: number; y: number }[]> {
   const touchPoints = [];
   for (const [id, name] of names.entries()) {
     const box = (await page.getByRole('button', { name, exact: true }).boundingBox())!;
@@ -39,6 +44,7 @@ async function press(page: Page, cdp: CDPSession, ...names: string[]): Promise<v
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints });
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints });
   }
+  return touchPoints;
 }
 
 for (const [name, size] of [
@@ -79,7 +85,7 @@ for (const [name, size] of [
         return [r.left, r.top, r.right, r.bottom];
       }),
     );
-    expect(boxes).toHaveLength(9);
+    expect(boxes).toHaveLength(10);
     boxes.forEach(([l, t, r, b], i) => {
       expect(l).toBeGreaterThanOrEqual(0);
       expect(t).toBeGreaterThanOrEqual(0);
@@ -182,4 +188,56 @@ test('celular de qualquer tamanho: os botões não cobrem uns aos outros nem o p
     expect(over, `${width}×${height}`).toEqual([]);
     expect(Math.min(...boxes.map((b) => Math.min(b.l, b.t, width - b.r, height - b.b)))).toBeGreaterThan(-1);
   }
+});
+
+test('embreagem independente com três dedos, saída do botão, cancelamento e pausa', async ({ page }) => {
+  await page.addInitScript(() =>
+    localStorage.setItem(
+      'porto-jacui.v1',
+      JSON.stringify({
+        options: { quality: 'baixo', backend: 'webgl', volume: 0.6, calm: false, hudScale: 100 },
+      }),
+    ),
+  );
+  await page.clock.install();
+  await page.goto('/?w=160&h=90&sempausa');
+  await page.getByRole('button', { name: 'Entendi, vamos dirigir' }).tap({ timeout: 60000 });
+  const clutch = page.getByRole('button', { name: 'Embreagem', exact: true });
+  const cdp = await page.context().newCDPSession(page);
+  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 5000);
+  const touchPoints = await press(page, cdp, 'Virar à esquerda', 'Acelerar', 'Embreagem');
+  await page.clock.fastForward(50);
+  await expect(clutch).toHaveAttribute('aria-pressed', 'true');
+  const driving = async (value: number): Promise<void> => {
+    const { input } = await car(page);
+    expect(input.clutch).toBe(value);
+    await expect(page.locator('[data-id=clutchvalue]')).toHaveText(value * 100 + '%');
+    expect(input.handbrake).toBe(0);
+    expect(input.throttle).toBeGreaterThan(0);
+    expect(input.steer).toBeGreaterThan(0);
+  };
+  await driving(1);
+  // Só o terceiro dedo deixa o botão, mantendo os outros dois apoiados.
+  const off = [...touchPoints.slice(0, 2), { id: 2, x: 190, y: 420 }];
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: off });
+  await page.clock.fastForward(50);
+  await expect(clutch).toHaveAttribute('aria-pressed', 'false');
+  await driving(0);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints });
+  await page.clock.fastForward(50);
+  await driving(1);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] });
+  await page.clock.fastForward(50);
+  await expect(page.locator('#touch .on')).toHaveCount(0);
+  expect((await car(page)).input.clutch).toBe(0);
+  await press(page, cdp, 'Embreagem');
+  await expect(clutch).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('Escape');
+  await expect(clutch).toBeHidden();
+  await press(page, cdp);
+  await page.keyboard.press('Escape');
+  await page.clock.fastForward(50);
+  await expect(clutch).toBeVisible();
+  await expect(clutch).toHaveAttribute('aria-pressed', 'false');
+  expect((await car(page)).input.clutch).toBe(0);
 });

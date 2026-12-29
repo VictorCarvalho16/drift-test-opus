@@ -274,7 +274,7 @@ export class Input {
     if (!this.driving) this.menuMove(pad);
     const value = (i: number): number => (this.stale[i] ? 0 : pad.buttons[i].value);
     const steer = -stickCurve(pad.axes[0], this.deadzone);
-    if (steer !== 0) this.source = 'gamepad';
+    if (steer !== 0 || value(4) > 0) this.source = 'gamepad';
     if (steer !== 0) out.steer = steer;
     out.throttle = Math.max(out.throttle, triggerCurve(value(RT)));
     out.brake = Math.max(out.brake, triggerCurve(value(LT)));
