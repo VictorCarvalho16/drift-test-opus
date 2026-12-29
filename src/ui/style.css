@@ -560,9 +560,6 @@ u.mark {
 .sheet.center {
   width: min(620px, 100%);
 }
-.sheet .lead {
-  font-size: 1.15rem;
-}
 .notice {
   background: #2b2320;
   border: 1px solid #7a4a34;
@@ -878,7 +875,7 @@ button.danger {
 }
 .mask,
 .small-effect {
-  background: #33290f;
+  background: #291a3c;
   border-radius: 6px;
   padding: 7px 11px;
   font-size: 0.96rem;
@@ -927,7 +924,7 @@ button.danger {
 }
 .slide-row {
   display: grid;
-  grid-template-columns: 44px 1fr 44px;
+  grid-template-columns: var(--ag-touch-min) minmax(0, 1fr) var(--ag-touch-min);
   gap: 8px;
   align-items: center;
 }
@@ -937,7 +934,7 @@ button.danger {
   font-size: 1.4rem;
 }
 input[type='range'] {
-  height: 44px;
+  height: var(--ag-touch-min);
 }
 select {
   min-height: 44px;
@@ -1012,7 +1009,7 @@ textarea {
   cursor: pointer;
 }
 .file:focus-within {
-  outline: 3px solid #ffd27a;
+  outline: var(--ag-focus);
 }
 .badge {
   justify-self: start;
@@ -1024,7 +1021,7 @@ textarea {
 /* Desenhos */
 .diagram {
   margin: 0;
-  background: #1b1f29;
+  background: var(--surface);
   border-radius: 8px;
   padding: 8px 10px 10px;
 }
@@ -1601,7 +1598,7 @@ th:first-child {
   flex: 1;
 }
 .bindings button {
-  min-width: 44px;
+  min-width: var(--ag-touch-min);
   text-align: center;
   padding: 6px 10px;
 }
@@ -1777,8 +1774,7 @@ summary::before {
   .fields,
   .keys,
   .bindings,
-  .plots.compare,
-  .start-buttons {
+  .plots.compare {
     grid-template-columns: 1fr;
   }
   .inline {
@@ -1926,20 +1922,7 @@ summary::before {
   }
 }
 
-/* Os botões de entrada ficam à vista sem rolar */
 @media (max-width: 720px), (max-height: 600px) {
-  .start-buttons {
-    grid-template-columns: 1fr 1fr;
-    position: sticky;
-    bottom: -20px;
-    background: var(--ink);
-    padding: 10px 0 16px;
-    border-top: 1px solid var(--line);
-  }
-  .start-buttons button {
-    padding: 6px 8px;
-    line-height: 1.2;
-  }
   .transport-row {
     gap: 8px;
   }
@@ -2356,6 +2339,6 @@ summary::before {
 }
 .playtest-links a,
 a.credit {
-  color: #ffbd83;
+  color: var(--ag-ice-cyan);
   text-underline-offset: 3px;
 }

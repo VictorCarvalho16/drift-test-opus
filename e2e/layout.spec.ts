@@ -64,6 +64,7 @@ test('janela de qualquer tamanho, sem toque: nenhum quadro do painel cobre outro
 });
 
 test('menu: em nenhuma aba e nenhum tamanho algo sai pela lateral', async ({ page }) => {
+  await page.clock.install();
   await page.goto('/?w=160&h=90&sempausa');
   await page.getByRole('button', { name: 'Entendi, vamos dirigir' }).click({ timeout: 60_000 });
   await page.evaluate(() => {
@@ -71,6 +72,9 @@ test('menu: em nenhuma aba e nenhum tamanho algo sai pela lateral', async ({ pag
     (globalThis as unknown as { __jogo: { avancar(s: number, f: typeof go): void } }).__jogo.avancar(4, go);
   });
   await page.keyboard.press('Escape');
+  // O teste mede o layout das abas. Pause a renderização 3D enquanto o navegador redimensiona o menu.
+  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
+  await page.evaluate(() => document.fonts.ready);
   const small = [
     [667, 330],
     [750, 342],
