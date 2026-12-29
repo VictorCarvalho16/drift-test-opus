@@ -1,0 +1,135 @@
+#hud {
+  --paper: var(--ag-white);
+  --ink: var(--ag-midnight);
+  --muted: #c9cbde;
+  --sea: var(--ag-ice-cyan);
+  --alert: #ff89ad;
+  color: var(--paper);
+  font-family: Inter, Arial, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+#hud :is(.panel, .hud-angle, .hud-setup, .hud-keys, .hud-toast) {
+  background: rgb(9 11 20 / 90%);
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px #44475e;
+}
+#hud :is(.hud-angle, .hud-speed, .hud-mode, .hud-ab) {
+  box-shadow:
+    inset 3px 0 var(--ag-ice-cyan),
+    inset 0 0 0 1px #44475e;
+}
+#hud :is(.points, .hud-speed, .angle-value) {
+  font-family: 'IBM Plex Mono', monospace;
+  font-weight: 600;
+}
+#hud :is(.points b, .angle-value b, .hud-speed b, .gear) {
+  font-weight: 600;
+}
+#hud :is(.gear, .hud-mode h3, .angle-value small, .target) {
+  color: var(--ag-ice-cyan);
+}
+#hud .points {
+  flex-wrap: wrap;
+  row-gap: 0;
+  overflow-wrap: anywhere;
+}
+#hud .angle-value small {
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+#hud .angle-value .warning::before {
+  content: '▲ ';
+}
+#hud .target::before {
+  content: '✓ ';
+}
+#hud:not(.steady) .warning {
+  color: var(--alert);
+}
+#hud .rpm i:not(.red),
+#hud .boost i,
+#hud .meter i {
+  background: var(--ag-ice-cyan);
+}
+#hud .speed-foot {
+  line-height: 1.3;
+  gap: 0.35em;
+}
+#hud .hud-speed span {
+  font-size: 0.81em;
+}
+#hud .angle-value {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  bottom: 0.4em;
+}
+#hud .angle-value small {
+  display: none;
+}
+#hud .angle-value b {
+  font-size: 2em;
+}
+#hud .angle-value span {
+  font-size: 0.86em;
+}
+
+/* Nos celulares a posição dos instrumentos depende dos comandos de toque. */
+body:not(.compact) #hud {
+  font-size: min(18px * var(--hud, 1), 1.9vw, 2.45vh);
+}
+body:not(.compact) .hud-angle {
+  left: 18px;
+  margin: 0;
+  width: 19em;
+  display: flex;
+  align-items: center;
+}
+body:not(.compact) #hud .hud-angle svg {
+  width: 11em;
+  height: 6em;
+}
+body:not(.compact) #hud .angle-value {
+  position: static;
+  flex: 1;
+}
+body:not(.compact) #hud .angle-value small {
+  display: block;
+}
+body:not(.compact) #hud .angle-value b {
+  font-size: 2.25em;
+}
+body:not(.compact) .hud-left {
+  top: calc(14px + 6.5em);
+}
+body:not(.compact) .hud-speed {
+  inset: 14px 18px auto auto;
+  transform: none;
+  width: 18em;
+}
+body:not(.compact) .hud-keys {
+  top: calc(14px + 10.4em);
+  width: 20.2em;
+}
+
+/* Reserve largura para velocidade e meia largura do arco até na escala máxima. */
+@media (orientation: landscape) {
+  .compact #hud {
+    --angle-center: 50vw;
+    font-size: min(
+      12px * var(--hud, 1),
+      max(9px, (100dvh - 132px) / 18),
+      (var(--angle-center) - 10px) / 22.9
+    );
+  }
+}
+@media (orientation: landscape) and (max-width: 860px) {
+  .touch #hud {
+    --angle-center: 40vw;
+  }
+}
+@media (orientation: landscape) and (max-width: 640px) {
+  .touch #hud {
+    --angle-center: 55vw;
+  }
+}

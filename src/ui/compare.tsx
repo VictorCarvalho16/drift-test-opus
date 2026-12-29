@@ -1,4 +1,4 @@
-import { useMemo } from 'preact/hooks';
+import { useEffect, useMemo, useRef } from 'preact/hooks';
 import type { CompareRow } from '../contracts';
 import { Plot } from './plot';
 import { changesBetween, describeSetup, nf } from './setup-info';
@@ -25,6 +25,7 @@ function Side({
     <div class={`side-box side-${name.toLowerCase()} ${now ? 'now' : ''}`}>
       <b>
         <i class={`swatch s${name === 'A' ? 0 : 1}`} aria-hidden="true" /> Lado {name}
+        {now && ' · atual'}
       </b>
       <span class="count-runs">
         {side.count} de {need} passadas {side.count >= need && '✓'}
@@ -43,7 +44,7 @@ function Side({
 export function CompareTab({ s, a }: { s: MenuState; a: MenuActions }) {
   const { ab } = s;
   const cursor = useMemo(() => new Cursor(), []);
-  const warning = ab.warning && <p role="alert">{ab.warning}</p>;
+  const warning = ab.warning && <p role="alert">⚠ {ab.warning}</p>;
   if (ab.step === 'inicio')
     return (
       <>
@@ -125,7 +126,7 @@ export function CompareTab({ s, a }: { s: MenuState; a: MenuActions }) {
       )}
       {result && result.rows.length > 0 && (
         <>
-          <div class="table-wrap">
+          <div class="table-wrap" tabIndex={0} role="region" aria-label="Resultados A/B">
             <table>
               <caption>Média das passadas de cada lado</caption>
               <thead>
@@ -156,6 +157,7 @@ export function CompareTab({ s, a }: { s: MenuState; a: MenuActions }) {
             </table>
           </div>
           <p class="simplified">“Igual” quer dizer: a diferença cabe na variação entre as suas passadas.</p>
+          {result.curves.length > 0 && <TrackPosition cursor={cursor} />}
           <div class="plots compare">
             {result.curves.map((c) => (
               <Plot
@@ -182,6 +184,36 @@ export function CompareTab({ s, a }: { s: MenuState; a: MenuActions }) {
         </>
       )}
     </>
+  );
+}
+/** Um só controle de teclado para os cursores de todos os gráficos A/B. */
+function TrackPosition({ cursor }: { cursor: Cursor }) {
+  const input = useRef<HTMLInputElement>(null);
+  const output = useRef<HTMLOutputElement>(null);
+  useEffect(
+    () =>
+      cursor.listen((t) => {
+        const percent = Math.round(t * 100);
+        if (input.current) input.current.value = String(percent);
+        if (output.current) output.current.value = percent + '%';
+      }),
+    [cursor],
+  );
+  return (
+    <div class="track-position">
+      <label for="track-position">Posição no trecho</label>
+      <output ref={output} for="track-position">
+        {Math.round(cursor.time * 100)}%
+      </output>
+      <input
+        id="track-position"
+        ref={input}
+        type="range"
+        min={0}
+        max={100}
+        onInput={(e) => cursor.set(e.currentTarget.valueAsNumber / 100)}
+      />
+    </div>
   );
 }
 function rangeOf(a: Float32Array, b: Float32Array): [number, number] {

@@ -34,3 +34,26 @@ A abertura, o menu e o laboratório usam os [vetores de produção](../../public
 As capturas usam o build em uma subpasta local. O canvas 3D foi reduzido a 240 × 135 para a renderização por software. A interface é desenhada na resolução da janela. Essas imagens não servem para avaliar a nitidez ou o desempenho do carro.
 
 Para conferir os créditos e os arquivos distribuídos, rode `npm run build` e `node tools/pages.mjs`. O teste `e2e/aftergrip.spec.ts` verifica a marca, o carregamento de fontes, os links e as ações da abertura em cinco dimensões.
+
+## Painel e telemetria · #42
+
+| Situação | Captura do build local |
+| --- | --- |
+| Desafio no Pátio da Salina, seco | [Desktop, 1280 × 720](../evidence/aftergrip-hud-seco.jpg) |
+| Desafio na Volta do Farol Velho, molhado | [Toque em paisagem, 844 × 390](../evidence/aftergrip-hud-molhado.jpg) |
+| Leitura de ângulo e velocidade no replay | [Treinador e gráficos](../evidence/aftergrip-replay.png) |
+| Comparação na metade do trecho | [A contínua e B tracejada](../evidence/aftergrip-ab.png) |
+
+No Chromium com renderização por software, o cenário usa 640 × 360 nas duas primeiras capturas e 320 × 180 nas outras duas. O painel usa a resolução da janela. Para reproduzir a comparação e o replay, rode `npm run e2e -- -g 'compara dois ajustes|o treinador leva'`.
+
+### Custo do painel
+
+No Chromium a 1280 × 720, a mediana por atualização foi de 0,0395 ms na versão f6e1ed0 e 0,0410 ms com o HUD novo. Medição local com o painel isolado, fontes carregadas, Desafio visível e 21 blocos de 200 atualizações de velocidade, ângulo e pontos, forçando leitura da altura do documento em cada iteração. A diferença é pequena e sujeita ao ruído da execução.
+
+Essa medição cobre texto e layout. O [registro anterior](../VISUAL_SPEC.md) de 60 FPS no Pátio seco usa uma RTX 4070 SUPER a 1920 × 911. Para comparar FPS e tempo de GPU na #17, falta repetir o percurso no mesmo equipamento.
+
+## Apresentação pública · #44
+
+Em uma subpasta local com a URL relativa do Pages, os dois cenários de Desafio abriram com as lições 1 e 2 preservadas na chave `porto-jacui.v1`. A abertura apontou para o formulário `playtest.md`. O Pages copia a captura da abertura para `aftergrip.jpg` e gera os créditos com as licenças.
+
+Após publicar, conferir a abertura, a imagem de compartilhamento, os créditos e o formulário no endereço público. Repetir com progresso salvo em computador e celular e registrar na #18 o aparelho, navegador, orientação e resultado.

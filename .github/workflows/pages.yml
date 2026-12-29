@@ -1,4 +1,4 @@
-name: Publicar Porto Jaçuí
+name: Publicar AFTERGRIP
 on:
   push:
     branches: [main]

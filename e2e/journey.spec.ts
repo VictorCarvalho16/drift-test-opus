@@ -297,6 +297,13 @@ test('compara dois ajustes de ponta a ponta e vê o fantasma no replay', async (
         e.querySelector('table')!.getBoundingClientRect().bottom,
     );
   expect(gap).toBeGreaterThanOrEqual(0);
+  const position = page.getByRole('slider', { name: 'Posição no trecho' });
+  await position.fill('49');
+  await position.press('ArrowRight');
+  await expect(page.locator('.track-position output')).toHaveText('50%');
+  await expect(page.locator('.compare .plot-hair').first()).toHaveAttribute('style', /left: 50%/);
+  await page.locator('.plots.compare').scrollIntoViewIfNeeded();
+  await page.screenshot({ path: 'test-results/aftergrip-ab.png' });
   await page.getByRole('button', { name: 'Ver B com o fantasma de A' }).click();
   expect(await game(page, (g) => g.replay())).toMatchObject({ ghost: true });
   await page.getByRole('button', { name: 'Mesmo lugar da pista' }).click();
@@ -324,6 +331,8 @@ test('o treinador leva ao instante do replay e mostra os números', async ({ pag
   expect((await game(page, (g) => g.replay()))!.time).toBeCloseTo(3, 1);
   // O gráfico anda junto com o cursor
   await expect(page.locator('.plot-hair').first()).toBeVisible();
+  await page.locator('.plot-area').first().scrollIntoViewIfNeeded();
+  await page.screenshot({ path: 'test-results/aftergrip-replay.png' });
   // Com o desfoque ligado, o replay toca, troca de câmera e volta sem erro
   await tab(page, 'Opções');
   const blur = page.getByRole('checkbox', { name: /Desfoque de movimento no replay/ });
