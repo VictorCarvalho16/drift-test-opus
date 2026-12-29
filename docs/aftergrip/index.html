@@ -1,0 +1,1084 @@
+<!doctype html>
+<html lang="pt-BR">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /><title>
+    AFTERGRIP • Tokyo Underground / 02
+  </title>
+  <style>
+    @font-face {
+      font-family: 'Barlow Condensed';
+      src: url(../../public/brand/fonts/barlow-condensed-latin-900-italic.woff2) format('woff2');
+      font-weight: 900;
+      font-style: italic;
+    }
+    @font-face {
+      font-family: 'Inter';
+      src: url(../../public/brand/fonts/inter-latin-500-normal.woff2) format('woff2');
+      font-weight: 500;
+      font-style: normal;
+    }
+    @font-face {
+      font-family: 'IBM Plex Mono';
+      src: url(../../public/brand/fonts/ibm-plex-mono-latin-600-normal.woff2) format('woff2');
+      font-weight: 600;
+      font-style: normal;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+    :root {
+      --v: #8b46ff;
+      --p: #ff286d;
+      --c: #52e5ff;
+      --d: #090b14;
+      --w: #f7f7fa;
+      --m: #b9bbce;
+      --line: #36374b;
+      --a: #17182a;
+    }
+    body {
+      margin: 0;
+      background: #03040a;
+      color: var(--w);
+      font:
+        500 17px/1.4 Inter,
+        Arial,
+        sans-serif;
+    }
+    main {
+      max-width: 1200px;
+      margin: auto;
+    }
+    section {
+      isolation: isolate;
+      position: relative;
+      min-height: 760px;
+      padding: 44px 54px 60px;
+      background: var(--d);
+      margin: 18px 0;
+      overflow: hidden;
+    }
+    section:after {
+      content: '';
+      position: absolute;
+      right: 0;
+      top: 0;
+      width: 98px;
+      right: 3px;
+      height: 9px;
+      transform: skew(-24deg);
+      background: repeating-linear-gradient(90deg, var(--v) 0 14px, transparent 14px 19px);
+    }
+    h1,
+    h2,
+    h3,
+    p {
+      margin: 0;
+    }
+    h2,
+    h3,
+    .big,
+    .digit {
+      font-family: 'Barlow Condensed', Impact, sans-serif;
+      letter-spacing: 0.015em;
+      font-weight: 900;
+      font-style: italic;
+      text-transform: uppercase;
+      padding-right: 0.08em;
+      transform-origin: left bottom;
+      line-height: 1.03;
+    }
+    h2 {
+      font-size: clamp(38px, 5vw, 60px);
+      margin: 26px 0 15px;
+    }
+    h3 {
+      font-size: 28px;
+    }
+    p {
+      color: var(--m);
+      max-width: 76ch;
+    }
+    small,
+    header,
+    footer,
+    .tag,
+    .caps,
+    .lang,
+    button,
+    .num {
+      font:
+        600 13px/1.35 'IBM Plex Mono',
+        monospace;
+      letter-spacing: 0.085em;
+      text-transform: uppercase;
+    }
+    header,
+    footer,
+    .row,
+    nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    header {
+      color: var(--c);
+      min-height: 25px;
+    }
+    footer {
+      position: absolute;
+      bottom: 24px;
+      left: 54px;
+      right: 54px;
+      border-top: 1px solid var(--line);
+      padding-top: 12px;
+      color: var(--m);
+      font-size: 11px;
+    }
+    header:before {
+      content: '';
+      width: 29px;
+      height: 12px;
+      transform: skew(-23deg);
+      background: linear-gradient(90deg, var(--p) 45%, transparent 45% 55%, var(--v) 55%);
+    }
+    header span:first-child {
+      margin-right: auto;
+    }
+    b,
+    .cyan {
+      color: var(--c);
+    }
+    i,
+    .pink {
+      color: var(--p);
+      font-style: normal;
+    }
+    button {
+      color: var(--w);
+      background: var(--a);
+      border: 1px solid var(--line);
+      padding: 13px 17px;
+      cursor: pointer;
+      min-height: 48px;
+    }
+    button:hover {
+      border-color: var(--c);
+    }
+    button:focus-visible,
+    a:focus-visible,
+    textarea:focus-visible {
+      outline: 3px solid var(--c);
+      outline-offset: 3px;
+    }
+    button[aria-pressed='true'],
+    .cta {
+      color: var(--d);
+      background: var(--c);
+      border-color: var(--c);
+    }
+    .lang {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .lang button {
+      padding: 9px 12px;
+    }
+    .lang span {
+      margin-right: 10px;
+    }
+    .hero {
+      background:
+        linear-gradient(90deg, #090b14 0%, #090b14c9 32%, #090b1412 83%),
+        linear-gradient(0deg, #090b14 0%, transparent 35%, #27115059),
+        url(../evidence/fase2-farol-molhado-alto.jpg) 15% center/cover;
+    }
+    .hero:before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background:
+        linear-gradient(
+          115deg,
+          transparent 0 57%,
+          #8b46ff49 57% 58%,
+          transparent 58% 59%,
+          #ff286d27 59% 66%,
+          transparent 66%
+        ),
+        radial-gradient(ellipse at 25% 48%, #6d16ff55, transparent 55%);
+      mix-blend-mode: screen;
+    }
+    .hero .heroLogo {
+      margin-top: 125px;
+      max-width: 830px;
+      filter: drop-shadow(0 7px 0 #090b14);
+    }
+    .hero h1 {
+      font: italic 900 clamp(22px, 2.8vw, 34px) 'Barlow Condensed';
+      letter-spacing: 0.06em;
+      margin-top: 18px;
+    }
+    .hero .lead {
+      max-width: 460px;
+      color: #eee;
+      font-size: 19px;
+      margin: 26px 0 32px;
+    }
+    .cta {
+      font-size: 16px;
+      padding: 16px 30px;
+      clip-path: polygon(11px 0, 100% 0, calc(100% - 11px) 100%, 0 100%);
+    }
+    .hero footer {
+      color: white;
+    }
+    svg {
+      display: block;
+      width: 100%;
+      max-height: 100%;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      margin-top: 24px;
+    }
+    .choice {
+      position: relative;
+      text-align: left;
+      padding: 16px 20px;
+      background: linear-gradient(120deg, #15172a, #10111d);
+      letter-spacing: 0;
+      text-transform: none;
+      font: inherit;
+      min-height: 210px;
+    }
+    .choice[aria-pressed='true'] {
+      background: linear-gradient(115deg, #231852, #14152b);
+      color: white;
+      box-shadow: inset 4px 0 var(--c);
+    }
+    .choice .art {
+      width: 84%;
+      height: 86px;
+      margin: 12px auto;
+      display: grid;
+      align-items: center;
+    }
+    .choice p {
+      font-size: 15px;
+      line-height: 1.3;
+    }
+    .num {
+      color: var(--c);
+    }
+    .choice[aria-pressed='true'] .num:after {
+      content: ' ✓';
+    }
+    .choice .caps {
+      color: #d5d6e3;
+    }
+    #selected {
+      margin: 18px 0 0;
+      font-size: 15px;
+    }
+    .proof {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr;
+      gap: 22px;
+      margin: 28px 0 20px;
+    }
+    .plate {
+      padding: 30px;
+      display: grid;
+      place-items: center;
+      height: 166px;
+      background: #121424;
+    }
+    .plate.white {
+      background: #f7f7fa;
+      color: #090b14;
+      height: 115px;
+    }
+    .rule {
+      border-top: 1px solid var(--line);
+      margin: 18px 0;
+      padding-top: 16px;
+    }
+    .rule p {
+      font-size: 16px;
+      margin-top: 7px;
+    }
+    .icons {
+      background: #15172a;
+      display: flex;
+      justify-content: space-around;
+      align-items: end;
+      padding: 20px 0;
+    }
+    .icons small {
+      color: var(--m);
+      display: block;
+      text-align: center;
+      margin-top: 10px;
+    }
+    .icons svg {
+      margin: auto;
+    }
+    .tag {
+      color: var(--c);
+      display: block;
+      margin-bottom: 10px;
+    }
+    .swatches {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      margin: 26px 0;
+    }
+    .chip {
+      height: 116px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 16px;
+      background: var(--color);
+      color: var(--d);
+      border: 1px solid #ffffff24;
+    }
+    .chip:nth-child(4) {
+      color: white;
+    }
+    .chip strong {
+      font: 700 20px monospace;
+    }
+    .samples {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 44px;
+      margin-top: 26px;
+    }
+    .big {
+      font-size: 56px;
+      margin: 14px 0;
+    }
+    .notes {
+      font-size: 15px;
+    }
+    .digit {
+      font-size: 76px;
+    }
+    .track {
+      position: relative;
+      background:
+        linear-gradient(0deg, #080912cc, transparent 43%, #090b1455),
+        url(../evidence/vis-molhado-hoje.jpg) center 55% / cover;
+      height: 400px;
+      margin: 20px 0;
+    }
+    .track .box {
+      position: absolute;
+      background: #090b14e8;
+      padding: 13px 20px;
+      transform: skew(-7deg);
+    }
+    .box.left {
+      top: 23px;
+      left: 26px;
+      border-left: 5px solid var(--p);
+    }
+    .box.right {
+      bottom: 22px;
+      right: 28px;
+      border-bottom: 5px solid var(--c);
+    }
+    .track .sigil {
+      position: absolute;
+      right: 26px;
+      top: 24px;
+      width: 150px;
+    }
+    .track .meter {
+      height: 7px;
+      margin: 8px 0;
+      background: linear-gradient(90deg, var(--c) 68%, var(--p) 68% 79%, #424355 79%);
+    }
+    .track .digit {
+      font-size: 62px;
+    }
+    .track .row {
+      align-items: baseline;
+    }
+    .two {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 26px;
+    }
+    .two p {
+      font-size: 16px;
+    }
+    .start {
+      position: relative;
+      background:
+        linear-gradient(90deg, #090b14 2%, #090b14e6 27%, transparent 85%),
+        linear-gradient(0deg, #090b14, transparent 50%),
+        url(../evidence/fase2-patio-molhado-alto.jpg) center/cover;
+      margin-top: 22px;
+      padding: 32px;
+      height: 380px;
+      border-left: 4px solid var(--v);
+    }
+    .start .lock {
+      width: 52%;
+      margin: 22px 0 10px;
+    }
+    .start .lang {
+      position: absolute;
+      right: 23px;
+      top: 18px;
+    }
+    .actions {
+      display: flex;
+      gap: 9px;
+      flex-wrap: wrap;
+      margin-top: 26px;
+    }
+    .start .tag {
+      margin: 20px 0;
+    }
+    .start .caps {
+      color: white;
+    }
+    .start h3 {
+      margin: 18px 0 8px;
+    }
+    .start p {
+      color: white;
+      font-size: 16px;
+    }
+    .start .actions {
+      margin-top: 18px;
+    }
+    .footnote {
+      font-size: 14px;
+      margin-top: 16px;
+    }
+    a {
+      color: var(--c);
+    }
+    @media screen and (max-width: 850px) {
+      section {
+        padding: 30px 22px 78px;
+        min-height: 0;
+      }
+      footer {
+        left: 22px;
+        right: 22px;
+        font-size: 10px;
+      }
+      header {
+        flex-wrap: wrap;
+        font-size: 11px;
+      }
+      .grid,
+      .two,
+      .proof,
+      .samples {
+        grid-template-columns: 1fr;
+      }
+      .swatches {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .hero {
+        min-height: 660px;
+      }
+      .hero .heroLogo {
+        margin-top: 90px;
+      }
+      .choice {
+        min-height: 185px;
+      }
+      .track {
+        height: 380px;
+      }
+      .track .sigil {
+        width: 92px;
+      }
+      .start {
+        padding: 76px 16px 25px;
+        height: auto;
+      }
+      .start .lock {
+        width: 95%;
+      }
+      .start .lang {
+        left: 18px;
+      }
+      .start .caps {
+        font-size: 11px;
+      }
+      .big {
+        font-size: 41px;
+      }
+      .track .digit {
+        font-size: 40px;
+      }
+      .track .box {
+        padding: 10px;
+      }
+      .track .box.left {
+        left: 12px;
+      }
+      .lang span {
+        display: none;
+      }
+      .track .sigil {
+        right: 12px;
+      }
+      .plate {
+        height: 130px;
+        padding: 19px;
+      }
+      footer span:last-child {
+        flex-shrink: 0;
+      }
+    }
+    @page {
+      size: 1200px 880px;
+      margin: 0;
+    }
+    @media print {
+      body {
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
+      }
+      section {
+        break-after: page;
+        margin: 0;
+        height: 880px;
+        min-height: 0;
+      }
+      section:last-child {
+        break-after: auto;
+      }
+      .screen {
+        display: none !important;
+      }
+    }
+    .choice:nth-child(3) .art svg {
+      height: 80px;
+    }
+    main:has(.choice:nth-child(3)[aria-pressed='true']) .lock svg {
+      height: 80px;
+      width: 80px;
+    }
+  </style>
+  <main>
+    <section class="hero">
+      <header>
+        <span>Aftergrip  /  Tokyo Underground</span>
+        <nav class="lang"></nav>
+      </header>
+      <div class="heroLogo lock"></div>
+      <h1>GRIP ENDS. SKILL BEGINS.</h1>
+      <p
+        class="lead"
+        data-en="A night in Porto Jaçuí. Learn to drift, read the telemetry and tune the car for the next corner."
+      >
+        Uma noite em Porto Jaçuí. Aprenda a fazer drift, leia a telemetria e ajuste o carro para a próxima
+        curva.
+      </p>
+      <button class="cta screen" data-go="logos" data-en="See the assets ↘">Ver os arquivos ↘</button>
+      <footer>
+        <span data-en="Visual identity system  /  Approved direction"
+          >Sistema de identidade visual  /  Direção aprovada</span
+        ><span>V.02  /  01—06</span>
+      </footer>
+    </section>
+    <section id="logos">
+      <header>
+        <span data-en="Identity  /  Brand assets">Identidade  /  Arquivos da marca</span><span>04 × SVG</span>
+      </header>
+      <h2 data-en="One identity, four uses">Uma marca, quatro usos</h2>
+      <p
+        data-en="Select a variant to try it on the cover, the dashboard and the start screen. The slogan stays in English."
+      >
+        Escolha uma versão para testar na capa, no painel e no menu inicial. O slogan permanece em inglês.
+      </p>
+      <div class="grid" id="choices"></div>
+      <div class="row" id="selected">
+        <span id="status" aria-live="polite"></span
+        ><button class="screen" data-go="proof" data-en="Test scale ↓">Testar escala ↓</button>
+      </div>
+    </section>
+    <section id="proof">
+      <header>
+        <span data-en="Identity  /  Reproduction">Identidade  /  Reprodução</span><span id="code"></span>
+      </header>
+      <h2 id="proofTitle"></h2>
+      <p id="why"></p>
+      <div class="proof">
+        <div>
+          <div class="plate"><div class="lock" style="width: 100%"></div></div>
+          <div class="plate white"><div class="lock mono" style="width: 94%"></div></div>
+        </div>
+        <div>
+          <div class="icons" id="icons"></div>
+          <div class="rule">
+            <span class="tag" data-en="Clear space">Área de proteção</span>
+            <p
+              data-en="Keep half the cap height of the A clear on every side. Below 160 px wide, use the symbol alone."
+            >
+              Reserve metade da altura do A ao redor da assinatura. Abaixo de 160 px de largura, use apenas o
+              símbolo.
+            </p>
+          </div>
+        </div>
+      </div>
+      <div class="two">
+        <div>
+          <span class="tag" data-en="Use">Aplicação</span>
+          <p id="use"></p>
+        </div>
+        <div>
+          <span class="tag" data-en="Watch for">Ponto de atenção</span>
+          <p id="risk"></p>
+        </div>
+      </div>
+      <div class="actions screen">
+        <button data-go="logos" data-en="↑ Change variant">↑ Trocar versão</button
+        ><button id="download" data-en="Save SVG ↓">Salvar SVG ↓</button
+        ><button data-go="hud" data-en="See in context ↓">Ver no jogo ↓</button>
+      </div>
+    </section>
+    <section>
+      <header>
+        <span data-en="Foundations  /  Tokyo Underground">Fundamentos  /  Tokyo Underground</span
+        ><span>01.0</span>
+      </header>
+      <h2 data-en="Night palette">Paleta noturna</h2>
+      <p
+        data-en="Start with a dark surface. Violet frames the scene, pink marks the limit and cyan points to the next action."
+      >
+        Comece pelo fundo escuro. O violeta enquadra a cena, o rosa marca o limite e o ciano aponta a próxima
+        ação.
+      </p>
+      <div class="swatches" id="colors"></div>
+      <div class="samples">
+        <div>
+          <span class="tag" data-en="Type  /  Suggested families">Tipografia  /  Famílias propostas</span>
+          <div class="big" data-en="Free practice">Treino livre</div>
+          <p
+            class="notes"
+            data-en="Barlow Condensed Black Italic · 56/58 px. Reserve uppercase for short titles."
+          >
+            Barlow Condensed Black Italic · 56/58 px. Reserve a caixa alta para títulos curtos.
+          </p>
+          <div class="rule">
+            <p style="color: white; font-size: 18px" data-en="Adjust the suspension before the next run.">
+              Ajuste a suspensão antes da próxima passada.
+            </p>
+            <p>Inter Medium · 18/26 px</p>
+          </div>
+          <div class="caps cyan" style="font-size: 19px">084 KM/H  32°  03  06:21.54</div>
+          <p class="notes">IBM Plex Mono Semibold · 18/24 px</p>
+        </div>
+        <div>
+          <span class="tag" data-en="Interface  /  8 px grid">Interface  /  Grade de 8 px</span>
+          <div class="actions" style="margin: 10px 0 15px">
+            <button class="cta" data-go="menu" data-en="Drive →">Dirigir →</button
+            ><button data-go="hud" data-en="Replay">Replay</button>
+          </div>
+          <p
+            class="notes"
+            data-en="Use a single cyan primary action, 48 px touch targets and a visible 3 px focus ring. Leave 16 px between groups and 24 px inside panels."
+          >
+            Use uma ação principal ciano, alvos de toque de 48 px e foco visível de 3 px. Deixe 16 px entre
+            grupos e 24 px dentro dos painéis.
+          </p>
+          <div class="rule">
+            <span class="tag" data-en="Contrast on Midnight">Contraste sobre Midnight</span>
+            <p id="contrast"></p>
+            <p data-en="Keep small text white or cyan. Pair warnings with a symbol and a label.">
+              Use branco ou ciano nos textos pequenos. Combine ícone e texto nos avisos.
+            </p>
+          </div>
+        </div>
+      </div>
+      <p
+        class="footnote"
+        data-en="Original vector lettering. Fonts via Fontsource under the SIL Open Font License."
+      >
+        Lettering vetorial original. Fontes via Fontsource sob a SIL Open Font License.
+      </p>
+    </section>
+    <section id="hud">
+      <header>
+        <span data-en="Driving  /  HUD study">Condução  /  Estudo de HUD</span
+        ><span>PORTO JAÇUÍ  •  22:48</span>
+      </header>
+      <h2 data-en="Eyes on the corner">Olhos na curva</h2>
+      <div class="track">
+        <div class="box left">
+          <small class="cyan" data-en="Drift angle">Ângulo de drift</small>
+          <div class="row"><span class="digit">32°</span><small>× 2.4</small></div>
+          <div class="meter"></div>
+          <small data-en="✓ Target 20°–45°">✓ Faixa 20°–45°</small>
+        </div>
+        <div class="sigil lock"></div>
+        <div class="box right">
+          <small class="pink" data-en="▲ Shift up">▲ Suba a marcha</small>
+          <div class="row">
+            <span class="digit">084</span><small>KM/H</small><span class="digit cyan">3</span>
+          </div>
+          <div class="meter"></div>
+        </div>
+      </div>
+      <div class="two">
+        <p
+          data-en="Keep the road and the car clear. Separate angle and score from speed and gear. These numbers illustrate visual hierarchy."
+        >
+          Mantenha a pista e o carro livres. Separe ângulo e pontuação de velocidade e marcha. Os valores
+          ilustram a hierarquia visual.
+        </p>
+        <p
+          data-en="On phones, move the instruments above the touch controls. Reserve the mark for photos and replays during timed runs."
+        >
+          No celular, posicione os instrumentos acima dos controles de toque. Em voltas cronometradas, reserve
+          o logo para fotos e replays.
+        </p>
+      </div>
+    </section>
+    <section id="menu">
+      <header>
+        <span data-en="Start screen  /  Language">Tela inicial  /  Idioma</span><span>PT-BR  +  EN</span>
+      </header>
+      <h2 data-en="The first run">A primeira passada</h2>
+      <div class="start">
+        <nav class="lang"></nav>
+        <div class="lock"></div>
+        <div class="caps">GRIP ENDS. SKILL BEGINS.</div>
+        <span class="tag">01  /  Porto Jaçuí</span>
+        <h3 id="mode"></h3>
+        <p id="copy"></p>
+        <div class="actions" id="modes"></div>
+      </div>
+      <div class="two rule">
+        <div>
+          <span class="tag" data-en="Language rules">Regras de idioma</span>
+          <p
+            data-en="Default to Brazilian Portuguese. Remember the language locally. Keep the brand, slogan, place names and units. Format decimals as 32.5° in English."
+          >
+            Comece em português brasileiro e guarde a escolha localmente. Preserve marca, slogan, locais e
+            unidades. Em português, use 32,5°.
+          </p>
+        </div>
+        <div>
+          <span class="tag" data-en="Final review">Refinamento final</span>
+          <p
+            data-en="Check the tire trace at 24 px. Test the HUD on a phone and review both languages before adopting the identity."
+          >
+            Confira a leitura do rastro a 24 px. Teste o HUD no celular e revise os dois idiomas antes de
+            adotar a identidade.
+          </p>
+        </div>
+      </div>
+      <p class="footnote">
+        Porto Jaçuí ·
+        <a
+          href="https://victorcarvalho16.github.io/drift-test-opus/creditos.html"
+          target="_blank"
+          rel="noopener"
+          data-en="Art and asset credits"
+          >Créditos de arte e assets</a
+        >
+        · JDM style Drift Car © SpatialNeglect ·
+        <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> ·
+        <span data-en="Modified model">Modelo adaptado</span>
+      </p>
+    </section>
+  </main>
+  <script>
+    const $ = (id) => document.getElementById(id),
+      all = (s) => [...document.querySelectorAll(s)];
+    const colors = ['#8B46FF', '#FF286D', '#52E5FF', '#090B14', '#F7F7FA'],
+      [v, p, c, d, w] = colors;
+    const glyphs = {
+      A: 'M0 60 13 0H52L65 60H46L44 49H21L19 60ZM24 35H41L37 15H28Z',
+      F: 'M0 60V0H57V15H18V25H50V40H18V60Z',
+      T: 'M0 0H62V16H40V60H22V16H0Z',
+      E: 'M0 0H57V14H18V23H51V36H18V46H57V60H0Z',
+      R: 'M0 60V0H53L62 9V31L52 40L66 60H44L32 41H18V60ZM18 14V27H43V14Z',
+      G: 'M0 10 10 0H63V15H19V45H45V36H32V23H64V60H9L0 51Z',
+      I: 'M0 0H19V60H0Z',
+      P: 'M0 60V0H54L63 9V34L53 44H19V60ZM19 14V30H44V14Z',
+    };
+    const widths = [65, 57, 62, 57, 66, 64, 66, 19, 63];
+    const trace =
+      '<path fill="currentColor" d="M1 82Q16 35 56 33Q80 32 95 10L89 33Q78 47 59 49Q33 49 21 82Z"/><path fill="ACC" d="M28 82Q36 55 60 55Q79 55 90 43L83 64Q77 70 64 70Q54 70 50 82Z"/>';
+    function word(mono) {
+      let x = 0;
+      return [...'AFTERGRIP']
+        .map((g, i) => {
+          const color = mono || (i > 4 ? p : w);
+          const part =
+            '<path fill="' +
+            color +
+            '" fill-rule="evenodd" transform="translate(' +
+            x +
+            ' 0)" d="' +
+            glyphs[g] +
+            '"/>';
+          x += widths[i] + 5;
+          return part;
+        })
+        .join('');
+    }
+    function svg(n, mono = '', icon = false) {
+      const compact = icon || n === 2;
+      const ink = mono || (n === 3 ? w : '');
+      const box = compact ? '100 100' : n === 1 ? '581 76' : '685 100';
+      const start =
+        '<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Aftergrip" viewBox="0 0 ' +
+        box +
+        '">';
+      const symbol = '<g color="' + (ink || w) + '">' + trace.replace('ACC', ink || p) + '</g>';
+      const letters =
+        '<g transform="translate(19 5) skewX(-16)">' +
+        word(ink) +
+        '</g><path d="M3 70H331L321 75H1Z" fill="' +
+        (ink || c) +
+        '"/>';
+      return (
+        start +
+        (compact
+          ? symbol
+          : n === 1
+            ? letters
+            : symbol + '<g transform="translate(104 10)">' + letters + '</g>') +
+        '</svg>'
+      );
+    }
+    const names = ['aftergrip', 'wordmark', 'tire-trace', 'aftergrip-white'];
+    const options = [
+      [
+        ['Assinatura principal', 'Primary lockup'],
+        ['Lettering 01 + rastro 04', 'Lettering 01 + trace 04'],
+        [
+          'O rastro de pneu abre a assinatura. AFTER em branco e GRIP em rosa mantêm o corte inclinado e o sublinhado ciano da opção 01.',
+          'The tire trace leads the signature. White AFTER and pink GRIP retain the slanted letters and cyan underline from option 01.',
+        ],
+        [
+          'Use na abertura, no menu e em capas sobre fundo escuro. O slogan fica abaixo, separado do vetor.',
+          'Use on dark backgrounds for the title screen, menu and covers. Set the slogan separately below the artwork.',
+        ],
+        [
+          'Preserve o espaço entre o rastro e o A. Em fundos claros, prefira a versão Midnight.',
+          'Keep the gap between the trace and the A. Use the Midnight version on light backgrounds.',
+        ],
+      ],
+      [
+        ['Lettering', 'Wordmark'],
+        ['Nome sem símbolo', 'Name only'],
+        ['O nome mantém a inclinação e a linha ciano.', 'Keep the slant and cyan underline.'],
+        [
+          'Para-brisa, faixas horizontais e cabeçalhos estreitos.',
+          'Windshields, horizontal banners and narrow headers.',
+        ],
+        ['Não recomponha as letras com uma fonte.', 'Do not retype the letters with a font.'],
+      ],
+      [
+        ['Rastro de pneu', 'Tire trace'],
+        ['Símbolo independente', 'Standalone symbol'],
+        [
+          'As faixas branca e rosa formam o símbolo aprovado da opção 04.',
+          'White and pink curves form the approved symbol from option 04.',
+        ],
+        [
+          'Favicon, avatar, volante e marca de fotos.',
+          'Favicon, avatar, steering wheel and photo watermark.',
+        ],
+        ['Preserve a separação entre as faixas a 24 px.', 'Keep both strokes distinct at 24 px.'],
+      ],
+      [
+        ['Monocromática', 'Single color'],
+        ['Branco ou Midnight', 'White or Midnight'],
+        [
+          'O contraste vem da silhueta e do espaço entre as duas curvas.',
+          'The silhouette and the gap between the curves provide contrast.',
+        ],
+        ['Adesivos, estampas e impressões em uma cor.', 'Stickers, apparel and single-color print.'],
+        ['Evite contornos, sombras e distorções.', 'Avoid outlines, shadows and distortion.'],
+      ],
+    ];
+    const modes = [
+      [
+        ['Treino livre', 'Free practice'],
+        ['Escolha sua linha no Pátio da Salina.', 'Find your line at Pátio da Salina.'],
+      ],
+      [
+        ['Escola de drift', 'Drift school'],
+        ['Comece pela transferência de peso.', 'Start with weight transfer.'],
+      ],
+      [
+        ['Desafio', 'Challenge'],
+        ['Some pontos na Volta do Farol Velho.', 'Score points at Volta do Farol Velho.'],
+      ],
+    ];
+    let en = 0,
+      n = 0,
+      mode = 0;
+    try {
+      const s = JSON.parse(localStorage.getItem('aftergrip.brand2'));
+      if (s && options[s.n]) {
+        n = s.n;
+        en = +!!s.en;
+      }
+    } catch {}
+    function t(a, b) {
+      return en ? b : a;
+    }
+    function save() {
+      try {
+        localStorage.setItem('aftergrip.brand2', JSON.stringify({ n, en }));
+      } catch {}
+    }
+    all('section').forEach((s, i) => {
+      if (!i) return;
+      s.insertAdjacentHTML(
+        'beforeend',
+        '<footer><span>Aftergrip  /  Tokyo Underground</span><span>V.02  /  0' +
+          (i + 1) +
+          '—06</span></footer>',
+      );
+    });
+    all('[data-en]').forEach((el) => (el.dataset.pt = el.textContent));
+    all('[data-go]').forEach((el) => (el.onclick = () => $(el.dataset.go).scrollIntoView()));
+    function button(parent, text, fn) {
+      const el = document.createElement('button');
+      el.innerHTML = text;
+      parent.append(el);
+      el.onclick = fn;
+      return el;
+    }
+    all('.lang').forEach((el) => {
+      el.innerHTML = '<span></span>';
+      ['PT-BR', 'EN'].forEach((x, i) => {
+        const b = button(el, x, () => {
+          en = i;
+          render();
+          save();
+        });
+        b.setAttribute('aria-label', i ? 'English' : 'Português brasileiro');
+        b.lang = i ? 'en' : 'pt-BR';
+      });
+    });
+    options.forEach((o, i) => {
+      const b = button(
+        $('choices'),
+        '<div class="row"><span class="num"></span><span class="caps"></span></div><div class="art">' +
+          svg(i) +
+          '</div><p></p>',
+        () => {
+          n = i;
+          render();
+          save();
+        },
+      );
+      b.className = 'choice';
+    });
+    modes.forEach((o, i) =>
+      button($('modes'), '', () => {
+        mode = i;
+        render();
+      }),
+    );
+    function luminance(hex) {
+      return hex
+        .slice(1)
+        .match(/../g)
+        .reduce((sum, h, i) => {
+          const x = parseInt(h, 16) / 255;
+          return (
+            sum + [0.2126, 0.7152, 0.0722][i] * (x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)
+          );
+        }, 0);
+    }
+    $('colors').innerHTML = colors
+      .map(
+        (x, i) =>
+          '<div class="chip" style="--color:' +
+          x +
+          '"><small>' +
+          ['Electric Violet', 'Hot Pink', 'Ice Cyan', 'Midnight', 'White'][i] +
+          '</small><strong>' +
+          x +
+          '</strong></div>',
+      )
+      .join('');
+    function render() {
+      document.documentElement.lang = en ? 'en' : 'pt-BR';
+      all('[data-en]').forEach((el) => (el.textContent = el.dataset[en ? 'en' : 'pt']));
+      all('.lang').forEach((el) => {
+        el.firstChild.textContent = t('Idioma', 'Language');
+        el.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', i === en));
+      });
+      all('.choice').forEach((el, i) => {
+        el.setAttribute('aria-pressed', i === n);
+        el.querySelector('.num').textContent = '0' + (i + 1);
+        el.querySelector('.caps').textContent = options[i][0][en];
+        el.querySelector('p').textContent = options[i][1][en];
+      });
+      all('.lock').forEach((el) => {
+        el.innerHTML = svg(n, el.classList.contains('mono') ? d : '');
+        el.setAttribute('aria-label', 'Aftergrip');
+        el.setAttribute('role', 'img');
+      });
+      $('status').textContent =
+        t('Em uso no guia · ', 'In this guide · ') + '0' + (n + 1) + ' / ' + options[n][0][en];
+      $('code').textContent = 'AG — 0' + (n + 1);
+      ['proofTitle', 'why', 'use', 'risk'].forEach(
+        (id, i) => ($(id).textContent = options[n][[0, 2, 3, 4][i]][en]),
+      );
+      $('icons').innerHTML = [24, 48, 80]
+        .map(
+          (x) =>
+            '<div><div style="width:' +
+            x +
+            'px;margin:auto">' +
+            svg(n, '', true) +
+            '</div><small>' +
+            x +
+            ' px</small></div>',
+        )
+        .join('');
+      $('contrast').textContent = [w, c]
+        .map(
+          (x, i) =>
+            (i ? 'Ice Cyan' : 'White') +
+            ' ' +
+            ((luminance(x) + 0.05) / (luminance(d) + 0.05)).toFixed(1).replace('.', en ? '.' : ',') +
+            ':1',
+        )
+        .join(' · ');
+      $('mode').textContent = modes[mode][0][en];
+      $('copy').textContent = modes[mode][1][en];
+      all('#modes button').forEach((b, i) => {
+        b.textContent = modes[i][0][en];
+        b.setAttribute('aria-pressed', i === mode);
+      });
+      document.querySelector('.track .left .row small').textContent = t('× 2,4', '× 2.4');
+    }
+    $('download').onclick = () => {
+      const a = document.createElement('a');
+      a.href = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg(n));
+      a.download = names[n] + '.svg';
+      a.click();
+    };
+    render();
+  </script>
+</html>

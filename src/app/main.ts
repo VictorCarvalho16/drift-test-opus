@@ -57,6 +57,7 @@ import {
   type Tab,
 } from '../ui';
 import '../ui/style.css';
+import '../ui/aftergrip.css';
 import { FAROL, PATIO } from '../world';
 import { AbTest, type AbPlace } from './ab';
 import { BENCH_STEPS, Benchmark, benchResults, benchSummary, clearBench, FpsMeter } from './benchmark';

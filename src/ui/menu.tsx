@@ -14,55 +14,71 @@ interface Props {
   cursor: Cursor;
 }
 
+const brand = import.meta.env.BASE_URL + 'brand/assets/';
+
+function Signature() {
+  return (
+    <h1 class="signature">
+      <img src={brand + 'aftergrip.svg'} alt="AFTERGRIP" />
+    </h1>
+  );
+}
+
 function Start({ s, a }: Props) {
   const next = s.lessons.find((l) => !l.done);
   const some = s.lessons.some((l) => l.done);
   return (
-    <div class="sheet start">
-      <h1>Porto Jaçuí</h1>
-      <p class="lead">Aprenda drift mexendo no carro e sentindo a diferença.</p>
-      <SafetyNotice />
-      <h2>Quanta ajuda você quer?</h2>
-      <Levels s={s} a={a} />
-      {s.touch ? (
-        <p class="howto">
-          Para o primeiro drift: segure <kbd>Acelerar</kbd> até uns 50 km/h, segure <kbd>◀</kbd> e toque meio
-          segundo em <kbd>Freio de mão</kbd>. Volte a acelerar: <kbd>◀</kbd> aumenta o ângulo, <kbd>▶</kbd>{' '}
-          diminui, e soltar os dois mantém. De preferência, com o celular deitado.
-        </p>
-      ) : (
-        <p class="howto">
-          Para o primeiro drift: acelere com <kbd>W</kbd> até uns 50 km/h, segure <kbd>A</kbd> e dê meio
-          segundo de <kbd>Espaço</kbd>. Volte ao <kbd>W</kbd>: a tecla <kbd>A</kbd> aumenta o ângulo,{' '}
-          <kbd>D</kbd> diminui, e soltar as duas mantém. Com um controle: <kbd>RT</kbd> ou <kbd>R2</kbd>{' '}
-          acelera, o analógico vira e <kbd>A</kbd> ou <kbd>✕</kbd> é o freio de mão.
-        </p>
-      )}
-      <p class="playtest-links">
-        <a
-          href="https://victorcarvalho16.github.io/drift-test-opus/creditos.html"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Créditos e licenças
-        </a>
-        <a
-          href="https://github.com/VictorCarvalho16/drift-test-opus/issues/new?template=playtest.md"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Enviar feedback no GitHub
-        </a>
-      </p>
-      <div class="start-buttons">
-        <button class="primary" id="start" onClick={a.start}>
-          Entendi, vamos dirigir
-        </button>
-        {next && (
-          <button onClick={a.startSchool}>
-            {some ? 'Entendi, continuar a Escola' : 'Entendi, começar pela Escola'} (lição {next.def.number})
-          </button>
+    <div class="start">
+      <header class="start-art">
+        <Signature />
+        <p lang="en">GRIP ENDS. SKILL BEGINS.</p>
+        <div class="venue">Porto Jaçuí</div>
+      </header>
+      <div class="sheet start-panel">
+        <SafetyNotice />
+        <h2>Quanta ajuda você quer?</h2>
+        <Levels s={s} a={a} />
+        {s.touch ? (
+          <p class="howto">
+            Para o primeiro drift: segure <kbd>Acelerar</kbd> até uns 50 km/h, segure <kbd>◀</kbd> e toque
+            meio segundo em <kbd>Freio de mão</kbd>. Volte a acelerar: <kbd>◀</kbd> aumenta o ângulo,{' '}
+            <kbd>▶</kbd> diminui, e soltar os dois mantém. De preferência, com o celular deitado.
+          </p>
+        ) : (
+          <p class="howto">
+            Para o primeiro drift: acelere com <kbd>W</kbd> até uns 50 km/h, segure <kbd>A</kbd> e dê meio
+            segundo de <kbd>Espaço</kbd>. Volte ao <kbd>W</kbd>: a tecla <kbd>A</kbd> aumenta o ângulo,{' '}
+            <kbd>D</kbd> diminui, e soltar as duas mantém. Com um controle: <kbd>RT</kbd> ou <kbd>R2</kbd>{' '}
+            acelera, o analógico vira e <kbd>A</kbd> ou <kbd>✕</kbd> é o freio de mão.
+          </p>
         )}
+        <p class="playtest-links">
+          <a
+            href="https://victorcarvalho16.github.io/drift-test-opus/creditos.html"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Créditos e licenças
+          </a>
+          <a
+            href="https://github.com/VictorCarvalho16/drift-test-opus/issues/new?template=playtest.md"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Enviar feedback no GitHub
+          </a>
+        </p>
+        <div class="start-buttons">
+          <button class="primary" id="start" onClick={a.start}>
+            Entendi, vamos dirigir
+          </button>
+          {next && (
+            <button onClick={a.startSchool}>
+              {some ? 'Entendi, continuar a Escola' : 'Entendi, começar pela Escola'} (lição {next.def.number}
+              )
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );
@@ -102,7 +118,7 @@ function Menu(props: Props) {
   if (s.screen === 'carregando')
     return (
       <div class="sheet center" role="status">
-        <h1>Porto Jaçuí</h1>
+        <Signature />
         <p class="loading">{s.message}</p>
       </div>
     );
@@ -133,6 +149,7 @@ function Menu(props: Props) {
   const sheet = (
     <div class="sheet menu">
       <nav>
+        <img class="menu-trace" src={brand + 'tire-trace.svg'} alt="AFTERGRIP" />
         <div role="tablist" aria-label="Menu" onKeyDown={(e) => arrows(e, a)}>
           {TABS.map(([id, name, icon]) => (
             <button

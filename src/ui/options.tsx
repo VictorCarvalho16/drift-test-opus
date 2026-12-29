@@ -553,6 +553,10 @@ export function OptionsTab({ s, a }: Props) {
       </details>
       <details>
         <summary>Créditos</summary>
+        <p class="credit">
+          AFTERGRIP · Porto Jaçuí. Barlow Condensed por The Barlow Project Authors, Inter por The Inter
+          Project Authors e IBM Plex Mono por IBM Corp. Fontes locais sob SIL OFL 1.1.
+        </p>
         <a
           class="credit"
           href="https://victorcarvalho16.github.io/drift-test-opus/creditos.html"

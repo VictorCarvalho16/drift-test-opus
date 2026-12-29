@@ -285,6 +285,7 @@ export function LabTab({ s, a }: Props) {
   const moves = countMoves(s.level, s.applied, s.draft);
   return (
     <>
+      <h2>{s.level === 'salvos' ? 'Garagem' : 'Laboratório'}</h2>
       {s.place.mode === 'escola' && (
         <p class="note">Na Escola você usa o carro da lição. O seu ajuste fica guardado e volta depois.</p>
       )}

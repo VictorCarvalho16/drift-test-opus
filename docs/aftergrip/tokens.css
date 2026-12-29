@@ -1,0 +1,13 @@
+:root {
+  --ag-electric-violet: #8b46ff;
+  --ag-hot-pink: #ff286d;
+  --ag-ice-cyan: #52e5ff;
+  --ag-midnight: #090b14;
+  --ag-white: #f7f7fa;
+  --ag-title: italic 900 56px/58px 'Barlow Condensed', Impact, sans-serif;
+  --ag-body: 500 18px/26px Inter, Arial, sans-serif;
+  --ag-data: 600 18px/24px 'IBM Plex Mono', monospace;
+  --ag-unit: 8px;
+  --ag-touch-min: 48px;
+  --ag-focus: 3px solid var(--ag-ice-cyan);
+}
