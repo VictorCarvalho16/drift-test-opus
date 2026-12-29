@@ -19,14 +19,13 @@ const NAMES: Record<Technique, string> = {
 const ASK: Record<Asked, string> = {
   'power-over': 'Agora, power over: vire e acelere tudo. Sem freio de mão nem embreagem.',
   feint: 'Agora, feint: vire para fora, depois para dentro, e acelere quando o peso passar.',
-  tranco:
-    'Agora, tranco: a uns 65 km/h, em 2ª, vire acelerando e dê um toque curto na embreagem ou no freio de mão, sem soltar o acelerador.',
+  tranco: 'Clutch kick · Chegue em 2ª a uns 65 km/h. Vire mantendo o acelerador pressionado.',
 };
 
 const def: LessonDef = {
   number: 6,
   title: 'Três jeitos de começar',
-  goal: 'Soltar a traseira com o acelerador, com o balanço do carro e com um tranco.',
+  goal: 'Comece o drift com power over, feint e clutch kick (tranco na transmissão).',
   steps: [
     {
       keys: 'Power over: a 50-60 km/h, segure {left} ou {right} e aperte {throttle} até a traseira sair.',
@@ -37,15 +36,15 @@ const def: LessonDef = {
       touch: 'Feint: vire meio segundo para fora da curva, troque para dentro e segure Acelerar.',
     },
     {
-      keys: 'Tranco (clutch kick): virando com {throttle} apertado, dê um toque curto em {clutch}, a embreagem.',
+      keys: 'Clutch kick · Em 2ª a uns 65 km/h, vire e segure {throttle}. Pressione a embreagem ({clutch}) e solte em até 0,5 s.',
       touch:
-        'Tranco: virando com Acelerar apertado, dê um toque curto no Freio de mão. Ele abre a embreagem, o giro sobe e volta de uma vez.',
+        'Clutch kick · Em 2ª a uns 65 km/h, vire e segure Acelerar. Pressione Embreagem com outro dedo e solte em até 0,5 s.',
     },
   ],
   criterion:
     'Três entradas certas de cada jeito nas últimas 5 tentativas, segurando o drift por mais 60° de curva. Power over: 20° em até 2 s de acelerador. Feint: 20° em até 1,5 s depois de virar para fora. Tranco: torque nas rodas 1,3 vez maior e 20° em até 1 s.',
   simplified:
-    'O jogo não simula o desgaste: na vida real, o tranco gasta embreagem e câmbio. No toque, o freio de mão faz o papel da embreagem.',
+    'Ao acelerar com a embreagem pressionada, o giro sobe. Soltar rápido pode fazer as rodas traseiras patinarem. O freio de mão também vale como alternativa, mas freia as rodas traseiras. O jogo não simula o desgaste da embreagem e do câmbio.',
   trackId: 'patio-da-salina',
   weather: 'seco',
   spawn: { x: -40, z: -75, heading: 0 },
@@ -69,7 +68,7 @@ function order(seed: number): Asked[] {
 
 export class StartsCheck implements LessonCheck {
   progress = 0;
-  feedback = ASK['power-over'];
+  feedback: string;
   done = false;
   private watch = new EntryWatch();
   private readonly tries: Record<Asked, Tries> = {
@@ -86,6 +85,7 @@ export class StartsCheck implements LessonCheck {
 
   constructor(list: Asked[] = order(1)) {
     this.list = list;
+    this.feedback = ASK[this.asked];
   }
   get asked(): Asked {
     return this.list[Math.min(this.stage, this.list.length - 1)];
@@ -102,6 +102,16 @@ export class StartsCheck implements LessonCheck {
       return;
     }
     if (!this.holding) {
+      if (this.asked === 'tranco') {
+        const hint = this.kickHint();
+        if (hint) this.feedback = hint;
+        else if (car.gear === 2 && msToKmh(car.speed) >= 60 && drift.abs < 12)
+          this.feedback =
+            Math.abs(raw.steer) > 0.3 && raw.throttle >= ENTRY.throttle
+              ? 'Clutch kick · Pressione a embreagem e solte rápido!'
+              : 'Clutch kick · Vire e mantenha o acelerador pressionado.';
+        return;
+      }
       const pushing = Math.abs(raw.steer) > 0.5 && raw.throttle > 0.7 && drift.abs < 12 && car.speed > 4;
       this.trying = pushing ? this.trying + FRAME : 0;
       if (this.trying > 3.5) {
@@ -126,11 +136,44 @@ export class StartsCheck implements LessonCheck {
     this.watch = new EntryWatch();
     this.holding = false;
     this.trying = 0;
+    this.feedback = ASK[this.asked];
+  }
+
+  private kickHint(): string {
+    const { kickPhase, byHand } = this.watch;
+    switch (kickPhase) {
+      case 'gas':
+        return 'Mantenha o acelerador pressionado durante todo o toque.';
+      case 'long':
+        return byHand
+          ? 'Solte o freio de mão mais cedo. O toque dura até 0,5 s.'
+          : 'Solte a embreagem mais cedo. O toque dura até 0,5 s.';
+      case 'release':
+        return byHand
+          ? 'Solte o freio de mão agora e continue acelerando.'
+          : 'Solte a embreagem agora e continue acelerando.';
+      case 'wait':
+        return this.watch.started
+          ? 'O tranco não atingiu 1,3× o torque. Deixe o giro subir antes de soltar.'
+          : 'Continue acelerando e vire até atingir 20°.';
+      case 'miss':
+        return 'A traseira não saiu a tempo. Vire mais ao soltar e continue acelerando.';
+      case 'ready':
+        return '';
+    }
   }
 
   private judgeStart(): void {
     const { technique, took } = this.watch;
     const { asked } = this;
+    if (asked === 'tranco' && technique !== 'tranco') {
+      const hint = this.kickHint();
+      if (hint) {
+        if (technique === null) this.feedback = hint;
+        else this.result(false, hint);
+        return;
+      }
+    }
     if (technique === null) return;
     if (technique !== asked) {
       const why =
@@ -158,7 +201,7 @@ export class StartsCheck implements LessonCheck {
   private praise(): string {
     const { technique, took, gain, byHand } = this.watch;
     if (technique === 'tranco')
-      return `Tranco certo${byHand ? ', com o freio de mão' : ''}: torque ${nf(gain, 1)} vezes maior nas rodas.`;
+      return `${byHand ? 'Tranco com o freio de mão' : 'Clutch kick com a embreagem'} · torque ${nf(gain, 1)} vezes maior nas rodas.`;
     return `${technique === 'feint' ? 'Feint' : 'Power over'} certo: 20° em ${nf(took, 1)} s.`;
   }
 
@@ -213,10 +256,7 @@ const PATHS: Record<Asked, Path> = {
 
 export class StartsDemo extends Pilot {
   private side = 0;
-  constructor(
-    private readonly check: StartsCheck,
-    private readonly touch: boolean,
-  ) {
+  constructor(private readonly check: StartsCheck) {
     super();
   }
   protected decide(car: CarSnapshot): boolean {
@@ -237,8 +277,7 @@ export class StartsDemo extends Pilot {
         k.steer = t < 0.45 ? -this.side : this.side;
         k.throttle = t < 0.45 || t > 0.75 ? 1 : 0;
       } else if (t > 0.45 && t < 0.65) {
-        if (this.touch) k.handbrake = 1;
-        else k.clutch = 1;
+        k.clutch = 1;
       }
       if (this.angle * this.side > 22) this.go(2);
       else if (t > 4) this.go(0);
@@ -252,9 +291,8 @@ export class StartsDemo extends Pilot {
   }
 }
 
-/** `touch` só muda a demonstração: usa o freio de mão no lugar da embreagem. */
-export function startsLesson(touch = false, seed = 1): Lesson {
+export function startsLesson(seed = 1): Lesson {
   // Uma de cada: repetir três vezes levaria quase dois minutos
   const demoCheck = new StartsCheck(['power-over', 'feint', 'tranco']);
-  return { def, check: new StartsCheck(order(seed)), demoCheck, demo: new StartsDemo(demoCheck, touch) };
+  return { def, check: new StartsCheck(order(seed)), demoCheck, demo: new StartsDemo(demoCheck) };
 }

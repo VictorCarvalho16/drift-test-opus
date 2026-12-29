@@ -33,6 +33,7 @@ Abra o endereço que aparecer, normalmente http://localhost:5173.
 | W, S, A, D ou setas | Acelerar, frear e ré, virar |
 | E | Meio acelerador |
 | Espaço ou N | Freio de mão |
+| L | Embreagem (LB/L1 no controle) |
 | R | Voltar à largada |
 | C | Trocar câmera |
 | O | Ajustes do carro |
@@ -46,6 +47,10 @@ As teclas podem ser trocadas em Opções. Também funciona por toque no celular 
 **Modo foto:** funciona dirigindo, no menu e no replay. W, S, A, D andam, E sobe, Q desce, arrastar ou as setas giram, a roda do mouse dá zoom, G salva, H esconde a barra e Esc sai. No celular, um dedo gira e dois levam a câmera.
 
 **Primeiro drift:** W até uns 50 km/h, segure A, meio segundo de Espaço, volte ao W. A aumenta o ângulo, D diminui, soltar as duas mantém.
+
+**Clutch kick na lição 6** — No simulador, entre em 2ª a cerca de 65 km/h, vire e mantenha o acelerador pressionado. Segure a embreagem por até meio segundo e solte rapidamente. O giro sobe e o tranco pode fazer as rodas traseiras patinarem. No celular, use um terceiro dedo no botão Embreagem. O indicador “Auto” mostra quando só o freio de mão acionou a embreagem.
+
+[Ver a demonstração em celular emulado](docs/evidence/clutch-kick.webm) · [Conferir o painel](docs/evidence/clutch-kick.png)
 
 ## Desenvolver
 | Comando | O que faz |

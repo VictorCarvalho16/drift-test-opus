@@ -206,6 +206,17 @@ test('fumaça e sombra têm nível próprio: a fumaça muda na hora, a sombra ao
     await page.keyboard.press('Escape');
   }
   await shadow.selectOption('desligada');
+  // A troca de página pode interromper a gravação assíncrona via Web Locks.
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const saved = JSON.parse(localStorage.getItem('porto-jacui.v1') ?? '{}') as {
+          options?: { shadow?: string };
+        };
+        return saved.options?.shadow;
+      }),
+    )
+    .toBe('desligada');
   await options();
   await expect(smoke).toHaveValue('baixa');
   await expect(shadow).toHaveValue('desligada');

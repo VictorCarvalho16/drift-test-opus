@@ -21,7 +21,7 @@ export interface LessonOptions {
   track: TrackDef;
   /** Ajuste, ajudas e clima em uso agora. A lição 8 compara voltas com eles. */
   context: () => RunContext;
-  /** A demonstração da 6 troca a embreagem pelo freio de mão, que existe no toque. */
+  /** Indica que a lição usa os controles de toque. */
   touch?: boolean;
   /** Muda a ordem dos pedidos nas lições 1 e 6. */
   seed?: number;
@@ -46,7 +46,7 @@ function build(number: number, o: LessonOptions): Lesson {
     case 5:
       return eightLesson();
     case 6:
-      return startsLesson(o.touch, o.seed);
+      return startsLesson(o.seed);
     case 7:
       return linkedLesson(o.track);
     case 8:

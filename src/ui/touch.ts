@@ -8,6 +8,7 @@ export interface TouchPort {
 const HOLDS: { id: HoldAction; text: string; label: string; area: 'left' | 'right' }[] = [
   { id: 'left', text: '◀', label: 'Virar à esquerda', area: 'left' },
   { id: 'right', text: '▶', label: 'Virar à direita', area: 'left' },
+  { id: 'clutch', text: 'Embreagem', label: 'Embreagem', area: 'left' },
   { id: 'handbrake', text: 'Freio de mão', label: 'Freio de mão', area: 'right' },
   { id: 'brake', text: 'Freio', label: 'Frear; parado, dá ré', area: 'right' },
   { id: 'throttle', text: 'Acelerar', label: 'Acelerar', area: 'right' },
@@ -65,6 +66,7 @@ export class TouchPad {
       window.addEventListener(end, (e) => {
         if (this.fingers.delete(e.pointerId)) this.sync();
       });
+    window.addEventListener('blur', () => this.clear());
     // O Safari ainda amplia a página com dois toques rápidos ou pinça
     root.addEventListener('touchstart', (e) => this.block(e), { passive: false });
     root.addEventListener('touchmove', (e) => this.block(e), { passive: false });
@@ -75,6 +77,10 @@ export class TouchPad {
   show(v: boolean, drive = true): void {
     this.root.hidden = !v;
     this.root.classList.toggle('demo', !drive);
+    this.clear();
+  }
+
+  private clear(): void {
     this.fingers.clear();
     this.sync();
   }
@@ -91,7 +97,11 @@ export class TouchPad {
   private sync(): void {
     this.held.clear();
     for (const a of this.fingers.values()) if (a) this.held.add(a);
-    for (const [a, e] of this.buttons) e.classList.toggle('on', this.held.has(a));
+    for (const [a, e] of this.buttons) {
+      const pressed = this.held.has(a);
+      e.classList.toggle('on', pressed);
+      e.setAttribute('aria-pressed', String(pressed));
+    }
     this.port.hold(this.held);
   }
 }

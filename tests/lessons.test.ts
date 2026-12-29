@@ -1,9 +1,10 @@
 import { beforeAll, describe, expect, test } from 'vitest';
 import { ASSIST_PRESETS, BASE_SETUP, radToDeg, type DemoDriver, type SetupParams } from '../src/contracts';
-import { createMode, listLessons, RouteLine, type SchoolMode } from '../src/modes';
+import { createFrame, createMode, listLessons, RouteLine, type SchoolMode } from '../src/modes';
 import { CircleDemo, RING } from '../src/modes/lessons/circle';
 import { EIGHT } from '../src/modes/lessons/eight';
-import { StartsDemo, type StartsCheck } from '../src/modes/lessons/starts';
+import { DriftMeter } from '../src/modes/drift';
+import { StartsDemo, StartsCheck } from '../src/modes/lessons/starts';
 import { BAD_SETUP, QUESTIONS } from '../src/modes/lessons/lab';
 import { SETUP_PRESETS } from '../src/sim';
 import { PATIO } from '../src/world/patio';
@@ -35,6 +36,10 @@ describe('conteúdo', () => {
     expect(lessonKeys(step.keys, rows)).toContain('Espaço');
     rows.find((k) => k.id === 'handbrake')!.keys[0].label = 'V';
     expect(lessonKeys(step.keys, rows)).toMatch(/\bV\b/);
+    rows.find((k) => k.id === 'clutch')!.keys[0].label = 'J';
+    const kick = defs[5].steps.find((s) => s.keys.includes('{clutch}'))!;
+    expect(lessonKeys(kick.keys, rows)).toContain('(J)');
+    expect(kick.touch).toContain('Embreagem');
     for (const s of steps) {
       expect(lessonKeys(s.keys, rows)).not.toMatch(/sem tecla|[{}]/);
       expect(s.touch).not.toContain('{');
@@ -47,8 +52,7 @@ describe('conteúdo', () => {
       expect(d.goal && d.criterion).toBeTruthy();
       for (const s of d.steps) {
         expect(s.keys && s.touch).toBeTruthy();
-        // No toque não há botão de embreagem nem teclas
-        expect(s.touch).not.toMatch(/na embreagem|[Cc]lutch|\b[Tt]ecla|\([A-Z]\)|\b[WSDC]\b/);
+        expect(s.touch).not.toMatch(/\b[Tt]ecla|\([A-Z]\)|\b[WSDC]\b/);
       }
       expect(d.trackId).toBe(d.number === 7 ? LOOP.id : PATIO.id);
     }
@@ -147,19 +151,29 @@ describe('a demonstração cumpre o próprio critério na física real', () => {
   });
   test('o critério inteiro da lição 6, três de cada, também se cumpre dirigindo', () => {
     const { mode } = attend(6, 150, {
-      driver: (m) => new StartsDemo(m['lesson'].check as StartsCheck, false),
+      driver: (m) => new StartsDemo(m['lesson'].check as StartsCheck),
     });
     expect(mode.view.lesson).toMatchObject({ phase: 'concluida', progress: 1 });
   });
-  test('a da lição 6 no toque não usa embreagem', () => {
-    const mode = createMode('escola', { track: PATIO, context, lesson: 6, touch: true });
+  test.each([false, true])('a demonstração do clutch kick usa a embreagem (toque %s)', (touch) => {
+    const mode = createMode('escola', { track: PATIO, context, lesson: 6, touch });
     const rig = new Rig({ track: PATIO, spawn: mode.view.lesson.def.spawn });
-    for (let i = 0; i < 60 * 40; i++) {
-      rig.tick(mode.demo!);
+    const cues = new Set<string>();
+    let press = 0;
+    for (let i = 0; i < 60 * 60 && rig.tick(mode.demo!); i++) {
       mode.step(rig.frame);
-      expect(rig.raw.clutch).toBe(0);
+      cues.add(mode.view.lesson.feedback);
+      if (rig.raw.clutch) {
+        press++;
+        expect(rig.raw.handbrake).toBe(0);
+        expect(rig.raw.throttle).toBe(1);
+      }
     }
     rig.dispose();
+    expect(press).toBeGreaterThan(0);
+    expect(press).toBeLessThanOrEqual(30);
+    expect([...cues].join(' ')).toMatch(/Pressione a embreagem.*Solte a embreagem agora/);
+    expect(mode.view.lesson.feedback).toMatch(/Clutch kick com a embreagem.*torque/);
   });
   test('o mesmo critério conclui a lição quando é o jogador que dirige', () => {
     // Joga a lição 3 com o piloto no lugar do jogador
@@ -383,5 +397,44 @@ describe('lição 8', () => {
     expect(measure({})).toMatch(/mesmo carro/);
     expect(measure({ powerCv: 200 })).toMatch(/ainda falta/);
     expect(mode.view.lesson.phase).toBe('pratica');
+  });
+});
+
+describe('lição 6 · tentativas de clutch kick com telemetria controlada', () => {
+  function attempt(action: 'clutch' | 'handbrake', frames: number, throttle = 1) {
+    const check = new StartsCheck(['tranco']);
+    const frame = createFrame();
+    const drift = new DriftMeter();
+    frame.car.speed = 18;
+    frame.car.gear = 2;
+    frame.raw.throttle = throttle;
+    frame.raw.steer = 1;
+    for (let i = 0; i < 40; i++) check.step(frame, drift);
+    frame.raw[action] = 1;
+    for (let i = 0; i < frames; i++) check.step(frame, drift);
+    frame.raw[action] = 0;
+    frame.car.wheelPower = 2000;
+    drift.angle = drift.abs = 25;
+    drift.drifting = true;
+    drift.turned = 0.05;
+    for (let i = 0; i < 40; i++) check.step(frame, drift);
+    return check;
+  }
+  test('aceita o toque de meio segundo e distingue o freio de mão', () => {
+    const kick = attempt('clutch', 30);
+    const hand = attempt('handbrake', 12);
+    expect(kick.done && hand.done).toBe(true);
+    expect(kick.feedback).toMatch(/embreagem.*torque 2,0/);
+    expect(hand.feedback).toMatch(/freio de mão.*torque 2,0/);
+  });
+  test('distingue toque longo e perda de acelerador sem conceder progresso', () => {
+    expect(attempt('clutch', 31)).toMatchObject({
+      progress: 0,
+      feedback: expect.stringContaining('Solte a embreagem mais cedo'),
+    });
+    expect(attempt('clutch', 12, 0)).toMatchObject({
+      progress: 0,
+      feedback: expect.stringContaining('Mantenha o acelerador'),
+    });
   });
 });

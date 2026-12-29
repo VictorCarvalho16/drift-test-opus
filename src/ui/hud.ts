@@ -2,6 +2,7 @@ import {
   clamp,
   DEG,
   GRAVITY,
+  isAutoClutch,
   msToKmh,
   radToDeg,
   type AssistReport,
@@ -81,6 +82,11 @@ const TEMPLATE = `
   <div class="control"><label>Acelerador</label><div class="bar"><i data-id="thr"></i><s data-id="cut"></s></div></div>
   <div class="control"><label>Freio</label><div class="bar brake"><i data-id="brk"></i></div></div>
   <div class="control"><label>Freio de mão</label><div class="bar hand"><i data-id="hand"></i></div></div>
+  <div class="clutch">
+    <span>Embreagem <span data-id="clutchkey"></span></span>
+    <b data-id="clutchvalue">0%</b>
+    <div class="bar"><i data-id="clutch"></i></div>
+  </div>
   <p class="legend"><u class="mark"></u> sua tecla <i class="mark"></i> resultado <s class="mark"></s> cortado pela ajuda</p>
   <div class="assist" data-id="assist"><b>◆ Ajuda</b> <span data-id="assisttext"></span></div>
 </div>
@@ -139,7 +145,8 @@ export class Hud {
     this.el.setup.textContent = text;
     hide(this.el.turbo, !lag);
   }
-  keys(text: string): void {
+  keys(text: string, clutchKey: string): void {
+    write(this.el.clutchkey, clutchKey);
     this.el.keys.textContent = text;
   }
   toast(text: string, seconds = 3): void {
@@ -157,6 +164,11 @@ export class Hud {
     el.key.style.left = `${50 - raw.steer * 50}%`;
     el.thr.style.width = `${(s.input.throttle * 100).toFixed(0)}%`;
     el.hand.style.width = `${(s.input.handbrake * 100).toFixed(0)}%`;
+    // A embreagem acompanha cada quadro, inclusive toques mais curtos que o intervalo dos textos.
+    const clutch = Math.round(s.input.clutch * 100) + '%';
+    const auto = isAutoClutch(s.input, raw);
+    el.clutch.style.width = clutch;
+    write(el.clutchvalue, auto ? 'Auto ' + clutch : clutch);
     const cut = clamp(a.throttleCut, 0, 1 - s.input.throttle);
     el.cut.style.width = `${(cut * 100).toFixed(0)}%`;
     el.brk.style.width = `${(s.input.brake * 100).toFixed(0)}%`;

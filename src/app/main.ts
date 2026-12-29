@@ -472,6 +472,7 @@ async function boot(): Promise<void> {
       input.source === 'gamepad'
         ? 'Direcional ▲ ajustes · Y ou △ câmera · ◀ foto · Menu ou Options pausa'
         : `${k('lab')} ajustes · ${k('camera')} câmera · ${k('photo')} foto · ${k('reset')} largada · ${k('pause')} pausa`,
+      input.source === 'gamepad' ? 'LB/L1' : touch ? 'Toque' : k('clutch'),
     );
   }
 

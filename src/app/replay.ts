@@ -1,5 +1,6 @@
 import {
   createSnapshot,
+  isAutoClutch,
   radToDeg,
   msToKmh,
   TELEMETRY_RATE,
@@ -18,6 +19,7 @@ const POINTS = 360;
 
 const SERIES: {
   id: string;
+  fullRate?: boolean;
   label: string;
   unit: string;
   range: [number, number];
@@ -50,7 +52,19 @@ const SERIES: {
     ],
   },
   {
+    id: 'embreagem',
+    fullRate: true,
+    label: 'Embreagem',
+    unit: '%',
+    range: [0, 100],
+    lines: [
+      { name: 'Aplicada', of: (f) => f.car.input.clutch * 100 },
+      { name: 'Auto', of: (f) => (isAutoClutch(f.car.input, f.raw) ? f.car.input.clutch * 100 : 0) },
+    ],
+  },
+  {
     id: 'mao',
+    fullRate: true,
     label: 'Freio de mão',
     unit: '%',
     range: [0, 100],
@@ -104,11 +118,19 @@ export function buildSeries(log: TelemetryLog): Series[] {
     unit: s.unit,
     range: [...s.range] as [number, number],
     ...(s.band ? { band: s.band } : {}),
-    lines: s.lines.map((l) => ({ name: l.name, data: new Float32Array(n) })),
+    lines: s.lines.map((l) => ({ name: l.name, data: new Float32Array(s.fullRate ? log.length : n) })),
   }));
-  for (let i = 0; i < n; i++) {
-    log.read(Math.round((i / Math.max(1, n - 1)) * (log.length - 1)), f);
-    SERIES.forEach((s, k) => s.lines.forEach((l, j) => (out[k].lines[j].data[i] = l.of(f))));
+  // Leia uma vez por quadro. Um toque de embreagem ou freio de mão
+  // pode durar uma única amostra entre dois pontos dos demais gráficos.
+  let point = 0;
+  for (let i = 0; i < log.length; i++) {
+    log.read(i, f);
+    const sample = i === Math.round((point / Math.max(1, n - 1)) * (log.length - 1));
+    SERIES.forEach((s, k) => {
+      if (s.fullRate || sample)
+        s.lines.forEach((l, j) => (out[k].lines[j].data[s.fullRate ? i : point] = l.of(f)));
+    });
+    if (sample) point++;
   }
   const speed = out[1];
   speed.range[1] = Math.max(60, Math.ceil(Math.max(...speed.lines[0].data) / 20) * 20);

@@ -133,6 +133,10 @@ export const neutralInput = (): DriverInput => ({
   steer: 0,
   gear: 1,
 });
+/** A embreagem pode vir só do freio de mão, sem pedido direto do piloto. */
+export const isAutoClutch = (input: CarSnapshot['input'], raw: RawControls): boolean =>
+  raw.clutch === 0 && input.handbrake > 0.5 && input.clutch > 0;
+
 export const neutralControls = (): RawControls => ({
   throttle: 0,
   brake: 0,

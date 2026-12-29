@@ -51,11 +51,24 @@ export class EntryWatch {
   private sinceHand = 99;
   private pressing = 0;
   private kept = true;
+  private sinceRelease = 99;
+  private tooLong = false;
   private torque = 0;
   private torqueBefore = 0;
   private peak = 0;
 
+  /** Orientação independente da classificação. Um toque ruim pode nem gerar drift. */
+  get kickPhase(): 'ready' | 'release' | 'long' | 'gas' | 'wait' | 'miss' {
+    if (!this.pressing && this.sinceRelease > 2) return 'ready';
+    if (!this.kept) return 'gas';
+    if (this.tooLong) return 'long';
+    if (this.pressing) return 'release';
+    return this.sinceRelease <= ENTRY.kick ? 'wait' : 'miss';
+  }
+
   step({ car, raw }: TelemetryFrame, drift: DriftMeter): void {
+    // Depois de uma entrada já avaliada, não substituir o resultado por dicas de aproximação.
+    if (this.started && !this.pressing) this.sinceRelease = 99;
     this.started = false;
     this.sinceThrottle = raw.throttle < ENTRY.throttle ? 0 : this.sinceThrottle + FRAME;
     // O jogador precisa ter virado para fora: a inércia sozinha não conta
@@ -67,16 +80,19 @@ export class EntryWatch {
     const spin = Math.max(5, Math.abs(car.wheels[2].omega + car.wheels[3].omega) / 2);
     const torque = car.wheelPower / spin;
     const pressed = raw.clutch > 0.5 || raw.handbrake > 0.5;
+    this.sinceRelease += FRAME;
     if (pressed) {
       if (this.pressing === 0) {
         this.torqueBefore = Math.max(200, this.torque);
         this.kept = true;
-        this.byHand = raw.handbrake > 0.5;
+        this.byHand = raw.handbrake > 0.5 && raw.clutch <= 0.5;
       }
       if (raw.throttle < 0.6) this.kept = false;
       this.pressing += FRAME;
+      this.tooLong = this.pressing > ENTRY.tap;
     } else if (this.pressing > 0) {
-      if (this.kept && this.pressing <= ENTRY.tap) {
+      this.sinceRelease = 0;
+      if (this.kept && !this.tooLong) {
         this.sinceKick = 0;
         this.peak = 0;
       } else if (this.byHand) this.sinceHand = 0;
